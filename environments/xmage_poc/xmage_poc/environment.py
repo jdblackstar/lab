@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
-import shutil
 import uuid
 from contextlib import AsyncExitStack
 from itertools import product
@@ -20,7 +18,13 @@ from .render import (
     public_card_rules,
     render_observation,
 )
-from .transport import ROOT, GameSession, PilotSession, automatic_answer
+from .transport import (
+    ROOT,
+    GameSession,
+    PilotSession,
+    automatic_answer,
+    resolve_java,
+)
 from .verify import verify
 
 SYSTEM = (
@@ -107,17 +111,6 @@ def pilot_win(info) -> float:
         None,
     )
     return float(bool(outcome and outcome["won"]))
-
-
-def resolve_java(java_bin: str | None = None) -> str:
-    java = java_bin or os.environ.get("XMAGE_JAVA_BIN") or shutil.which("java")
-    if not java or not (ROOT / "runtime/xmage-poc.jar").is_file():
-        raise RuntimeError(
-            "XMage runtime missing: reinstall with `prime env install xmage-poc` to download "
-            "the pinned JAR (or build it with scripts/build_xmage_poc.py), and provide "
-            "Java 21 (XMAGE_JAVA_BIN or PATH)"
-        )
-    return java
 
 
 class XMageData(vf.TaskData):

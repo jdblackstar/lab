@@ -32,6 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Skip the runner's preinstalled JDK, which can lag behind security patches.
+          check-latest: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
