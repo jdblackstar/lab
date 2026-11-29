@@ -15,6 +15,15 @@ def stub_bridge_runtime(tmp_path, monkeypatch):
     runtime.mkdir()
     (runtime / "xmage-poc.jar").touch()
     monkeypatch.setattr("xmage_poc.environment.ROOT", tmp_path)
+    return fake_java(tmp_path, "21.0.13.1")
+
+
+def fake_java(directory, version):
+    """A `java` executable that only reports `version`, as `java -version` does."""
+    java = directory / f"java-{version}"
+    java.write_text(f"#!/bin/sh\necho 'openjdk version \"{version}\" 2026-11-18' >&2\n")
+    java.chmod(0o755)
+    return str(java)
 
 
 @pytest.fixture
@@ -108,7 +117,7 @@ def play(tmp_path, monkeypatch, stub_bridge_runtime, endpoint):
         env = XMageEnv(
             XMageEnvConfig(
                 taskset={"id": "xmage-poc", **(taskset or {})},
-                java_bin="/bin/false",
+                java_bin=stub_bridge_runtime,
                 output_dir=tmp_path / "games",
                 **config,
             )
