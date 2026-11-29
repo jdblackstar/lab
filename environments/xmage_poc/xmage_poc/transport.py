@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import random
+import re
 import selectors
 import shutil
 import subprocess
@@ -13,6 +15,43 @@ from pathlib import Path
 from .decklist import deck_context
 
 ROOT = Path(__file__).resolve().parent
+
+# First release with every published Java security fix (as of the November 2026
+# update, CVE-2026-114938 "Java4Shell") in each supported line. Raise these after each
+# Java security release. Lines below 21 and unsupported ones in between are refused;
+# lines newer than the last listed one are accepted.
+PATCHED_JAVA = {21: (21, 0, 13, 1), 25: (25, 0, 5, 1), 27: (27, 0, 1, 1)}
+
+
+@functools.cache
+def check_java_version(java: str) -> None:
+    try:
+        result = subprocess.run(
+            [java, "-version"], capture_output=True, text=True, timeout=30
+        )
+        reported = re.search(r'version "([^"]+)"', result.stderr).group(1)
+    except (OSError, subprocess.TimeoutExpired, AttributeError) as exc:
+        raise RuntimeError(f"Could not read the version of Java at {java}") from exc
+    version = tuple(int(part) for part in re.split(r"[-+_]", reported)[0].split("."))
+    floor = PATCHED_JAVA.get(version[0])
+    if version[0] <= max(PATCHED_JAVA) and (floor is None or version < floor):
+        lines = ", ".join(".".join(map(str, v)) for v in PATCHED_JAVA.values())
+        raise RuntimeError(
+            f"Java {reported} at {java} has known security vulnerabilities; "
+            f"install a patched release ({lines} or newer in its line)"
+        )
+
+
+def resolve_java(java_bin: str | None = None) -> str:
+    java = java_bin or os.environ.get("XMAGE_JAVA_BIN") or shutil.which("java")
+    if not java or not (ROOT / "runtime/xmage-poc.jar").is_file():
+        raise RuntimeError(
+            "XMage runtime missing: reinstall with `prime env install xmage-poc` to download "
+            "the pinned JAR (or build it with scripts/build_xmage_poc.py), and provide "
+            "Java 21 (XMAGE_JAVA_BIN or PATH)"
+        )
+    check_java_version(java)
+    return java
 
 
 class GameSession:
@@ -35,14 +74,8 @@ class GameSession:
             raise ValueError("engine_ai_seat must be player_a, player_b, or None")
         self.output = output.resolve()
         self.output.mkdir(parents=True, exist_ok=False)
-        java = java_bin or os.environ.get("XMAGE_JAVA_BIN") or shutil.which("java")
+        java = resolve_java(java_bin)
         jar = ROOT / "runtime" / "xmage-poc.jar"
-        if not java or not jar.is_file():
-            raise RuntimeError(
-                "XMage runtime missing: reinstall with `prime env install xmage-poc` to download "
-                "the pinned JAR (or build it with scripts/build_xmage_poc.py), and provide "
-                "Java 21 on PATH or XMAGE_JAVA_BIN."
-            )
         build_manifest = ROOT / "runtime/build.json"
         if build_manifest.is_file():
             shutil.copyfile(build_manifest, self.output / "runtime-build.json")

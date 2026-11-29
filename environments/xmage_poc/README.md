@@ -7,7 +7,7 @@ This is a proof of concept. It supports the fixture decks and the subset of deci
 ## Requirements
 
 - Python 3.12 or newer.
-- Java 21 on `PATH`, or set `XMAGE_JAVA_BIN`. Games refuse to start on a release with known security vulnerabilities, such as anything before 21.0.13.1; `PATCHED_JAVA` in `xmage_poc/environment.py` lists the minimum for each line.
+- Java 21 on `PATH`, or set `XMAGE_JAVA_BIN`. Games refuse to start on a release with known security vulnerabilities, such as anything before 21.0.13.1; `PATCHED_JAVA` in `xmage_poc/transport.py` lists the minimum for each line.
 - Network access to GitHub at install time.
 
 ## Install

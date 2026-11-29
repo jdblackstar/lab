@@ -1,6 +1,7 @@
 import pytest
 from conftest import fake_java
 from xmage_poc.environment import resolve_java
+from xmage_poc.transport import GameSession
 
 
 @pytest.mark.parametrize(
@@ -32,3 +33,9 @@ def test_resolve_java_refuses_unpatched_versions(
 def test_resolve_java_refuses_unreadable_version(stub_bridge_runtime):
     with pytest.raises(RuntimeError, match="Could not read the version"):
         resolve_java("/bin/false")
+
+
+def test_game_session_refuses_unpatched_java(tmp_path, stub_bridge_runtime):
+    # The xmage-poc CLI launches games through GameSession, not resolve_java's callers.
+    with pytest.raises(RuntimeError, match="known security vulnerabilities"):
+        GameSession(tmp_path / "game", java_bin=fake_java(tmp_path, "21.0.13"))

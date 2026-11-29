@@ -15,6 +15,7 @@ def stub_bridge_runtime(tmp_path, monkeypatch):
     runtime.mkdir()
     (runtime / "xmage-poc.jar").touch()
     monkeypatch.setattr("xmage_poc.environment.ROOT", tmp_path)
+    monkeypatch.setattr("xmage_poc.transport.ROOT", tmp_path)
     return fake_java(tmp_path, "21.0.13.1")
 
 
