@@ -1,0 +1,36 @@
+Third-party software in xmage-poc.jar
+=====================================
+
+xmage-poc.jar is a shaded JAR built from the bridge in this package and the
+libraries below, with the versions recorded in its META-INF/maven entries.
+Each library remains under its own license.
+
+XMage 1.4.62 at commit afab346e (org.mage: mage, mage-common, mage-sets,
+mage-player-human, mage-player-ai, mage-player-ai-mad, mage-game-twoplayerduel)
+  MIT License, see XMAGE-LICENSE.txt
+  Source: https://github.com/magefree/mage
+
+jboss-logging-spi 2.1.2.GA (org.jboss.logging)
+  GNU Lesser General Public License, version 2.1, see LGPL-2.1.txt
+  Source: https://repo1.maven.org/maven2/org/jboss/logging/jboss-logging-spi/2.1.2.GA/jboss-logging-spi-2.1.2.GA-sources.jar
+  It is included unmodified. You may replace it with a modified version by
+  rebuilding the JAR with scripts/build_xmage_poc.py from this package's
+  source repository (https://github.com/jdblackstar/lab).
+
+Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
+  Guava 33.4.8-jre, failureaccess 1.0.3, listenablefuture (com.google.guava)
+  Error Prone annotations 2.36.0 (com.google.errorprone)
+  J2ObjC annotations 3.0.0 (com.google.j2objc)
+  Gson 2.13.2 (com.google.code.gson)
+  reload4j 1.2.22 (ch.qos.reload4j)
+  JBoss Common Core 2.5.0.Final (org.jboss)
+  PrettyTime 4.0.6.Final (org.ocpsoft.prettytime)
+  Apache Commons Lang 3.18.0 (org.apache.commons)
+  Their NOTICE files are kept in the JAR under META-INF.
+
+MIT License:
+  jsoup 1.21.2 (org.jsoup)
+  SLF4J API and slf4j-reload4j 2.0.17 (org.slf4j)
+
+ISC License:
+  ORMLite core and JDBC 5.7 (com.j256.ormlite)

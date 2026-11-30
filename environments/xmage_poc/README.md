@@ -4,6 +4,8 @@ A verifiers v1 environment where models pilot one seat of a two-player Magic: Th
 
 This is a proof of concept. It supports the fixture decks and the subset of decisions the bridge exposes, not arbitrary XMage formats.
 
+This package is MIT licensed ([`LICENSE`](LICENSE)). The XMage runtime it installs bundles third-party libraries under their own licenses, listed in [`xmage_poc/runtime/THIRD-PARTY-NOTICES.txt`](xmage_poc/runtime/THIRD-PARTY-NOTICES.txt). This project is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast. Magic: The Gathering and its card names and text are property of Wizards of the Coast LLC.
+
 ## Requirements
 
 - Python 3.12 or newer.
