@@ -62,6 +62,14 @@ class BadRequest(ValueError):
     pass
 
 
+TRANSIENT_ERRORS = (
+    anthropic.APIConnectionError,
+    anthropic.RateLimitError,
+    anthropic.InternalServerError,
+)
+"""Errors worth retrying; other API errors (4xx) fail the same way every time."""
+
+
 # --- OpenAI chat completions -> Anthropic Messages ---------------------------------
 
 
@@ -319,8 +327,16 @@ class Batcher:
             await asyncio.sleep(self.poll)
             try:
                 batch = await self.client.messages.batches.retrieve(batch.id)
-            except anthropic.APIError:
+            except TRANSIENT_ERRORS:
                 log.warning("polling %s failed; trying again", batch.id)
+            except anthropic.APIError as e:  # a 4xx (bad key, no such batch) won't heal
+                log.error("polling %s failed for good: %s", batch.id, e)
+                for p in items:
+                    if not p.future.done():
+                        p.future.set_exception(
+                            UpstreamError(f"polling batch {batch.id} failed: {e}", 502)
+                        )
+                return
         usage = {"input_tokens": 0, "output_tokens": 0}
         # Results already read leave by_id, so a retried read settles only the rest.
         for delay in (5, 15, 45, None):
