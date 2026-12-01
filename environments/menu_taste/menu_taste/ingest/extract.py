@@ -7,6 +7,8 @@ returns zero or more menus validated against ``schema.MenuBody``.
 from __future__ import annotations
 
 import base64
+import json
+import time
 
 from pydantic import BaseModel, Field
 
@@ -77,6 +79,146 @@ def _block(part: Part) -> dict:
     }
 
 
+def _messages(doc: SourceDoc) -> list[dict]:
+    content = [_block(p) for p in doc.parts]
+    content.append(
+        {
+            "type": "text",
+            "text": "Extract every menu from the file(s) above. Notes from loading: "
+            + ("; ".join(doc.notes) or "none"),
+        }
+    )
+    return [{"role": "user", "content": content}]
+
+
+def _result(message) -> ExtractionResult:
+    if message.stop_reason == "refusal":
+        raise ExtractionError(f"model declined: {message.stop_details}")
+    if message.stop_reason == "max_tokens":
+        raise ExtractionError("output hit max_tokens; split the document and retry")
+    text = "".join(b.text for b in message.content if b.type == "text")
+    try:
+        return ExtractionResult.model_validate_json(text)
+    except ValueError as e:
+        raise ExtractionError(
+            f"no structured output (stop_reason={message.stop_reason}): {e}"
+        ) from e
+
+
+def _retrying(call, delays=(10, 30, 90, 270)):
+    """``call()``, retried on errors that outlast the SDK's own retries (network
+    failures, rate limits, 5xx); a batch that already ran must not be dropped
+    over a blip."""
+    import anthropic
+
+    for delay in delays:
+        try:
+            return call()
+        except (
+            anthropic.APIConnectionError,
+            anthropic.RateLimitError,
+            anthropic.InternalServerError,
+        ):
+            time.sleep(delay)
+    return call()
+
+
+BATCH_BYTES = 200 * 1024**2
+"""Request JSON per Message Batch; Anthropic's limit is 256 MB."""
+
+
+def extract_menus_batch(
+    docs: list[SourceDoc],
+    *,
+    client,
+    model: str = DEFAULT_MODEL,
+    effort: str = DEFAULT_EFFORT,
+    poll: float = 60.0,
+    on_submit=None,
+    on_results=None,
+) -> dict[str, ExtractionResult | Exception]:
+    """Extract every document through Anthropic's Message Batches API, at half price.
+
+    Same request as ``extract_menus`` minus server-side fallbacks, which batches don't
+    support: a refused document comes back as an ``ExtractionError``. Blocks until
+    every batch ends (usually under an hour, at most 24). Returns results by document
+    sha256; ``on_results`` also gets each batch's results as soon as it ends.
+    """
+    from anthropic import transform_schema
+
+    params = {
+        "model": model,
+        "max_tokens": 64000,
+        "system": SYSTEM_PROMPT,
+        "output_config": {
+            "effort": effort,
+            "format": {
+                "type": "json_schema",
+                "schema": transform_schema(ExtractionResult),
+            },
+        },
+    }
+    chunks: list[list[dict]] = [[]]
+    size = 0
+    for doc in docs:
+        request = {
+            "custom_id": doc.sha256,  # 64 hex characters, the most a custom_id allows
+            "params": {**params, "messages": _messages(doc)},
+        }
+        n = len(json.dumps(request))
+        if chunks[-1] and (size + n > BATCH_BYTES or len(chunks[-1]) >= 100_000):
+            chunks.append([])
+            size = 0
+        chunks[-1].append(request)
+        size += n
+    chunks = [c for c in chunks if c]
+    batches = []
+    out: dict[str, ExtractionResult | Exception] = {}
+    for i, requests in enumerate(chunks):
+        try:
+            batch = client.messages.batches.create(requests=requests)
+        except Exception as e:  # noqa: BLE001 - still collect the batches already running
+            # Fail this chunk and the rest; the batches created so far still bill,
+            # so their results are read and checkpointed below.
+            for rest in chunks[i:]:
+                for r in rest:
+                    out[r["custom_id"]] = ExtractionError(f"batch create failed: {e}")
+            break
+        if on_submit:
+            on_submit(batch.id, len(requests))
+        batches.append(batch.id)
+    for batch_id in batches:
+        while (
+            _retrying(
+                lambda: client.messages.batches.retrieve(batch_id)
+            ).processing_status
+            != "ended"
+        ):
+            time.sleep(poll)
+        results: dict[str, ExtractionResult | Exception] = {}
+        for item in _retrying(lambda: list(client.messages.batches.results(batch_id))):
+            outcome = item.result
+            if outcome.type == "succeeded":
+                try:
+                    results[item.custom_id] = _result(outcome.message)
+                except ExtractionError as e:
+                    results[item.custom_id] = e
+            elif outcome.type == "errored":
+                error = outcome.error.error
+                results[item.custom_id] = ExtractionError(
+                    f"{error.type}: {error.message}"
+                )
+            else:
+                results[item.custom_id] = ExtractionError(
+                    f"batch request {outcome.type}"
+                )
+        # Checkpoint now, so a later failure can't make a rerun pay again.
+        if on_results:
+            on_results(results)
+        out.update(results)
+    return out
+
+
 def extract_menus(
     doc: SourceDoc,
     *,
@@ -88,14 +230,6 @@ def extract_menus(
     import anthropic
 
     client = client or anthropic.Anthropic()
-    content = [_block(p) for p in doc.parts]
-    content.append(
-        {
-            "type": "text",
-            "text": "Extract every menu from the file(s) above. Notes from loading: "
-            + ("; ".join(doc.notes) or "none"),
-        }
-    )
     extra = {}
     if use_fallbacks:
         # Re-run a safety-declined request on Anthropic's recommended fallback model
@@ -105,7 +239,7 @@ def extract_menus(
         model=model,
         max_tokens=64000,
         system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": content}],
+        messages=_messages(doc),
         output_config={"effort": effort},
         output_format=ExtractionResult,
         **extra,

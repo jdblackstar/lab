@@ -63,6 +63,22 @@ Running it again reuses complete runs and repeats only the failed ones. Argument
 --client.api-key-var <VAR>` for another OpenAI-compatible endpoint. Runs and traces stay
 next to the question set, under `private/`.
 
+To score Claude models at half price, send the calls through Anthropic's Message Batches
+API with [`scripts/anthropic_batch_proxy.py`](../../scripts/anthropic_batch_proxy.py),
+which serves chat completions from batches. Each answer waits for its batch, usually a
+few minutes, so run many questions at once:
+
+```bash
+uv run ../../scripts/anthropic_batch_proxy.py --log private/batches.jsonl \
+  --extra-params '{"thinking": {"type": "disabled"}}' &   # Haiku 5.5 thinks by default
+uv run menu-taste-results private/questions-v1.jsonl -m claude-haiku-5-5 -r 3 -c 64 -- \
+  --client.base-url http://127.0.0.1:8787/v1 --client.api-key-var ANTHROPIC_API_KEY \
+  --client.skip-model-check --sampling.max-tokens 2048
+```
+
+`private/batches.jsonl` gets one line per batch with its token usage, for cost. Prime
+Inference has no batch API yet, so models served there run at list price.
+
 Scores from coding agents answering batches (see the appendix) come from a different
 setup and don't belong in this table.
 
@@ -155,7 +171,10 @@ and venue names to remove, one per line; it identifies the caterer, so keep it i
 
 `run` is resumable and skips files it has already processed (matched by content hash),
 so you can add files and re-run it. Raw model output is cached in
-`private/.extract-cache/`. Read `private/menus.review.md` before using a corpus: it lists
+`private/.extract-cache/`. `run --batch` sends every new document as one Anthropic Message
+Batch at half price and waits for it (usually under an hour, at most 24); batches don't
+support server-side fallbacks, so a refused document fails and is listed in the review
+file. Read `private/menus.review.md` before using a corpus: it lists
 files that failed and menus flagged for possible client details.
 
 By default it calls the Anthropic API (`claude-opus-5-5`, `ANTHROPIC_API_KEY`, with
