@@ -2,6 +2,7 @@ package lab.xmage;
 
 import mage.game.Game;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
@@ -9,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.zip.Deflater;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -22,8 +24,17 @@ final class Checkpoints {
         return String.format("checkpoints/%06d.game.gz", sequence);
     }
 
+    /**
+     * Serialization writes many small chunks, so buffer them before gzip, and compress at
+     * the fastest level: full_audit writes one checkpoint per engine event.
+     */
     static void write(Path file, Game game) throws IOException {
-        try (ObjectOutputStream out = new ObjectOutputStream(new GZIPOutputStream(Files.newOutputStream(file)))) {
+        GZIPOutputStream gzip = new GZIPOutputStream(Files.newOutputStream(file), 1 << 16) {
+            {
+                def.setLevel(Deflater.BEST_SPEED);
+            }
+        };
+        try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(gzip, 1 << 16))) {
             out.writeObject(game);
         }
     }
