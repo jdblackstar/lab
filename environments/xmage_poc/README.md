@@ -138,7 +138,7 @@ Every trace records the game in `info["match"]`, and [`lab-ratings`](../../packa
 uv run --project packages/ratings lab-ratings environments/xmage_poc/outputs/evals <baseline dir> --anchor random
 ```
 
-A player is a bot name, or a model id plus its temperature and thinking settings. `random` is rated 0, so `scripted_v1` and `xmage_mad` get measured ratings like any model. Rating against `random` needs games that connect it to the rest, such as `python -m xmage_poc.baseline --output <dir> --pilot-policy random --opponent scripted_v1`; its `games.jsonl` carries the same match records. A seat that stops on a turn or token limit forfeits; a game cut short by a provider or connection error is skipped.
+A player is a bot name, or a model id plus its endpoint host and its temperature and thinking settings. `random` is rated 0, so `scripted_v1` and `xmage_mad` get measured ratings like any model. Rating against `random` needs games that connect it to the rest, such as `python -m xmage_poc.baseline --output <dir> --pilot-policy random --opponent scripted_v1`; its `games.jsonl` carries the same match records. A seat that stops on a turn or token limit forfeits, reported apart from ordinary losses; a game cut short by a provider error or a timeout is skipped and counted by reason. Each match carries its seed as its `cluster`, so rating intervals resample seed blocks rather than the paired games inside them.
 
 ## Architecture
 

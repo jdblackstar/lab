@@ -142,6 +142,7 @@ def main():
             "match": match_record(
                 {
                     "recording_path": str(recording),
+                    "seed": data.seed,
                     "pilot_seat": data.pilot_seat,
                     "opponent": args.opponent,
                     "game_result": result,

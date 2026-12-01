@@ -249,6 +249,7 @@ def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
         "bots": {"player_a": opponent, "player_b": pilot_policy},
         "finished": True,
         "winner": "player_b",
+        "cluster": infos[1]["seed"],
     }
     if not discard_recordings:
         expected["recording_path"] = str(recording)

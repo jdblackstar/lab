@@ -141,6 +141,7 @@ def test_each_rollout_is_recorded_as_a_match_against_its_question(tmp_path):
             "bots": {"question": data.id},
             "finished": True,
             "winner": winner,
+            "cluster": data.menu_id,
         }
 
 

@@ -120,7 +120,8 @@ def pilot_win(info) -> float:
 def match_record(info) -> dict:
     """Who played whom and who won, in the form `lab_ratings` reads. `bots` names
     the seats played inside the engine; every other seat is the agent whose trace
-    carries that `seat`. `finished` means the game ended and passed the audit."""
+    carries that `seat`. `finished` means the game ended and passed the audit. Games
+    from one seed block share a `cluster`, since they are paired, not independent."""
     result = info.get("game_result", {})
     finished = bool(recording_validity(info) and result.get("ended"))
     winners = [p["name"] for p in result.get("players", []) if p["won"]]
@@ -131,6 +132,7 @@ def match_record(info) -> dict:
         "bots": {} if info["opponent"] == "self_play" else {other: info["opponent"]},
         "finished": finished,
         "winner": winners[0] if finished and len(winners) == 1 else None,
+        "cluster": info["seed"],
     }
 
 
@@ -585,6 +587,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
             if session is not None:
                 await asyncio.to_thread(session.close)
         info = {
+            "seed": data.seed,
             "pilot_seat": data.pilot_seat,
             "opponent": config.opponent,
             "recording_path": str(path),

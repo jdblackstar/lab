@@ -86,7 +86,8 @@ setup and don't belong in this table.
 
 Each scored rollout records a match between the model and its question in the trace's
 `info["match"]`: the model wins with the right letter, and the question wins with a
-wrong or missing one. A failed rollout records none. [`lab-ratings`](../../packages/ratings)
+wrong or missing one. A failed rollout records none. Each match carries its menu as its
+`cluster`, so rating intervals resample menus rather than questions cut from the same one. [`lab-ratings`](../../packages/ratings)
 fits models and questions on one Elo scale, so each question gets a difficulty that
 accounts for which models answered it:
 

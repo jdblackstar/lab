@@ -1,9 +1,10 @@
+import json
 import math
+from collections import Counter
 
 import pytest
-import json
 
-from lab_ratings import Game, games, main, player, ratings
+from lab_ratings import Game, games, intervals, main, player, ratings
 
 
 def episode(
@@ -38,12 +39,26 @@ B = {
 }
 
 
-def test_player_is_the_model_plus_temperature_and_thinking_only():
+def test_player_is_the_model_plus_host_temperature_and_thinking_only():
     assert player(A) == "model-a"
     assert player(B) == 'model-b [temperature=0.0, thinking={"type": "disabled"}]'
     assert player({"model": "m", "sampling": {"reasoning_effort": "low"}}) == (
         "m [reasoning_effort=low]"
     )
+    # The same model through two providers is two players; the path and key are not.
+    via = [
+        {"model": "m", "client": {"base_url": url, "api_key_var": key}}
+        for url, key in (
+            ("https://api.pinference.ai/api/v1", "PRIME_API_KEY"),
+            ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+            ("http://localhost:8000/v1", "EMPTY"),
+        )
+    ]
+    assert [player(c) for c in via] == [
+        "m [host=api.pinference.ai]",
+        "m [host=openrouter.ai]",
+        "m [host=localhost:8000]",
+    ]
 
 
 def test_finished_games_name_models_and_bots_by_seat():
@@ -60,7 +75,7 @@ def test_finished_games_name_models_and_bots_by_seat():
         }
     }
     rated, skipped = games([vs_model, vs_bot, bot_only])
-    assert skipped == 0
+    assert skipped == Counter()
     assert rated == [
         Game("game", "g1", {"player_a": "model-a", "player_b": player(B)}, "player_b"),
         Game("game", "g2", {"player_a": "scripted_v1", "player_b": "model-a"}, None),
@@ -78,10 +93,14 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
     assert games([forfeit]) == (
         [
             Game(
-                "game", "g1", {"player_a": "model-a", "player_b": player(B)}, "player_a"
+                "game",
+                "g1",
+                {"player_a": "model-a", "player_b": player(B)},
+                "player_a",
+                forfeit=True,
             )
         ],
-        0,
+        Counter(),
     )
     against_bot = episode(
         {"player_a": A},
@@ -91,29 +110,45 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
         stops={"player_a": "max_output_tokens"},
     )
     assert games([against_bot])[0][0].winner == "player_b"
-    skipped = [
+    skipped = {
         # A provider failure says nothing about strength, even next to a limit.
-        episode(
-            seats, finished=False, winner=None, stops={"player_a": "provider_error"}
-        ),
-        episode(
-            seats,
-            finished=False,
-            winner=None,
-            stops={"player_b": "max_turns"},
-            errors={"player_a": [{"type": "ProviderError"}]},
-        ),
-        episode(
-            seats,
-            finished=False,
-            winner=None,
-            stops={"player_a": "max_turns", "player_b": "max_turns"},
-        ),
-        episode(seats, finished=False, winner=None),
-        episode({"player_a": A, "player_b": A}),  # a mirror match
-        {"ok": False, "traces": []},
-    ]
-    assert games(skipped) == ([], len(skipped))
+        "error": [
+            episode(
+                seats, finished=False, winner=None, stops={"player_a": "provider_error"}
+            ),
+            episode(
+                seats,
+                finished=False,
+                winner=None,
+                stops={"player_b": "max_turns"},
+                errors={"player_a": [{"type": "ProviderError"}]},
+            ),
+        ],
+        # Nor does a deadline, even when the other seat hit its turn limit.
+        "timeout": [
+            episode(
+                seats,
+                finished=False,
+                winner=None,
+                stops={"player_a": "agent_timeout", "player_b": "max_turns"},
+            )
+        ],
+        "unfinished": [
+            episode(
+                seats,
+                finished=False,
+                winner=None,
+                stops={"player_a": "max_turns", "player_b": "max_turns"},
+            ),
+            episode(seats, finished=False, winner=None),
+        ],
+        "mirror": [episode({"player_a": A, "player_b": A})],
+        "no_match": [{"ok": False, "traces": []}],
+    }
+    assert games(r for rs in skipped.values() for r in rs) == (
+        [],
+        Counter({k: len(rs) for k, rs in skipped.items()}),
+    )
 
 
 def game(a, b, winner):
@@ -164,6 +199,58 @@ def test_ratings_solve_the_score_equations():
     assert rating["a"] > rating["b"] > rating["c"] > rating["anchor"]
 
 
+def test_intervals_resample_clusters_not_games():
+    # One seed the model won ten times, another it lost ten times. Resampling games
+    # would see a near-even record every time; resampling seeds sees either seed
+    # twice a quarter of the time each, so the tails reach both one-sided records.
+    played = [
+        Game("game", f"{c}{i}", {"a": "model", "b": "anchor"}, w, cluster=c)
+        for c, w in (("won", "a"), ("lost", "b"))
+        for i in range(10)
+    ]
+    clustered = intervals(played, anchor="anchor")["model"]
+    for bound, cluster in zip(clustered, ("lost", "won")):
+        both = [g for g in played if g.cluster == cluster] * 2
+        assert bound == pytest.approx(ratings(both, anchor="anchor")["model"])
+    unclustered = [Game(g.eval, g.id, g.players, g.winner) for g in played]
+    low, high = intervals(unclustered, anchor="anchor")["model"]
+    assert clustered[0] < 2 * low < 0 < 2 * high < clustered[1]
+
+
+def test_forfeits_and_skips_are_reported_apart(tmp_path, capsys):
+    seats = {"player_a": A, "player_b": B}
+    lines = [
+        episode(seats, winner="player_a"),
+        episode(seats, finished=False, winner=None, stops={"player_b": "max_turns"}),
+        episode(
+            seats, finished=False, winner=None, stops={"player_a": "agent_timeout"}
+        ),
+        episode({"player_a": A}, bots={"player_b": "random"}, winner="player_a"),
+    ]
+    for i, line in enumerate(lines):
+        for trace in line["traces"]:
+            trace["info"]["match"] = {**trace["info"]["match"], "id": str(i)}
+    path = tmp_path / "games.jsonl"
+    path.write_text("\n".join(map(json.dumps, lines)) + "\n")
+    out = tmp_path / "ratings.json"
+    main([str(path), "--samples", "20", "--output", str(out)])
+    report = json.loads(out.read_text())
+    assert report["skipped"] == {
+        "error": 0,
+        "timeout": 1,
+        "unfinished": 0,
+        "mirror": 0,
+        "no_match": 0,
+    }
+    rows = report["evals"]["game"]
+    counts = ("wins", "losses", "draws", "forfeit_wins", "forfeits")
+    assert [rows["model-a"][k] for k in counts] == [2, 0, 0, 1, 0]
+    assert [rows[player(B)][k] for k in counts] == [0, 1, 0, 0, 1]
+    printed = capsys.readouterr().out
+    assert "3 games rated; skipped: 1 timeout" in printed
+    assert "W / L / D   forfeit W / L" in printed
+
+
 def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsys):
     def record(eval_name, i, winner, opponent):
         match = {
@@ -187,11 +274,13 @@ def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsy
         [str(path), "--anchor", "quiz=model-a", "--samples", "20", "--output", str(out)]
     )
     report = json.loads(out.read_text())
-    win_rate = 1 / (1 + 10 ** (-report["game"]["model-a"]["rating"] / 400))
+    win_rate = 1 / (1 + 10 ** (-report["evals"]["game"]["model-a"]["rating"] / 400))
     assert win_rate == pytest.approx(5.5 / 6)  # 5 wins plus the prior's half win
-    assert report["game"]["random"]["rating"] == 0.0
-    assert report["quiz"]["model-a"]["rating"] == 0.0
-    assert report["quiz"]["q1"]["rating"] == pytest.approx(400 * math.log10(5.5 / 0.5))
+    assert report["evals"]["game"]["random"]["rating"] == 0.0
+    assert report["evals"]["quiz"]["model-a"]["rating"] == 0.0
+    assert report["evals"]["quiz"]["q1"]["rating"] == pytest.approx(
+        400 * math.log10(5.5 / 0.5)
+    )
     assert "quiz: 5 games; model-a = 0" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main([str(path)])  # random never played the quiz

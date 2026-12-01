@@ -84,6 +84,7 @@ def test_each_seat_is_rewarded_for_its_own_win_and_the_match_is_recorded(
             "bots": bots,
             "finished": True,
             "winner": winner,
+            "cluster": trace.info["seed"],
         }
     if opponent == "self_play":
         rival = traces["player_b"]
