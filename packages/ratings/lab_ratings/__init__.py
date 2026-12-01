@@ -289,11 +289,20 @@ def main(argv=None) -> None:
     report = {"skipped": {k: skipped[k] for k in SKIP_REASONS}, "evals": {}}
     for eval_name, played in sorted(by_eval.items()):
         anchor = anchors.get(eval_name, anchors.get("", "random"))
-        if not any(anchor in g.players.values() for g in played):
+        names = {name for g in played for name in g.players.values()}
+        # A bare model id names its only player, whatever host and settings it had.
+        matches = (
+            [anchor]
+            if anchor in names
+            else sorted(n for n in names if n.startswith(f"{anchor} ["))
+        )
+        if len(matches) != 1:
             parser.error(
-                f"anchor {anchor!r} played no rateable game in {eval_name or 'unnamed'}"
-                f"; pass --anchor {eval_name}=<player>"
+                f"anchor {anchor!r} names {len(matches)} players in "
+                f"{eval_name or 'unnamed'}; pass --anchor {eval_name}=<player>"
+                + "".join(f"\n  {n}" for n in matches)
             )
+        (anchor,) = matches
         point = ratings(played, anchor=anchor, prior=args.prior)
         ci = intervals(played, anchor=anchor, prior=args.prior, samples=args.samples)
         record: defaultdict[str, Counter] = defaultdict(Counter)

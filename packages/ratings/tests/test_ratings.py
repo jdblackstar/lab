@@ -301,3 +301,31 @@ def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsy
     assert "quiz: 5 games; model-a = 0" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main([str(path)])  # random never played the quiz
+
+
+def test_a_bare_model_anchor_names_its_only_player(tmp_path, capsys):
+    def record(i, url):
+        config = {"model": "m", "client": {"base_url": url}}
+        match = {
+            "eval": "quiz",
+            "id": str(i),
+            "bots": {"q": "q1"},
+            "finished": True,
+            "winner": "me",
+        }
+        return {
+            "traces": [
+                {"agent": {"config": config}, "info": {"seat": "me", "match": match}}
+            ]
+        }
+
+    path = tmp_path / "games.jsonl"
+    path.write_text(json.dumps(record(0, "https://a.example/v1")) + "\n")
+    main([str(path), "--anchor", "quiz=m", "--samples", "5"])
+    assert "quiz: 1 games; m [host=a.example] = 0" in capsys.readouterr().out
+    # Through two providers, m is two players, so the anchor must pick one.
+    with path.open("a") as f:
+        f.write(json.dumps(record(1, "https://b.example/v1")) + "\n")
+    with pytest.raises(SystemExit):
+        main([str(path), "--anchor", "quiz=m"])
+    assert "m [host=b.example]" in capsys.readouterr().err
