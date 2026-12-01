@@ -150,9 +150,12 @@ def test_baseline_intervals_use_each_stratums_denominator_and_include_draws():
     )
 
 
-@pytest.mark.parametrize("discard_recordings", [True, False])
+@pytest.mark.parametrize(
+    "discard_recordings,pilot_policy,opponent",
+    [(True, "scripted_v1", "scripted_v1"), (False, "random", "xmage_mad")],
+)
 def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
-    tmp_path, monkeypatch, discard_recordings
+    tmp_path, monkeypatch, discard_recordings, pilot_policy, opponent
 ):
     output = tmp_path / "baseline"
     runtime = tmp_path / "runtime"
@@ -187,14 +190,27 @@ def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
     monkeypatch.setattr(baseline, "resolve_java", lambda _: "/bin/false")
     audited = Event()
     result = {
+        "ended": True,
         "players": [
             {"name": "player_a", "won": False, "lost": True},
             {"name": "player_b", "won": True, "lost": False},
-        ]
+        ],
     }
     audit = {"privacy_passed": True, "decisions": 23}
 
-    def run(recording, *, seed, **_):
+    def run(recording, *, seed, **kwargs):
+        # Two scripted seats run without a pilot; any other pairing names the seat.
+        assert {
+            k: kwargs.get(k) for k in ("pilot_seat", "pilot_policy", "opponent")
+        } == (
+            dict.fromkeys(("pilot_seat", "pilot_policy", "opponent"))
+            if opponent == "scripted_v1"
+            else {
+                "pilot_seat": "player_b",
+                "pilot_policy": pilot_policy,
+                "opponent": opponent,
+            }
+        )
         recording.mkdir()
         if seed == 7:
             assert audited.wait(timeout=10), "Later game never reached its audit"
@@ -208,6 +224,7 @@ def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
     monkeypatch.setattr(baseline, "run", run)
     monkeypatch.setattr(baseline, "verify", verify)
     argv = ["baseline", "--output", str(output), "--workers", "2"]
+    argv += ["--pilot-policy", pilot_policy, "--opponent", opponent]
     if discard_recordings:
         argv.append("--discard-recordings")
     monkeypatch.setattr(sys, "argv", argv)
@@ -225,6 +242,13 @@ def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
         "recording_audit": audit,
     }
     recording = output / "game-0001"
+    # The pilot (player_b) won; both bots are named so the rater can place them.
+    expected["match"] = {
+        "id": str(recording),
+        "bots": {"player_a": opponent, "player_b": pilot_policy},
+        "finished": True,
+        "winner": "player_b",
+    }
     if not discard_recordings:
         expected["recording_path"] = str(recording)
     assert records == [expected]

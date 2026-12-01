@@ -98,7 +98,7 @@ def recording_validity(info) -> float:
     return float(info.get("recording_audit", {}).get("privacy_passed", False))
 
 
-def pilot_win(info) -> float:
+def seat_win(info, seat) -> float:
     """A win counts only after a complete game passes the recording audit."""
     if not recording_validity(info):
         return 0.0
@@ -106,11 +106,31 @@ def pilot_win(info) -> float:
         (
             p
             for p in info.get("game_result", {}).get("players", [])
-            if p["name"] == info.get("pilot_seat")
+            if p["name"] == seat
         ),
         None,
     )
     return float(bool(outcome and outcome["won"]))
+
+
+def pilot_win(info) -> float:
+    return seat_win(info, info.get("pilot_seat"))
+
+
+def match_record(info) -> dict:
+    """Who played whom and who won, in the form `lab_ratings` reads. `bots` names
+    the seats played inside the engine; every other seat is the agent whose trace
+    carries that `seat`. `finished` means the game ended and passed the audit."""
+    result = info.get("game_result", {})
+    finished = bool(recording_validity(info) and result.get("ended"))
+    winners = [p["name"] for p in result.get("players", []) if p["won"]]
+    other = "player_b" if info["pilot_seat"] == "player_a" else "player_a"
+    return {
+        "id": info["recording_path"],
+        "bots": {} if info["opponent"] == "self_play" else {other: info["opponent"]},
+        "finished": finished,
+        "winner": winners[0] if finished and len(winners) == 1 else None,
+    }
 
 
 class XMageData(vf.TaskData):
@@ -573,13 +593,14 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
         if game.result is not None:
             info["game_result"] = game.result
             info["recording_audit"] = game.audit
+        info["match"] = match_record(info)
         for seat, trace in traces.items():
             trace.info.update(seat=seat, **info)
             if config.opponent == "self_play":
-                trace.record_reward("recording_validity", recording_validity(info))
+                trace.record_reward("seat_win", seat_win(info, seat))
             else:
                 trace.record_reward("pilot_win", pilot_win(info))
-                trace.record_reward(
-                    "recording_validity", recording_validity(info), weight=0.0
-                )
+            trace.record_reward(
+                "recording_validity", recording_validity(info), weight=0.0
+            )
             trace.record_metrics(game.stats[seat].metrics())
