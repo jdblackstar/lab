@@ -1,6 +1,6 @@
 [project]
 name = "lab-ratings"
-description = "Rate models and bots from every lab eval on one Elo scale"
+description = "Rate models and bots from every lab eval on an Elo scale per eval"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = []

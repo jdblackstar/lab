@@ -79,6 +79,7 @@ def test_each_seat_is_rewarded_for_its_own_win_and_the_match_is_recorded(
         assert trace.rewards[reward].score == float(seat == winner)
         assert trace.rewards["recording_validity"].weight == 0.0
         assert trace.info["match"] == {
+            "eval": "xmage-poc",
             "id": trace.info["recording_path"],
             "bots": bots,
             "finished": True,

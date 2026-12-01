@@ -82,6 +82,25 @@ Inference has no batch API yet, so models served there run at list price.
 Scores from coding agents answering batches (see the appendix) come from a different
 setup and don't belong in this table.
 
+### Question difficulty
+
+Each scored rollout records a match between the model and its question in the trace's
+`info["match"]`: the model wins with the right letter, and the question wins with a
+wrong or missing one. A failed rollout records none. [`lab-ratings`](../../packages/ratings)
+fits models and questions on one Elo scale, so each question gets a difficulty that
+accounts for which models answered it:
+
+```bash
+uv run --project ../../packages/ratings lab-ratings private/evals \
+  --anchor menu-taste=<model> --output private/question-difficulty.json
+```
+
+There is no `random` player here, so anchor on a model. A question's rating is the
+level at which a model gets it right half the time. The fit ignores the 1-in-4 chance
+of guessing right, so the hardest questions rate a little easier than they are, and
+a question every model gets right or wrong is held near the anchor only by `--prior`.
+Ratings carry no menu text, but keep them under `private/` with the rest of the run.
+
 ## How questions are built
 
 Evals read a **frozen question set**, so every model and every run gets the same

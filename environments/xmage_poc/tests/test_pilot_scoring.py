@@ -244,6 +244,7 @@ def test_baseline_preserves_audited_results_when_an_earlier_game_fails(
     recording = output / "game-0001"
     # The pilot (player_b) won; both bots are named so the rater can place them.
     expected["match"] = {
+        "eval": "xmage-poc",
         "id": str(recording),
         "bots": {"player_a": opponent, "player_b": pilot_policy},
         "finished": True,

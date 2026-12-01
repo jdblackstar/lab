@@ -1,14 +1,22 @@
 import math
 
 import pytest
-from lab_ratings import Game, games, player, ratings
+import json
+
+from lab_ratings import Game, games, main, player, ratings
 
 
 def episode(
     seats, *, bots=None, finished=True, winner="player_a", stops=None, errors=None
 ):
     """A prime-rl episode record in the shape xmage_poc writes."""
-    match = {"id": "g1", "bots": bots or {}, "finished": finished, "winner": winner}
+    match = {
+        "eval": "game",
+        "id": "g1",
+        "bots": bots or {},
+        "finished": finished,
+        "winner": winner,
+    }
     return {
         "ok": True,
         "traces": [
@@ -44,6 +52,7 @@ def test_finished_games_name_models_and_bots_by_seat():
     vs_bot["traces"][0]["info"]["match"]["id"] = "g2"
     bot_only = {
         "match": {
+            "eval": "game",
             "id": "g3",
             "bots": {"player_a": "random", "player_b": "scripted_v1"},
             "finished": True,
@@ -53,9 +62,11 @@ def test_finished_games_name_models_and_bots_by_seat():
     rated, skipped = games([vs_model, vs_bot, bot_only])
     assert skipped == 0
     assert rated == [
-        Game("g1", {"player_a": "model-a", "player_b": player(B)}, "player_b"),
-        Game("g2", {"player_a": "scripted_v1", "player_b": "model-a"}, None),
-        Game("g3", {"player_a": "random", "player_b": "scripted_v1"}, "player_b"),
+        Game("game", "g1", {"player_a": "model-a", "player_b": player(B)}, "player_b"),
+        Game("game", "g2", {"player_a": "scripted_v1", "player_b": "model-a"}, None),
+        Game(
+            "game", "g3", {"player_a": "random", "player_b": "scripted_v1"}, "player_b"
+        ),
     ]
 
 
@@ -65,7 +76,11 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
         seats, finished=False, winner=None, stops={"player_b": "max_turns"}
     )
     assert games([forfeit]) == (
-        [Game("g1", {"player_a": "model-a", "player_b": player(B)}, "player_a")],
+        [
+            Game(
+                "game", "g1", {"player_a": "model-a", "player_b": player(B)}, "player_a"
+            )
+        ],
         0,
     )
     against_bot = episode(
@@ -102,7 +117,7 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
 
 
 def game(a, b, winner):
-    return Game(f"{a}-{b}-{winner}", {"player_a": a, "player_b": b}, winner)
+    return Game("game", f"{a}-{b}-{winner}", {"player_a": a, "player_b": b}, winner)
 
 
 def test_single_opponent_rating_is_the_shrunk_log_odds():
@@ -147,3 +162,36 @@ def test_ratings_solve_the_score_equations():
         surplus[y] -= weight * (actual - expected(x, y))
     assert surplus == pytest.approx(dict.fromkeys(rating, 0.0), abs=1e-6)
     assert rating["a"] > rating["b"] > rating["c"] > rating["anchor"]
+
+
+def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsys):
+    def record(eval_name, i, winner, opponent):
+        match = {
+            "eval": eval_name,
+            "id": str(i),
+            "bots": {"other": opponent},
+            "finished": True,
+            "winner": winner,
+        }
+        return {
+            "traces": [{"agent": {"config": A}, "info": {"seat": "me", "match": match}}]
+        }
+
+    # model-a always beats random at the game but always misses question q1.
+    lines = [record("game", i, "me", "random") for i in range(5)]
+    lines += [record("quiz", i, "other", "q1") for i in range(5)]
+    path = tmp_path / "games.jsonl"
+    path.write_text("\n".join(map(json.dumps, lines)) + "\n")
+    out = tmp_path / "ratings.json"
+    main(
+        [str(path), "--anchor", "quiz=model-a", "--samples", "20", "--output", str(out)]
+    )
+    report = json.loads(out.read_text())
+    win_rate = 1 / (1 + 10 ** (-report["game"]["model-a"]["rating"] / 400))
+    assert win_rate == pytest.approx(5.5 / 6)  # 5 wins plus the prior's half win
+    assert report["game"]["random"]["rating"] == 0.0
+    assert report["quiz"]["model-a"]["rating"] == 0.0
+    assert report["quiz"]["q1"]["rating"] == pytest.approx(400 * math.log10(5.5 / 0.5))
+    assert "quiz: 5 games; model-a = 0" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        main([str(path)])  # random never played the quiz

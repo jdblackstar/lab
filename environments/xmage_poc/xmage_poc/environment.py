@@ -126,6 +126,7 @@ def match_record(info) -> dict:
     winners = [p["name"] for p in result.get("players", []) if p["won"]]
     other = "player_b" if info["pilot_seat"] == "player_a" else "player_a"
     return {
+        "eval": "xmage-poc",
         "id": info["recording_path"],
         "bots": {} if info["opponent"] == "self_play" else {other: info["opponent"]},
         "finished": finished,
