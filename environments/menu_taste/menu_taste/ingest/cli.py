@@ -89,13 +89,22 @@ def _menus_from_json(doc: SourceDoc) -> list[Menu]:
     return menus
 
 
-def _process(doc: SourceDoc, args, client) -> tuple[list[Menu], list[str]]:
+def _process(
+    doc: SourceDoc, args, client, batched=None
+) -> tuple[list[Menu], list[str]]:
     from .extract import extract_menus
 
     if doc.menus_json is not None:
         return _menus_from_json(doc), []
     cache = Path(args.cache_dir) / f"{doc.sha256}.json" if args.cache_dir else None
-    if cache and cache.exists() and not args.force:
+    if batched is not None:  # extracted by --batch
+        if isinstance(batched, Exception):
+            raise batched
+        result = batched
+        if cache:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(result.model_dump_json(indent=2))
+    elif cache and cache.exists() and not args.force:
         from .extract import ExtractionResult
 
         result = ExtractionResult.model_validate_json(cache.read_text())
@@ -167,10 +176,35 @@ def cmd_run(args) -> int:
         f"{len(todo)} document(s) to process, {len(docs) - len(todo) - len(skipped)} already done or duplicate, "
         f"{len(skipped)} unreadable"
     )
+    batched = {}
+    if args.batch:
+        from .extract import extract_menus_batch
+
+        need = [
+            d
+            for d in todo
+            if d.menus_json is None
+            and (args.force or not (Path(args.cache_dir) / f"{d.sha256}.json").exists())
+        ]
+        if need:
+            print(
+                f"submitting {len(need)} document(s) as Message Batches; this waits "
+                "until they end (usually under an hour, at most 24)"
+            )
+            batched = extract_menus_batch(
+                need,
+                client=client,
+                model=args.model,
+                effort=args.effort,
+                on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
+            )
     menus = list(existing)
     failures = list(skipped)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(_process, d, args, client): d for d in todo}
+        futures = {
+            pool.submit(_process, d, args, client, batched.get(d.sha256)): d
+            for d in todo
+        }
         for fut in as_completed(futures):
             doc = futures[fut]
             try:
@@ -332,6 +366,12 @@ def main(argv: list[str] | None = None) -> int:
         "--no-fallbacks",
         action="store_true",
         help="Skip server-side refusal fallbacks (for endpoints that don't support them)",
+    )
+    p.add_argument(
+        "--batch",
+        action="store_true",
+        help="Extract through Anthropic's Message Batches API at half price; waits for "
+        "the batch, and refused documents fail instead of using fallbacks",
     )
     p.add_argument("--workers", type=int, default=4)
     p.add_argument(

@@ -7,6 +7,8 @@ returns zero or more menus validated against ``schema.MenuBody``.
 from __future__ import annotations
 
 import base64
+import json
+import time
 
 from pydantic import BaseModel, Field
 
@@ -77,6 +79,105 @@ def _block(part: Part) -> dict:
     }
 
 
+def _messages(doc: SourceDoc) -> list[dict]:
+    content = [_block(p) for p in doc.parts]
+    content.append(
+        {
+            "type": "text",
+            "text": "Extract every menu from the file(s) above. Notes from loading: "
+            + ("; ".join(doc.notes) or "none"),
+        }
+    )
+    return [{"role": "user", "content": content}]
+
+
+def _result(message) -> ExtractionResult:
+    if message.stop_reason == "refusal":
+        raise ExtractionError(f"model declined: {message.stop_details}")
+    if message.stop_reason == "max_tokens":
+        raise ExtractionError("output hit max_tokens; split the document and retry")
+    text = "".join(b.text for b in message.content if b.type == "text")
+    try:
+        return ExtractionResult.model_validate_json(text)
+    except ValueError as e:
+        raise ExtractionError(
+            f"no structured output (stop_reason={message.stop_reason}): {e}"
+        ) from e
+
+
+BATCH_BYTES = 200 * 1024**2
+"""Request JSON per Message Batch; Anthropic's limit is 256 MB."""
+
+
+def extract_menus_batch(
+    docs: list[SourceDoc],
+    *,
+    client,
+    model: str = DEFAULT_MODEL,
+    effort: str = DEFAULT_EFFORT,
+    poll: float = 60.0,
+    on_submit=None,
+) -> dict[str, ExtractionResult | Exception]:
+    """Extract every document through Anthropic's Message Batches API, at half price.
+
+    Same request as ``extract_menus`` minus server-side fallbacks, which batches don't
+    support: a refused document comes back as an ``ExtractionError``. Blocks until
+    every batch ends (usually under an hour, at most 24). Returns results by document
+    sha256.
+    """
+    from anthropic import transform_schema
+
+    params = {
+        "model": model,
+        "max_tokens": 64000,
+        "system": SYSTEM_PROMPT,
+        "output_config": {
+            "effort": effort,
+            "format": {
+                "type": "json_schema",
+                "schema": transform_schema(ExtractionResult),
+            },
+        },
+    }
+    chunks: list[list[dict]] = [[]]
+    size = 0
+    for doc in docs:
+        request = {
+            "custom_id": doc.sha256,  # 64 hex characters, the most a custom_id allows
+            "params": {**params, "messages": _messages(doc)},
+        }
+        n = len(json.dumps(request))
+        if chunks[-1] and (size + n > BATCH_BYTES or len(chunks[-1]) >= 100_000):
+            chunks.append([])
+            size = 0
+        chunks[-1].append(request)
+        size += n
+    batches = []
+    for requests in chunks:
+        if requests:
+            batch = client.messages.batches.create(requests=requests)
+            if on_submit:
+                on_submit(batch.id, len(requests))
+            batches.append(batch.id)
+    out: dict[str, ExtractionResult | Exception] = {}
+    for batch_id in batches:
+        while client.messages.batches.retrieve(batch_id).processing_status != "ended":
+            time.sleep(poll)
+        for item in client.messages.batches.results(batch_id):
+            outcome = item.result
+            if outcome.type == "succeeded":
+                try:
+                    out[item.custom_id] = _result(outcome.message)
+                except ExtractionError as e:
+                    out[item.custom_id] = e
+            elif outcome.type == "errored":
+                error = outcome.error.error
+                out[item.custom_id] = ExtractionError(f"{error.type}: {error.message}")
+            else:
+                out[item.custom_id] = ExtractionError(f"batch request {outcome.type}")
+    return out
+
+
 def extract_menus(
     doc: SourceDoc,
     *,
@@ -88,14 +189,6 @@ def extract_menus(
     import anthropic
 
     client = client or anthropic.Anthropic()
-    content = [_block(p) for p in doc.parts]
-    content.append(
-        {
-            "type": "text",
-            "text": "Extract every menu from the file(s) above. Notes from loading: "
-            + ("; ".join(doc.notes) or "none"),
-        }
-    )
     extra = {}
     if use_fallbacks:
         # Re-run a safety-declined request on Anthropic's recommended fallback model
@@ -105,7 +198,7 @@ def extract_menus(
         model=model,
         max_tokens=64000,
         system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": content}],
+        messages=_messages(doc),
         output_config={"effort": effort},
         output_format=ExtractionResult,
         **extra,
