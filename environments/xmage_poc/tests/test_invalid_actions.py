@@ -142,7 +142,8 @@ def test_invalid_replies_retry_same_decision_then_fall_back_without_mixing_seats
     )
     for seat, trace in traces.items():
         attempts, invalid, unparseable, fallbacks = expected[seat]
-        assert trace.reward == 1.0  # Metrics must not change either scoring mode.
+        # Only the game decides the reward: player_a won despite its invalid replies.
+        assert trace.reward == (1.0 if seat == "player_a" else 0.0)
         assert trace.metrics == pytest.approx(
             {
                 "model_action_attempts": attempts,

@@ -1,6 +1,9 @@
-"""Scripted-vs-scripted base rates on the same balanced cases as model evals.
+"""Bot-vs-bot base rates on the same balanced cases as model evals.
 
 Run: python -m xmage_poc.baseline --output <new-directory> --num-seeds 25
+The pilot seat plays --pilot-policy and the other seat --opponent (both
+scripted_v1 by default). Each record carries a `match` that `lab-ratings` reads,
+so these games calibrate the bot ladder on the same scale as models.
 This is a native-controller baseline, not an LLM/Prime evaluation. Every game
 passes the Python recording/privacy audit before counting. Recordings are kept
 unless --discard-recordings is supplied; per-game results and audits always stay.
@@ -17,7 +20,7 @@ from pathlib import Path
 from threading import Lock
 
 from .decklist import deck_context
-from .environment import XMageConfig, XMageTaskset, resolve_java
+from .environment import XMageConfig, XMageTaskset, match_record, resolve_java
 from .transport import ROOT, run
 from .verify import verify
 
@@ -78,6 +81,14 @@ def main():
     parser.add_argument("--deck-a")
     parser.add_argument("--deck-b")
     parser.add_argument("--discard-recordings", action="store_true")
+    parser.add_argument(
+        "--pilot-policy", choices=["scripted_v1", "random"], default="scripted_v1"
+    )
+    parser.add_argument(
+        "--opponent",
+        choices=["scripted_v1", "random", "xmage_mad"],
+        default="scripted_v1",
+    )
     args = parser.parse_args()
     if args.num_seeds < 1 or args.workers < 1:
         parser.error("num-seeds and workers must be positive")
@@ -109,6 +120,16 @@ def main():
             deck_a=deck_a,
             deck_b=deck_b,
             starting_player=data.starting_player,
+            # Both seats scripted_v1 needs no pilot seat; any other pairing does.
+            **(
+                {}
+                if args.pilot_policy == args.opponent == "scripted_v1"
+                else {
+                    "pilot_seat": data.pilot_seat,
+                    "pilot_policy": args.pilot_policy,
+                    "opponent": args.opponent,
+                }
+            ),
         )
         audit = verify(recording)
         pilot = next(p for p in result["players"] if p["name"] == data.pilot_seat)
@@ -118,7 +139,17 @@ def main():
             "lost": pilot["lost"],
             "game_result": result,
             "recording_audit": audit,
+            "match": match_record(
+                {
+                    "recording_path": str(recording),
+                    "pilot_seat": data.pilot_seat,
+                    "opponent": args.opponent,
+                    "game_result": result,
+                    "recording_audit": audit,
+                }
+            ),
         }
+        record["match"]["bots"][data.pilot_seat] = args.pilot_policy
         if not args.discard_recordings:
             record["recording_path"] = str(recording)
         # Persist in the worker: an earlier case may fail before map yields this one.
@@ -142,7 +173,7 @@ def main():
             pass
 
     summary = {
-        "controller": "scripted_v1 vs scripted_v1",
+        "controller": f"{args.pilot_policy} vs {args.opponent}",
         "num_seeds": args.num_seeds,
         "first_seed": args.seed,
         "decks": {
