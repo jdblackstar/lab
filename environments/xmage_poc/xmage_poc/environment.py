@@ -522,6 +522,12 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
     async def start(self) -> None:
         resolve_java(self.config.java_bin)
 
+    async def setup(self, agents):
+        # A rival pinned to its own model is a fixed opponent, so its tokens are
+        # never training data. Unpinned self-play is the policy in both seats.
+        if self.config.rival.model is not None:
+            agents.rival.trainable = False
+
     async def run(self, task, agents):
         config = self.config
         data = task.data

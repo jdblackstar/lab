@@ -21,14 +21,15 @@ def decision(number, player):
 
 
 @pytest.mark.parametrize(
-    "opponent,winner,bots",
+    "opponent,winner,bots,pinned",
     [
-        ("self_play", "player_b", {}),
-        ("scripted", "player_a", {"player_b": "scripted_v1"}),
+        ("self_play", "player_b", {}, True),
+        ("self_play", "player_b", {}, False),
+        ("scripted", "player_a", {"player_b": "scripted_v1"}, True),
     ],
 )
 def test_each_seat_is_rewarded_for_its_own_win_and_the_match_is_recorded(
-    play, opponent, winner, bots
+    play, opponent, winner, bots, pinned
 ):
     messages = [decision(1, "player_a")]
     if opponent == "self_play":
@@ -63,13 +64,14 @@ def test_each_seat_is_rewarded_for_its_own_win_and_the_match_is_recorded(
         def close(self):
             pass
 
-    # The rival pins its own model and settings; its requests must use them.
+    # A pinned rival uses its own model and settings for its requests.
+    rival = {"model": "rival-model", "sampling": {"temperature": 0.0}}
     episode, _ = play(
         Session,
         lambda _: '{"action": 1}',
         taskset={"pilot_seat": "player_a"},
         opponent=opponent,
-        rival={"model": "rival-model", "sampling": {"temperature": 0.0}},
+        rival=rival if pinned else {},
     )
     assert episode.ok, episode.errors
     traces = {t.info["seat"]: t for t in episode.traces}
@@ -86,9 +88,14 @@ def test_each_seat_is_rewarded_for_its_own_win_and_the_match_is_recorded(
             "winner": winner,
             "cluster": trace.info["seed"],
         }
+    # Only the policy trains: a pinned rival is a fixed opponent.
+    assert traces["player_a"].agent.trainable
+    assert {c.model for c in traces["player_a"].calls} == {"local"}
     if opponent == "self_play":
         rival = traces["player_b"]
-        assert rival.agent.config.model == "rival-model"
-        assert rival.agent.config.sampling.temperature == 0.0
-        assert {c.model for c in rival.calls} == {"rival-model"}
-        assert {c.model for c in traces["player_a"].calls} == {"local"}
+        assert rival.agent.trainable is not pinned
+        model = "rival-model" if pinned else "local"
+        assert rival.agent.config.model == model
+        assert {c.model for c in rival.calls} == {model}
+        if pinned:
+            assert rival.agent.config.sampling.temperature == 0.0
