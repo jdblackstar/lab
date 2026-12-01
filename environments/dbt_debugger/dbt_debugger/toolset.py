@@ -1,14 +1,8 @@
-"""Per-rollout dbt workspace and the model-visible debugging tools, served over MCP.
+"""Per-rollout dbt + DuckDB workspace and the model-visible tools, served over MCP.
 
-One server runs per rollout (constructed in ``DbtDebuggerTask.toolsets``). Its
-``setup_task`` materializes the scenario's dbt + DuckDB workspace; paths, globs, and the
-scenario spec stay in ``Workspace`` inside this process and never reach the tool schemas.
-Evidence, the submitted diagnosis, and the tool trace live in ``DbtDebuggerState``, which
-verifiers syncs with the host around every tool call so the task can stop and score on it.
-
-Tool docstrings become the MCP tool descriptions and ``Annotated[..., Field(...)]``
-parameters become the schemas, so this module must not use
-``from __future__ import annotations``.
+The spec and workspace paths stay in this process; ``DbtDebuggerState`` is synced with
+the host around every tool call. Tool docstrings and ``Annotated[..., Field(...)]``
+parameters become the MCP tool schemas, so do not use ``from __future__ import annotations``.
 """
 
 import asyncio
@@ -17,41 +11,46 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
+import tempfile
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
+import duckdb
+import yaml
 from pydantic import Field
 
 import verifiers.v1 as vf
-from dbt_debugger.evidence import (
+from dbt_debugger.scoring import (
     RECORD_NAME_KEY,
-    RUN_HISTORY_RECORD_TYPES,
     entry_matches,
+    matching_sample_rows,
     parse_match_json,
+    project_files,
     run_history_entries,
 )
-from dbt_debugger.paths import (
-    effective_read_globs,
-    globs_for_list_and_search,
-    path_matches_globs,
-    resolve_under_root,
-)
-from dbt_debugger.sample_rows import matching_sample_rows
-from dbt_debugger.scenarios import load_scenario_spec, model_names
-from dbt_debugger.workspace import cleanup_workspace, materialize_scenario_workspace
 
 if TYPE_CHECKING:
     from dbt_debugger.taskset import DbtDebuggerData
 
 logger = logging.getLogger(__name__)
 
-_ALLOWED_DBT_SUBCOMMANDS = frozenset({"parse", "compile", "ls", "run", "test", "build"})
-_ALLOWED_DBT_RESOURCE_TYPES = frozenset(
-    {"model", "test", "source", "seed", "snapshot", "exposure"}
-)
+GOLD_DIR = Path(__file__).resolve().parent / "scenarios" / "gold"
+_MARKER = ".dbt_debugger_workspace.json"
+_SUBCOMMANDS = frozenset("parse compile ls run test build".split())
+_RESOURCE_TYPES = frozenset("model test source seed snapshot exposure".split())
+_RECORD_TYPES = frozenset("summary model test warning".split())
+_DUCKDB_TYPES = {
+    "string": "VARCHAR",
+    "integer": "BIGINT",
+    "numeric": "DOUBLE",
+    "timestamp": "TIMESTAMP",
+    "boolean": "BOOLEAN",
+}
 _MAX_TRACE_ENTRIES = 500
 
 
@@ -68,6 +67,191 @@ command's process ahead of time. Each command still runs in a fresh process with
 same ``sys.argv`` (which dbt records as ``invocation_command``) and the same output."""
 
 
+@cache
+def load_scenario_spec(scenario_id: str) -> dict[str, Any]:
+    """Return one gold scenario by id. The cached dict is shared; do not mutate it."""
+    return json.loads((GOLD_DIR / f"{scenario_id}.json").read_text(encoding="utf-8"))
+
+
+# -- project-relative paths and manifest globs ----------------------------------------
+
+
+def normalize_rel_path(path: str) -> str:
+    """Return a POSIX relative path with no leading ``./`` or ``..`` segments."""
+    segments = path.strip().replace("\\", "/").lstrip("/").split("/")
+    parts = [seg for seg in segments if seg not in ("", ".")]
+    if ".." in parts:
+        raise ValueError("Path must not contain '..'")
+    return "/".join(parts)
+
+
+@cache
+def _glob_match(path: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
+    """Match path segments against glob segments, where ``**`` spans zero or more."""
+    if not pattern:
+        return not path
+    if pattern[0] == "**":
+        return _glob_match(path, pattern[1:]) or (
+            bool(path) and _glob_match(path[1:], pattern)
+        )
+    return (
+        bool(path)
+        and fnmatchcase(path[0], pattern[0])
+        and _glob_match(path[1:], pattern[1:])
+    )
+
+
+def path_matches_globs(rel: str, globs: list[str]) -> bool:
+    path = tuple(normalize_rel_path(rel).split("/"))
+    patterns = [g.replace("\\", "/").strip() for g in globs]
+    return any(
+        _glob_match(
+            path, tuple(s for s in p.lstrip("/").split("/") if s not in ("", "."))
+        )
+        for p in patterns
+        if p
+    )
+
+
+def _list_globs(manifest_globs: list[str]) -> list[str]:
+    """Manifest globs plus ``debug_context/**`` so list/search can see debug_context."""
+    if any(
+        g.replace("\\", "/").strip().endswith("debug_context/**")
+        for g in manifest_globs
+    ):
+        return list(manifest_globs)
+    return [*manifest_globs, "debug_context/**"]
+
+
+def _read_globs(manifest_globs: list[str]) -> list[str]:
+    return [*manifest_globs, "debug_context/**", "target/**", "logs/**"]
+
+
+# -- workspace materialization ------------------------------------------------------
+
+
+def _source_for_sample_key(key: str, sources: list[tuple[str, str]]) -> tuple[str, str]:
+    """Map a ``sample_data`` key to ``(schema, table)``: ``source_{schema}__{table}`` or
+    ``{schema}_{table}`` (the longest matching table name wins)."""
+    if key.startswith("source_") and "__" in key:
+        schema, table = key.removeprefix("source_").split("__", 1)
+        if (schema, table.replace("__", "_")) in sources:
+            return schema, table.replace("__", "_")
+    for schema, table in sorted(sources, key=lambda st: len(st[1]), reverse=True):
+        if key == f"{schema}_{table}":
+            return schema, table
+    raise ValueError(
+        f"sample_data key {key!r} does not match any declared source as "
+        f"{{schema}}_{{table}}; sources={sources!r}"
+    )
+
+
+def _load_sample_tables(con: duckdb.DuckDBPyConnection, spec: dict[str, Any]) -> None:
+    files = project_files(spec)
+    yml = next(
+        (c for p, c in files.items() if p.endswith(("sources.yml", "sources.yaml"))), ""
+    )
+    sources = [
+        (
+            str(src.get("schema", "") or src.get("name", "")),
+            str(t if isinstance(t, str) else t["name"]),
+        )
+        for src in (yaml.safe_load(yml) or {}).get("sources") or []
+        for t in src.get("tables") or []
+    ]
+    for key, table in spec["sample_data"].items():
+        schema, name = _source_for_sample_key(key, sources)
+        columns = [c["name"] for c in table["columns"]]
+        col_defs = ", ".join(
+            f'"{c["name"]}" {_DUCKDB_TYPES.get(c["type"].lower().strip(), "VARCHAR")}'
+            for c in table["columns"]
+        )
+        fq = f'"{schema}"."{name}"'
+        con.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+        con.execute(f"CREATE OR REPLACE TABLE {fq} ({col_defs})")
+        col_list = ", ".join(f'"{n}"' for n in columns)
+        insert = (
+            f"INSERT INTO {fq} ({col_list}) VALUES ({', '.join('?' * len(columns))})"
+        )
+        for row in table["rows"]:
+            con.execute(insert, [row.get(n) for n in columns])
+
+
+def materialize_workspace(spec: dict[str, Any]) -> Path:
+    """Write the dbt project, debug context, profile, and DuckDB tables for one rollout
+    under a new temp dir; return it (``project/`` plus server-only ``.internal/``)."""
+    base = Path(tempfile.mkdtemp(prefix="dbt_debugger_"))
+    try:
+        internal = base / ".internal"
+        (internal / "profiles").mkdir(parents=True)
+        marker = {
+            "kind": "dbt_debugger_workspace",
+            "scenario_id": str(spec.get("scenario_id", "")),
+            "schema_version": 1,
+        }
+        (base / _MARKER).write_text(
+            json.dumps(marker, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        files = project_files(spec)
+        for rel, content in files.items():
+            dest = base / "project" / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(content, encoding="utf-8")
+        context = base / "project" / "debug_context"
+        context.mkdir(parents=True, exist_ok=True)
+        for name in ("sample_data", "run_history"):
+            text = json.dumps(spec[name], indent=2, sort_keys=True)
+            (context / f"{name}.json").write_text(text, encoding="utf-8")
+        found = re.search(
+            r"^profile:\s*(\S+)", files.get("dbt_project.yml", ""), re.MULTILINE
+        )
+        profile = (
+            found.group(1).strip().strip('"').strip("'") if found else "debug_project"
+        )
+        duckdb_path = internal / "rollout.duckdb"
+        (internal / "profiles" / "profiles.yml").write_text(
+            f"{profile}:\n  target: dev\n  outputs:\n    dev:\n      type: duckdb\n"
+            f"      path: {json.dumps(str(duckdb_path.resolve()))}\n      threads: 4\n",
+            encoding="utf-8",
+        )
+        con = duckdb.connect(str(duckdb_path))
+        try:
+            _load_sample_tables(con, spec)
+        finally:
+            con.close()
+        return base
+    except BaseException:
+        shutil.rmtree(base, ignore_errors=True)
+        raise
+
+
+def cleanup_workspace(root: Path) -> str | None:
+    """Remove a rollout workspace; return why it was not removed, if it was not."""
+    if not root.exists():
+        return None
+    if not root.is_dir():
+        return "Workspace root is not a directory"
+    try:
+        marker = json.loads((root / _MARKER).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        marker = {}
+    if marker.get("kind") != "dbt_debugger_workspace":
+        return "Refusing to delete directory without dbt_debugger workspace marker"
+    try:
+        shutil.rmtree(root)
+    except OSError as exc:
+        return f"Workspace cleanup failed: {type(exc).__name__}: {exc}"
+    return None
+
+
+def _remove_workspace(root: Path) -> None:
+    if message := cleanup_workspace(root):
+        logger.warning("dbt-debugger workspace cleanup: %s", message)
+
+
+# -- the tool server ----------------------------------------------------------------
+
+
 class DbtDebuggerState(vf.State):
     """Rollout state shared by the tool server (writes) and the task (stop + scoring)."""
 
@@ -79,118 +263,40 @@ class DbtDebuggerState(vf.State):
     """Bounded log of successful tool calls, for inspection."""
 
 
-@dataclass(frozen=True)
-class Workspace:
-    """Server-local context for this rollout's scenario; never sent to the model."""
-
-    scenario_id: str
-    spec: dict[str, Any]
-    project_root: str
-    profiles_dir: str
-    tool_visible_globs: list[str]
-    immutable_paths: list[str]
-    valid_model_names: list[str]
-
-
-def _remove_workspace(workspace_root: Path) -> None:
-    result = cleanup_workspace(workspace_root)
-    if not result.removed:
-        logger.warning("dbt-debugger workspace cleanup: %s", result.message)
-
-
-def _selectors(values: list[str] | None) -> list[str]:
-    """Validate dbt selectors to prevent prompt-controlled option injection."""
-    out = [value.strip() for value in values or [] if value.strip()]
-    for value in out:
-        if value.startswith("-"):
-            raise ValueError(f"selector values must not start with '-': {value!r}")
-    return out
-
-
-def _resource_types(values: list[str] | None) -> list[str]:
-    """Validate ``dbt ls`` resource-type filters against an allowlist."""
-    out = [value.strip().lower() for value in values or [] if value.strip()]
-    for value in out:
-        if value not in _ALLOWED_DBT_RESOURCE_TYPES:
-            raise ValueError(
-                f"disallowed resource_type {value!r}; "
-                f"allowed={sorted(_ALLOWED_DBT_RESOURCE_TYPES)}"
-            )
-    return out
-
-
-def _file_evidence_guidance(rel_path: str) -> str | None:
-    """Return a remediation hint when a path is not valid ``file_span`` evidence."""
-    if rel_path == "debug_context/run_history.json":
-        return (
-            "Use add_run_history_evidence(...) for facts from "
-            "debug_context/run_history.json."
-        )
-    if rel_path == "debug_context/sample_data.json":
-        return (
-            "Use add_sample_rows_evidence(...) for facts from "
-            "debug_context/sample_data.json."
-        )
-    if rel_path.startswith("debug_context/"):
-        return (
-            "Only project files can be stored with add_file_evidence(...). "
-            "Use add_sample_rows_evidence(...) or add_run_history_evidence(...) "
-            "for debug_context facts."
-        )
-    if rel_path.startswith(("target/", "logs/")):
-        return (
-            "Artifacts under target/ or logs/ are not valid file evidence. "
-            "Cite the underlying project file, sample rows, or run history fact instead."
-        )
-    return None
-
-
 class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
     TOOL_PREFIX = None
     """Advertise the tool names verbatim; the prompt refers to them by name."""
 
-    _workspace: Workspace | None = None
+    spec: dict[str, Any]
+    """The rollout's full scenario; server-local, never sent to the model."""
+    project: Path
+    """The rollout's resolved dbt project root."""
     _next_dbt: asyncio.subprocess.Process | None = None
 
     async def setup_task(self, task: "DbtDebuggerData") -> None:
-        spec = load_scenario_spec(task.scenario_id)
-        materialized = await asyncio.to_thread(materialize_scenario_workspace, spec)
+        self.spec = load_scenario_spec(task.scenario_id)
+        root = await asyncio.to_thread(materialize_workspace, self.spec)
         # The server's TMPDIR is its runtime workdir, which the runtime also removes.
-        self._exit_stack.callback(_remove_workspace, materialized.workspace_root)
-        manifest = spec["artifact_manifest"]
-        self._workspace = Workspace(
-            scenario_id=task.scenario_id,
-            spec=spec,
-            project_root=str(materialized.project_root.resolve()),
-            profiles_dir=str(materialized.profiles_dir.resolve()),
-            tool_visible_globs=list(manifest["tool_visible_globs"]),
-            immutable_paths=list(manifest["immutable_paths"]),
-            valid_model_names=model_names(spec),
-        )
+        self._exit_stack.callback(_remove_workspace, root)
+        self.project = (root / "project").resolve()
         self._exit_stack.push_async_callback(self._stop_next_dbt)
         self._next_dbt = await self._start_dbt()
+
+    def _manifest(self, key: str) -> list[str]:
+        return self.spec["artifact_manifest"][key]
+
+    def _models(self) -> list[str]:
+        return [model["name"] for model in self.spec["dag"]["models"]]
 
     @contextlib.asynccontextmanager
     async def in_process(
         self, task: "DbtDebuggerData"
     ) -> AsyncIterator["DbtDebuggerToolset"]:
-        """Set up *task* in this process and remove its workspace on exit.
-
-        verifiers enters the same exit stack around ``setup_task`` when it serves this
-        toolset over MCP; the gold check and tests call the tools directly instead.
-        Outside an MCP call, ``self.state`` is this server's own in-memory state.
-        """
+        """Set up *task* in this process (as verifiers does around MCP serving) and remove
+        its workspace on exit; ``self.state`` is then this server's own state."""
         async with self._exit_stack:
             await self.setup_task(task)
             yield self
-
-    @property
-    def workspace(self) -> Workspace:
-        if self._workspace is None:
-            raise RuntimeError("dbt-debugger tool server has no task workspace")
-        return self._workspace
-
-    # -- shared helpers -------------------------------------------------------------
 
     async def _start_dbt(self) -> asyncio.subprocess.Process:
         """Start a ``dbt`` process that imports dbt, then waits for its argv."""
@@ -203,7 +309,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             stderr=asyncio.subprocess.STDOUT,
             env={
                 **os.environ,
-                "DBT_PROFILES_DIR": self.workspace.profiles_dir,
+                "DBT_PROFILES_DIR": str(self.project.parent / ".internal" / "profiles"),
                 # Each command would otherwise post a usage event to dbt Labs.
                 "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
             },
@@ -217,39 +323,43 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
 
     def _resolve(self, path: str) -> tuple[Path, str]:
         """Resolve *path* under the project root to ``(absolute, project-relative)``."""
-        root = Path(self.workspace.project_root).resolve()
-        target = resolve_under_root(path, root)
+        root = self.project
+        rel = normalize_rel_path(path)
+        target = (root / rel).resolve() if rel else root
+        if not target.is_relative_to(root):
+            raise ValueError("Path escapes project root")
         return target, target.relative_to(root).as_posix()
 
     def _trace(self, tool: str, **fields: Any) -> None:
-        """Record one successful tool call, up to a bounded number per rollout."""
-        trace = self.state.tool_trace
-        if len(trace) < _MAX_TRACE_ENTRIES:
-            trace.append({"tool": tool, **fields})
+        if len(self.state.tool_trace) < _MAX_TRACE_ENTRIES:
+            self.state.tool_trace.append({"tool": tool, **fields})
 
-    def _store_evidence(self, ref: dict[str, Any]) -> bool:
-        """Append *ref* unless an identical ref is stored; return whether it was added."""
+    def _store_evidence(self, message: str, ref: dict[str, Any], **extra: Any) -> str:
+        """Store *ref* unless an identical ref is stored; return the tool response."""
         evidence = self.state.collected_evidence
-        if ref in evidence:
-            return False
-        evidence.append(ref)
-        return True
-
-    def _evidence_response(
-        self, message: str, ref: dict[str, Any], added: bool, **extra: Any
-    ) -> str:
+        added = ref not in evidence
+        if added:
+            evidence.append(ref)
+        fields = {key: value for key, value in ref.items() if key != "kind"}
+        kind = ref["kind"]
+        fields = (
+            {"added": added, **fields}
+            if kind == "run_history"
+            else {**fields, "added": added}
+        )
+        self._trace(f"add_{kind.replace('file_span', 'file')}_evidence", **fields)
         payload = {
             "status": "accepted",
             "message": message,
             "evidence": ref,
-            "evidence_count": len(self.state.collected_evidence),
+            "evidence_count": len(evidence),
             "added": added,
             **extra,
         }
         return json.dumps(payload, indent=2, sort_keys=True)
 
     async def _read(
-        self, path: str, start_line: int, end_line: int, *, tool: str, tag_immutable: bool
+        self, path: str, start_line: int, end_line: int, tag_immutable: bool
     ) -> str:
         try:
             target, rel = self._resolve(path)
@@ -257,18 +367,18 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             return f"Error: {exc}"
         if not target.is_file():
             return f"Error: not a file: {path!r}"
-        ws = self.workspace
-        if not path_matches_globs(rel, effective_read_globs(ws.tool_visible_globs)):
+        if not path_matches_globs(
+            rel, _read_globs(self._manifest("tool_visible_globs"))
+        ):
             return "Error: path not allowed for read"
-        try:
-            text = await asyncio.to_thread(target.read_text, encoding="utf-8")
-        except OSError as exc:
-            return f"Error: cannot read file: {exc}"
-        lines = text.splitlines()
+        lines = (
+            await asyncio.to_thread(target.read_text, encoding="utf-8")
+        ).splitlines()
         start = max(1, start_line)
         end = max(start, end_line)
         chunk = lines[start - 1 : end]
-        imm = " [immutable source]" if tag_immutable and rel in ws.immutable_paths else ""
+        immutable = tag_immutable and rel in self._manifest("immutable_paths")
+        imm = " [immutable source]" if immutable else ""
         if chunk:
             header = f"# {rel}{imm} (lines {start}-{start + len(chunk) - 1})"
         else:
@@ -276,8 +386,11 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
                 f"# {rel}{imm} (no lines in range; file has {len(lines)} line(s); "
                 f"requested {start}-{end})\n"
             )
-        self._trace(tool, path=rel, start_line=start, end_line=end)
-        return "\n".join([header, *(f"{i}| {line}" for i, line in enumerate(chunk, start))])
+        # read_artifact is traced as ``read_file`` too, as it always has been.
+        self._trace("read_file", path=rel, start_line=start, end_line=end)
+        return "\n".join(
+            [header, *(f"{i}| {line}" for i, line in enumerate(chunk, start))]
+        )
 
     # -- investigation tools --------------------------------------------------------
 
@@ -290,11 +403,14 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             return f"Error: {exc}"
         if not base.exists():
             return f"Error: path not found: {path!r}"
-        ws = self.workspace
-        globs = globs_for_list_and_search(ws.tool_visible_globs)
+        globs = _list_globs(self._manifest("tool_visible_globs"))
 
         def tagged(rel: str) -> str:
-            return f"{rel} [immutable]" if rel in ws.immutable_paths else rel
+            return (
+                f"{rel} [immutable]"
+                if rel in self._manifest("immutable_paths")
+                else rel
+            )
 
         if base.is_file():
             if not path_matches_globs(rel_base, globs):
@@ -303,20 +419,18 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             return f"FILE {tagged(rel_base)}"
 
         def _walk() -> str:
-            root = Path(ws.project_root).resolve()
             entries: list[str] = []
             for dirpath, dirnames, filenames in os.walk(base, topdown=True):
                 dirnames.sort()
                 filenames.sort()
-                rel_dir = os.path.relpath(dirpath, root).replace("\\", "/")
-                rel_dir = "" if rel_dir == "." else rel_dir
+                rel_dir = Path(dirpath).relative_to(self.project).as_posix()
                 for kind, names in (("DIR ", dirnames), ("FILE", filenames)):
                     for name in names:
                         if len(entries) >= max_entries:
                             return "\n".join(
                                 [*entries, f"... truncated after {max_entries} entries"]
                             )
-                        rel = f"{rel_dir}/{name}" if rel_dir else name
+                        rel = name if rel_dir == "." else f"{rel_dir}/{name}"
                         if path_matches_globs(rel, globs):
                             entries.append(f"{kind} {tagged(rel)}")
             return "\n".join(entries) if entries else "(empty)"
@@ -330,9 +444,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         self, path: str, start_line: int = 1, end_line: int = 220
     ) -> str:
         """Read a text file with line numbers (1-based inclusive range)."""
-        return await self._read(
-            path, start_line, end_line, tool="read_file", tag_immutable=True
-        )
+        return await self._read(path, start_line, end_line, tag_immutable=True)
 
     @vf.tool
     async def search_project(
@@ -345,27 +457,18 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             regex = re.compile(pattern)
         except re.error as exc:
             return f"Error: invalid regex: {exc}"
-        ws = self.workspace
-        globs = effective_read_globs(globs_for_list_and_search(ws.tool_visible_globs))
+        globs = _read_globs(_list_globs(self._manifest("tool_visible_globs")))
 
         def _search() -> str:
-            root = Path(ws.project_root).resolve()
+            root = self.project
             matches: list[str] = []
             for path_obj in root.rglob("*"):
-                if not path_obj.is_file():
+                rel = path_obj.relative_to(root).as_posix()
+                if not path_obj.is_file() or not path_matches_globs(rel, globs):
                     continue
-                try:
-                    rel = path_obj.resolve().relative_to(root).as_posix()
-                except ValueError:
+                if not path_matches_globs(rel, [glob_pattern]):
                     continue
-                if not path_matches_globs(rel, globs) or not path_matches_globs(
-                    rel, [glob_pattern]
-                ):
-                    continue
-                try:
-                    text = path_obj.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    continue
+                text = path_obj.read_text(encoding="utf-8", errors="replace")
                 for line_number, line in enumerate(text.splitlines(), start=1):
                     if regex.search(line):
                         matches.append(f"{rel}:{line_number}:{line[:500]}")
@@ -419,17 +522,18 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         """Run a restricted ``dbt`` command without exposing arbitrary CLI flags."""
         sub = subcommand.lower().strip()
         sub = "ls" if sub == "list" else sub
-        if sub not in _ALLOWED_DBT_SUBCOMMANDS:
-            return (
-                f"Error: disallowed dbt subcommand {sub!r}; "
-                f"allowed={sorted(_ALLOWED_DBT_SUBCOMMANDS)}"
-            )
-        try:
-            selected = _selectors(select)
-            excluded = _selectors(exclude)
-            rtypes = _resource_types(resource_types)
-        except ValueError as exc:
-            return f"Error: {exc}"
+        if sub not in _SUBCOMMANDS:
+            return f"Error: disallowed dbt subcommand {sub!r}; allowed={sorted(_SUBCOMMANDS)}"
+        selected, excluded = (
+            [v.strip() for v in vals or [] if v.strip()] for vals in (select, exclude)
+        )
+        rtypes = [
+            value.strip().lower() for value in resource_types or [] if value.strip()
+        ]
+        if bad := next((v for v in (*selected, *excluded) if v.startswith("-")), None):
+            return f"Error: selector values must not start with '-': {bad!r}"
+        if bad := next((v for v in rtypes if v not in _RESOURCE_TYPES), None):
+            return f"Error: disallowed resource_type {bad!r}; allowed={sorted(_RESOURCE_TYPES)}"
         if full_refresh and sub not in {"run", "build"}:
             return "Error: full_refresh is only supported for run/build"
         if fail_fast and sub not in {"run", "test", "build"}:
@@ -452,7 +556,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         proc, self._next_dbt = self._next_dbt, None
         if proc is None:
             proc = await self._start_dbt()
-        argv = ["dbt", *args, "--project-dir", self.workspace.project_root]
+        argv = ["dbt", *args, "--project-dir", str(self.project)]
         try:
             out_bytes, _ = await asyncio.wait_for(
                 proc.communicate(json.dumps(argv).encode() + b"\n"),
@@ -464,11 +568,9 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             return f"Error: dbt timed out after {timeout_seconds}s"
         finally:
             # Warm up the next command while the model reads this one's output.
-            if self._next_dbt is None and self._workspace is not None:
+            if self._next_dbt is None:
                 self._next_dbt = await self._start_dbt()
-        text = out_bytes.decode("utf-8", errors="replace")
-        status = proc.returncode if proc.returncode is not None else -1
-        if status == 0:
+        if proc.returncode == 0:
             self._trace(
                 "run_dbt_command",
                 subcommand=sub,
@@ -478,17 +580,15 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
                 full_refresh=full_refresh,
                 fail_fast=fail_fast,
             )
-        return f"exit_code={status}\n{text[-40000:]}"
+        text = out_bytes.decode("utf-8", errors="replace")
+        return f"exit_code={proc.returncode}\n{text[-40000:]}"
 
     @vf.tool
     async def read_artifact(
         self, path: str, start_line: int = 1, end_line: int = 220
     ) -> str:
         """Read logs or ``target/`` artifacts (plus normal project files allowed by globs)."""
-        # Traced as ``read_file``: it always has been, and traces are compared across runs.
-        return await self._read(
-            path, start_line, end_line, tool="read_file", tag_immutable=False
-        )
+        return await self._read(path, start_line, end_line, tag_immutable=False)
 
     # -- evidence tools -------------------------------------------------------------
 
@@ -518,13 +618,21 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             return f"Error: {exc}"
         if not target.is_file():
             return f"Error: not a file: {path!r}"
-        guidance = _file_evidence_guidance(rel)
-        if guidance is not None:
-            return f"Error: {guidance}"
-        try:
-            text = await asyncio.to_thread(target.read_text, encoding="utf-8")
-        except OSError as exc:
-            return f"Error: cannot read file: {exc}"
+        if rel in ("debug_context/run_history.json", "debug_context/sample_data.json"):
+            tool = "run_history" if rel.endswith("run_history.json") else "sample_rows"
+            return f"Error: Use add_{tool}_evidence(...) for facts from {rel}."
+        if rel.startswith("debug_context/"):
+            return (
+                "Error: Only project files can be stored with add_file_evidence(...). "
+                "Use add_sample_rows_evidence(...) or add_run_history_evidence(...) "
+                "for debug_context facts."
+            )
+        if rel.startswith(("target/", "logs/")):
+            return (
+                "Error: Artifacts under target/ or logs/ are not valid file evidence. "
+                "Cite the underlying project file, sample rows, or run history fact instead."
+            )
+        text = await asyncio.to_thread(target.read_text, encoding="utf-8")
         line_count = len(text.splitlines())
         if line_count < 1:
             return f"Error: file is empty: {rel!r}"
@@ -533,28 +641,20 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
                 f"Error: start_line {start_line} exceeds file length "
                 f"({line_count} line(s))"
             )
-        clipped_end = min(end_line, line_count)
+        end = min(end_line, line_count)
         ref = {
             "kind": "file_span",
             "path": rel,
             "start_line": start_line,
-            "end_line": clipped_end,
+            "end_line": end,
         }
-        added = self._store_evidence(ref)
-        self._trace(
-            "add_file_evidence",
-            path=rel,
-            start_line=start_line,
-            end_line=clipped_end,
-            added=added,
-        )
-        message = f"Stored file evidence for {rel} lines {start_line}-{clipped_end}."
-        if clipped_end != end_line:
+        message = f"Stored file evidence for {rel} lines {start_line}-{end}."
+        if end != end_line:
             message += (
                 f" Requested end_line {end_line} exceeded file length, so it was "
-                f"clipped to {clipped_end}."
+                f"clipped to {end}."
             )
-        return self._evidence_response(message, ref, added)
+        return self._store_evidence(message, ref)
 
     @vf.tool
     async def add_sample_rows_evidence(
@@ -579,9 +679,8 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         """Store one sample-row citation for the final diagnosis."""
         if min_rows < 1:
             return "Error: min_rows must be >= 1"
-        sample_data = self.workspace.spec["sample_data"]
-        table_obj = sample_data.get(table)
-        if table_obj is None:
+        sample_data = self.spec["sample_data"]
+        if table not in sample_data:
             return (
                 f"Error: unknown sample_data table {table!r}. "
                 f"Available tables: {sorted(sample_data)!r}"
@@ -590,10 +689,10 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             match = parse_match_json(match_json)
         except ValueError as exc:
             return f"Error: {exc}"
-        matched_rows = matching_sample_rows(table_obj, match)
-        if len(matched_rows) < min_rows:
+        rows = matching_sample_rows(sample_data[table], match)
+        if len(rows) < min_rows:
             return (
-                f"Error: sample_rows match returned {len(matched_rows)} row(s) in "
+                f"Error: sample_rows match returned {len(rows)} row(s) in "
                 f"{table!r}; need at least {min_rows}"
             )
         ref = {
@@ -602,21 +701,11 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             "match_json": json.dumps(match, sort_keys=True),
             "min_rows": min_rows,
         }
-        added = self._store_evidence(ref)
-        self._trace(
-            "add_sample_rows_evidence",
-            table=table,
-            match_json=ref["match_json"],
-            min_rows=min_rows,
-            added=added,
-        )
-        return self._evidence_response(
-            f"Stored sample_rows evidence for {table!r}; "
-            f"{len(matched_rows)} matching row(s).",
+        return self._store_evidence(
+            f"Stored sample_rows evidence for {table!r}; {len(rows)} matching row(s).",
             ref,
-            added,
-            matched_rows=len(matched_rows),
-            preview_rows=matched_rows[:3],
+            matched_rows=len(rows),
+            preview_rows=rows[:3],
         )
 
     @vf.tool
@@ -649,14 +738,11 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
     ) -> str:
         """Store one run-history citation for the final diagnosis."""
         rtype = record_type.strip().lower()
-        if rtype not in RUN_HISTORY_RECORD_TYPES:
-            return (
-                f"Error: record_type must be one of {sorted(RUN_HISTORY_RECORD_TYPES)!r}"
-            )
+        if rtype not in _RECORD_TYPES:
+            return f"Error: record_type must be one of {sorted(_RECORD_TYPES)!r}"
         status = status.strip().lower()
         contains = contains.strip()
         ref: dict[str, Any] = {"kind": "run_history", "record_type": rtype}
-
         if rtype in ("summary", "warning"):
             if not contains:
                 return f"Error: {rtype} evidence requires contains"
@@ -666,7 +752,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             target = (model if rtype == "model" else name).strip()
             if not target:
                 return f"Error: {rtype} evidence requires {name_key}"
-            if rtype == "model" and target not in self.workspace.valid_model_names:
+            if rtype == "model" and target not in self._models():
                 return f"Error: unknown model {target!r}"
             ref[name_key] = target
             if status:
@@ -674,7 +760,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             if contains:
                 ref["contains"] = contains
 
-        entries = run_history_entries(rtype, self.workspace.spec["run_history"])
+        entries = run_history_entries(rtype, self.spec["run_history"])
         entry = next((e for e in entries if entry_matches(e, ref)), None)
         if entry is None:
             if rtype == "summary":
@@ -685,22 +771,11 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             if contains:
                 filters += f", contains={contains!r}"
             return f"Error: no run_history {rtype} result matches {filters}"
-        matched_key = {
-            "summary": "matched_summary",
-            "warning": "matched_warning",
-        }.get(rtype, "matched_record")
-
-        added = self._store_evidence(ref)
-        self._trace(
-            "add_run_history_evidence",
-            added=added,
-            **{key: value for key, value in ref.items() if key != "kind"},
-        )
-        return self._evidence_response(
+        matched_key = {"summary": "matched_summary", "warning": "matched_warning"}
+        return self._store_evidence(
             f"Stored run_history evidence for record_type={rtype!r}.",
             ref,
-            added,
-            **{matched_key: entry},
+            **{matched_key.get(rtype, "matched_record"): entry},
         )
 
     @vf.tool
@@ -755,7 +830,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         for model in models:
             if not model:
                 return "Error: buggy_models must contain non-empty strings"
-            if model not in self.workspace.valid_model_names:
+            if model not in self._models():
                 return f"Error: Unknown model in buggy_models: {model!r}"
         if not has_bug and models:
             return (
@@ -774,7 +849,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             "fix": fix,
             "evidence": [dict(ref) for ref in state.collected_evidence],
         }
-        self._trace("submit_diagnosis", scenario_id=self.workspace.scenario_id)
+        self._trace("submit_diagnosis", scenario_id=self.spec["scenario_id"])
         return json.dumps(
             {
                 "status": "accepted",

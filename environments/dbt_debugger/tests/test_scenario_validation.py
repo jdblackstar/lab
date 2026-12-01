@@ -9,9 +9,8 @@ from typing import Any
 
 import pytest
 
-from dbt_debugger.scenarios import GOLD_DIR
+from dbt_debugger.toolset import GOLD_DIR
 from validation.validate_scenarios import _validate_one
-
 
 
 def _scenario_path(name: str) -> Path:
@@ -141,7 +140,8 @@ def test_validator_rejects_unsatisfiable_required_evidence_anchor() -> None:
     errors = _validation_errors("join_fanout_exec_revenue", spec)
 
     assert any(
-        "file_span anchors not found" in error and "definitely_missing_anchor_xyz" in error
+        "file_span anchors not found" in error
+        and "definitely_missing_anchor_xyz" in error
         for error in errors
     )
 

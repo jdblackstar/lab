@@ -13,12 +13,10 @@ This document describes how the JSON corpus in `dbt_debugger/scenarios/gold/` be
             │ score_diagnosis(submission, spec)
             ▼
 ┌──────────────────────────┐   ┌──────────────────────────────────┐
-│ scoring.py → Audit       │──▶│ rubric.py: Rubric,               │
-│                          │   │  DiagnosisVariant, ClaimPattern  │
-│                          │   ├──────────────────────────────────┤
-│                          │──▶│ evidence.py: evidence_matches    │
-│                          │   │  (ref, requirement, spec)        │
-└──────────────────────────┘   └──────────────────────────────────┘
+│ scoring.py → Audit       │   variant_scores (accepted_diagnoses),
+│                          │   evidence_matches (ref, requirement, spec),
+│                          │   forbidden-claim matching
+└──────────────────────────┘
 ```
 
 ## Package contract
@@ -32,14 +30,9 @@ The verifiers loader resolves both classes and their typed configs (`DbtDebugger
 
 | Module                            | Owns                                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `taskset.py`                      | `DbtDebuggerData`, the task (stop, reward, metrics, gold check), the taskset, env defaults |
-| `toolset.py`                      | `DbtDebuggerToolset` (the tools), `Workspace` (server-only context), `DbtDebuggerState`  |
-| `workspace.py`, `paths.py`        | Materializing the dbt + DuckDB workspace; project-relative paths and manifest globs      |
-| `scoring.py`                      | `score_diagnosis(submission, spec) -> Audit`                                             |
-| `rubric.py`                       | `rubric_hints` as typed objects: `Rubric`, `DiagnosisVariant`, `ClaimPattern`            |
-| `evidence.py`                     | `evidence_matches(ref, requirement, spec)` and the run-history / sample-row helpers      |
-| `claim_text_matching.py`, `sample_rows.py` | Text normalization and stemming for claim matching; row selection for `sample_data` |
-| `scenarios.py`                    | Loading gold JSON, the prompt builder, model names                                       |
+| `taskset.py`                      | `DbtDebuggerData`, the prompt, the task (stop, reward, metrics, gold check), the taskset, env defaults |
+| `toolset.py`                      | `DbtDebuggerToolset` (the tools), `DbtDebuggerState`, workspace materialization, gold scenario loading, project-relative paths and manifest globs |
+| `scoring.py`                      | `score_diagnosis(submission, spec) -> Audit`, claim matching, `variant_scores`, `evidence_matches` and the run-history / sample-row helpers |
 
 ## Run configuration
 
@@ -75,7 +68,7 @@ One `DbtDebuggerToolset` server runs per rollout (`DbtDebuggerTask.toolsets`). `
 
 1. Load the scenario JSON keyed by `scenario_id`.
 2. Materialize `dbt_project.files`, `debug_context/` (`sample_data.json`, `run_history.json`), a rollout-local `profiles.yml`, and the DuckDB source tables under a temporary directory inside the server runtime's workdir.
-3. Keep the project root, profiles dir, manifest globs, valid model names, and the spec in `Workspace`, a server-local dataclass. None of them appear in tool schemas or reach the model.
+3. Keep the spec (manifest globs, model names) and the project root on the server instance. None of them appear in tool schemas or reach the model.
 
 Rollout state that the task needs lives in `DbtDebuggerState` (`collected_evidence`, `submitted_diagnosis`, `tool_trace`) and is synced with the host around every tool call, so the task's stop condition and scoring read it without another round trip.
 
@@ -106,7 +99,7 @@ The three `add_*_evidence` tools store small JSON refs in `DbtDebuggerState.coll
 | `sample_rows` | `table`, `match_json` (normalized), `min_rows`                 |
 | `run_history` | `record_type` plus the filters given: `model`/`name`, `status`, `contains` |
 
-`rubric_hints.required_evidence` entries name the facts a diagnosis must cite in the same vocabulary. `evidence.evidence_matches(ref, requirement, spec)` decides whether a stored ref satisfies a requirement at scoring time: same artifact, the citation still selects the records the requirement names, and the requirement's `all_of` anchors appear in what it cites. The tool server rejects an unfounded ref at store time with the same run-history filter and `match_json` parser, and the offline validator uses them to check that every requirement is satisfiable by *some* ref, but only the `vf-validate` gold check (below) proves each requirement can be cited through the real tools and then scored.
+`rubric_hints.required_evidence` entries name the facts a diagnosis must cite in the same vocabulary. `scoring.evidence_matches(ref, requirement, spec)` decides whether a stored ref satisfies a requirement at scoring time: same artifact, the citation still selects the records the requirement names, and the requirement's `all_of` anchors appear in what it cites. The tool server rejects an unfounded ref at store time with the same run-history filter and `match_json` parser, and the offline validator uses them to check that every requirement is satisfiable by *some* ref, but only the `vf-validate` gold check (below) proves each requirement can be cited through the real tools and then scored.
 
 ## Stop conditions
 
@@ -117,10 +110,10 @@ The three `add_*_evidence` tools store small JSON refs in `DbtDebuggerState.coll
 
 `DbtDebuggerTask.finalize` copies the state into `trace.info` (`submitted_diagnosis`, `collected_evidence`, `tool_trace`) along with `verification_result`, the audit as a dict. The reward and metrics recompute the pure `score_diagnosis` audit from `trace.info`, so they never depend on execution order.
 
-`score_diagnosis(submission, spec)` reads `rubric_hints` through `Rubric.from_spec` and returns an `Audit`:
+`score_diagnosis(submission, spec)` reads `rubric_hints` directly and returns an `Audit`:
 
 1. `has_bug_match`: the submitted `has_bug` equals the scenario's.
-2. Each `DiagnosisVariant` in `accepted_diagnoses` is evaluated against the submission: `buggy_models` must include every `required_models` entry and nothing outside `allowed_models` (which defaults to `required_models`); the root cause must match the `root_cause_all_of` `ClaimPattern` (one option from every synonym group); the fix must match at least one `fix_variants` pattern. `diagnosis_variant_ok` is true when any variant passes in full; `root_cause_coverage` and `fix_coverage` are the best fraction of groups matched.
+2. Each `accepted_diagnoses` variant is evaluated (`variant_scores`) against the submission: `buggy_models` must include every `required_models` entry and nothing outside `allowed_models` (which defaults to `required_models`); the root cause must match the `root_cause_all_of` pattern (one option from every synonym group); the fix must match at least one `fix_variants` pattern. `diagnosis_variant_ok` is true when any variant passes in full; `root_cause_coverage` and `fix_coverage` are the best fraction of groups matched.
 3. `required_evidence_ok`: every `required_evidence` entry is satisfied by some stored ref under `evidence_matches`; `required_evidence_coverage` is the fraction satisfied.
 4. `forbidden_ok`: no `forbidden_claims` pattern is stated in the root cause, fix, or model list. An option that the text explicitly negates ("the mart is not broken") does not count, and neither does an accepted negated phrase from the rubric itself ("no dbt bug"); the validator rejects rubrics where such a phrase could satisfy a forbidden claim.
 
@@ -130,7 +123,7 @@ The three `add_*_evidence` tools store small JSON refs in `DbtDebuggerState.coll
 
 `DbtDebuggerTask.validate` is the `vf-validate` gold check: it materializes the workspace, stores the `required_evidence` through the real evidence tools, submits `ground_truth` through `submit_diagnosis`, and requires a strict pass. The noop check confirms an untouched rollout scores 0.
 
-`validation/validate_scenarios.py` is the authoring gate: JSON Schema first, then the cross-section checks a schema cannot express, using the same `Rubric` and `evidence` code as scoring.
+`validation/validate_scenarios.py` is the authoring gate: JSON Schema first, then the cross-section checks a schema cannot express, using the same `scoring.py` helpers as the scorer.
 
 ## Packaging and install
 

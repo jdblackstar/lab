@@ -14,73 +14,45 @@ from __future__ import annotations
 
 import json
 import sys
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import ValidationError
 
-from dbt_debugger.claim_text_matching import claim_group_matches, option_is_negated_phrase
-from dbt_debugger.evidence import (
+from dbt_debugger.scoring import (
+    allowed_models,
+    claim_group_matches,
     entry_matches,
+    matching_sample_rows,
     missing_anchors,
+    option_is_negated_phrase,
     project_files,
     run_history_entries,
+    variant_scores,
 )
-from dbt_debugger.paths import normalize_rel_path
-from dbt_debugger.rubric import ClaimPattern, DiagnosisVariant, Rubric
-from dbt_debugger.sample_rows import matching_sample_rows
-from dbt_debugger.scenarios import GOLD_DIR
+from dbt_debugger.toolset import GOLD_DIR, normalize_rel_path
 
-REQUIRED_CATEGORIES = frozenset(
-    {"join", "incremental", "source_schema", "logic", "macro", "config", "no_bug"}
+SCHEMA = Draft202012Validator(
+    json.loads(
+        (Path(__file__).resolve().parent / "scenario.schema.json").read_text("utf-8")
+    )
 )
+REQUIRED_CATEGORIES = "config incremental join logic macro no_bug source_schema".split()
 TARGET_TIER_COUNTS = {1: 2, 2: 3, 3: 3, 4: 2}
 MIN_TOTAL_SCENARIOS = 10
 MIN_NO_BUG_SCENARIOS = 4
 
 
-def _schema_path() -> Path:
-    return Path(__file__).resolve().parent / "scenario.schema.json"
-
-
-@lru_cache(maxsize=1)
-def _schema_validator() -> Draft202012Validator:
-    schema = json.loads(_schema_path().read_text(encoding="utf-8"))
-    return Draft202012Validator(schema)
-
-
-def _format_schema_error(error: ValidationError) -> str:
-    location = ".".join(str(part) for part in error.absolute_path)
-    return f"schema {location}: {error.message}" if location else f"schema: {error.message}"
-
-
 def _schema_errors(data: dict[str, Any]) -> list[str]:
     errors = sorted(
-        _schema_validator().iter_errors(data),
-        key=lambda error: (
-            ".".join(str(part) for part in error.absolute_path),
-            error.message,
-        ),
+        (".".join(str(part) for part in error.absolute_path), error.message)
+        for error in SCHEMA.iter_errors(data)
     )
-    return [_format_schema_error(error) for error in errors]
-
-
-# -- rubric contract -----------------------------------------------------------------
-
-
-def _negated_options(pattern: ClaimPattern, source: str) -> list[tuple[str, str]]:
-    """Return ``(source, option)`` for each accepted option that is itself a negation."""
-    return [
-        (source, option)
-        for option in pattern.options
-        if option_is_negated_phrase(option)
-    ]
+    return [f"schema {loc}: {msg}" if loc else f"schema: {msg}" for loc, msg in errors]
 
 
 def _variant_overlaps_forbidden_claim(
-    variant: DiagnosisVariant, forbidden: ClaimPattern
+    variant: dict[str, Any], forbidden: list[list[str]]
 ) -> list[str]:
     """Return accepted negated phrases that together satisfy every group in *forbidden*.
 
@@ -88,16 +60,19 @@ def _variant_overlaps_forbidden_claim(
     matching, so an accepted phrase that also spells out a forbidden claim would make
     that forbidden claim unenforceable.
     """
-    root_options = _negated_options(variant.root_cause, "root_cause_all_of")
-    for idx, fix in enumerate(variant.fix_variants):
-        phrases = root_options + _negated_options(fix, f"fix_variants[{idx}]")
+
+    def negated(pattern: list[list[str]], source: str) -> list[tuple[str, str]]:
+        options = [option for group in pattern for option in group]
+        return [
+            (source, option) for option in options if option_is_negated_phrase(option)
+        ]
+
+    root_options = negated(variant["root_cause_all_of"], "root_cause_all_of")
+    for idx, fix in enumerate(variant["fix_variants"]):
+        phrases = root_options + negated(fix, f"fix_variants[{idx}]")
         matched: set[str] = set()
-        for group in forbidden.groups:
-            hits = {
-                f"{source}: {option}"
-                for source, option in phrases
-                if claim_group_matches(option, group)
-            }
+        for group in forbidden:
+            hits = {f"{s}: {o}" for s, o in phrases if claim_group_matches(o, group)}
             if not hits:
                 break
             matched.update(hits)
@@ -106,91 +81,49 @@ def _variant_overlaps_forbidden_claim(
     return []
 
 
-def _validate_rubric_contract(
-    data: dict[str, Any], rubric: Rubric, errors: list[str]
-) -> None:
-    """Accepted diagnoses must name real models; accepted negations must not be able
-    to satisfy a forbidden claim; no-bug scenarios must forbid something."""
-    model_names = {model["name"] for model in data["dag"]["models"]}
-    for idx, variant in enumerate(rubric.accepted_diagnoses):
-        unknown_required = sorted(variant.required_models - model_names)
-        if unknown_required:
-            errors.append(
-                f"accepted_diagnoses[{idx}] required_models reference unknown models: "
-                f"{unknown_required!r}"
-            )
-        unknown_allowed = sorted(variant.allowed_models - model_names)
-        if unknown_allowed:
-            errors.append(
-                f"accepted_diagnoses[{idx}] allowed_models reference unknown models: "
-                f"{unknown_allowed!r}"
-            )
-        if not variant.required_models <= variant.allowed_models:
-            errors.append(
-                f"accepted_diagnoses[{idx}] required_models must be a subset of "
-                "allowed_models"
-            )
-        for forbidden_idx, forbidden in enumerate(rubric.forbidden_claims):
-            overlap = _variant_overlaps_forbidden_claim(variant, forbidden)
-            if overlap:
-                errors.append(
-                    f"accepted_diagnoses[{idx}] overlaps forbidden_claims"
-                    f"[{forbidden_idx}] via accepted negated phrases: {overlap!r}"
-                )
-    if data["has_bug"] is False and not rubric.forbidden_claims:
-        errors.append("no_bug scenarios should declare rubric_hints.forbidden_claims")
-
-
-# -- required evidence ---------------------------------------------------------------
-
-
-def _file_span_error(
-    requirement: dict[str, Any], files: dict[str, str]
+def _required_evidence_error(
+    requirement: dict[str, Any], data: dict[str, Any]
 ) -> str | None:
-    path = requirement["path"]
-    if path not in files:
-        return f"file_span path not found in project files: {path!r}"
-    missing = missing_anchors(files[path], requirement["all_of"])
-    if missing:
-        return f"file_span anchors not found in {path!r}: {missing!r}"
-    return None
-
-
-def _sample_rows_error(
-    requirement: dict[str, Any], sample_data: dict[str, Any]
-) -> str | None:
-    table, match = requirement["table"], requirement["match"]
-    if table not in sample_data:
-        return f"sample_rows table not found in sample_data: {table!r}"
-    rows = matching_sample_rows(sample_data[table], match)
-    if not rows:
-        return f"sample_rows match selects 0 rows in {table!r}: {match!r}"
-    min_rows = requirement.get("min_rows", 1)
-    if len(rows) < min_rows:
-        return (
-            f"sample_rows match selects {len(rows)} row(s) in {table!r}, fewer than "
-            f"min_rows={min_rows}"
-        )
-    missing = missing_anchors(json.dumps(rows, sort_keys=True), requirement["all_of"])
-    if missing:
-        return f"sample_rows anchors not found in matched rows for {table!r}: {missing!r}"
-    return None
-
-
-def _run_history_error(
-    requirement: dict[str, Any], run_history: dict[str, Any], model_names: set[str]
-) -> str | None:
+    kind = requirement["kind"]
+    if kind == "file_span":
+        path, files = requirement["path"], project_files(data)
+        if path not in files:
+            return f"file_span path not found in project files: {path!r}"
+        if missing := missing_anchors(files[path], requirement["all_of"]):
+            return f"file_span anchors not found in {path!r}: {missing!r}"
+        return None
+    if kind == "sample_rows":
+        table, match = requirement["table"], requirement["match"]
+        if table not in data["sample_data"]:
+            return f"sample_rows table not found in sample_data: {table!r}"
+        rows = matching_sample_rows(data["sample_data"][table], match)
+        if not rows:
+            return f"sample_rows match selects 0 rows in {table!r}: {match!r}"
+        min_rows = requirement.get("min_rows", 1)
+        if len(rows) < min_rows:
+            return (
+                f"sample_rows match selects {len(rows)} row(s) in {table!r}, fewer than "
+                f"min_rows={min_rows}"
+            )
+        if missing := missing_anchors(
+            json.dumps(rows, sort_keys=True), requirement["all_of"]
+        ):
+            return f"sample_rows anchors not found in matched rows for {table!r}: {missing!r}"
+        return None
     record_type = requirement["record_type"]
+    model_names = {model["name"] for model in data["dag"]["models"]}
     if record_type == "model" and requirement.get("model") not in model_names:
         return (
-            "run_history model must reference dag.models: "
-            f"{requirement.get('model')!r}"
+            f"run_history model must reference dag.models: {requirement.get('model')!r}"
         )
     if record_type == "test" and not requirement.get("name", "").strip():
         return "run_history test evidence requires name"
-    if record_type in ("summary", "warning") and not requirement.get("contains", "").strip():
+    if (
+        record_type in ("summary", "warning")
+        and not requirement.get("contains", "").strip()
+    ):
         return f"run_history {record_type} evidence requires contains"
-    entries = run_history_entries(record_type, run_history)
+    entries = run_history_entries(record_type, data["run_history"])
     if any(entry_matches(entry, requirement) for entry in entries):
         return None
     filters = {
@@ -199,55 +132,6 @@ def _run_history_error(
         if key not in ("kind", "record_type") and str(value).strip()
     }
     return f"run_history {record_type} requirement is not satisfiable: {filters!r}"
-
-
-def _validate_required_evidence(
-    data: dict[str, Any], rubric: Rubric, errors: list[str]
-) -> None:
-    """Every ``required_evidence`` entry must be citable from the bundled artifacts."""
-    files = project_files(data)
-    model_names = {model["name"] for model in data["dag"]["models"]}
-    for idx, requirement in enumerate(rubric.required_evidence):
-        kind = requirement["kind"]
-        if kind == "file_span":
-            error = _file_span_error(requirement, files)
-        elif kind == "sample_rows":
-            error = _sample_rows_error(requirement, data["sample_data"])
-        else:
-            error = _run_history_error(requirement, data["run_history"], model_names)
-        if error is not None:
-            errors.append(f"required_evidence[{idx}] {error}")
-
-
-# -- ground truth --------------------------------------------------------------------
-
-
-def _validate_ground_truth_alignment(
-    data: dict[str, Any], rubric: Rubric, errors: list[str]
-) -> None:
-    """The documented gold answer must pass the scored diagnosis contract."""
-    truth = data["ground_truth"]
-    results = [
-        variant.evaluate(
-            buggy_models=list(truth["affected_models"]),
-            root_cause=truth["root_cause"],
-            fix=truth["fix"],
-        )
-        for variant in rubric.accepted_diagnoses
-    ]
-    if not any(result.models_ok for result in results):
-        errors.append(
-            "ground_truth.affected_models do not satisfy any accepted_diagnoses "
-            "model contract"
-        )
-    if not any(result.ok for result in results):
-        errors.append(
-            "ground_truth root_cause/fix/affected_models do not satisfy any "
-            "accepted_diagnoses variant"
-        )
-
-
-# -- one scenario --------------------------------------------------------------------
 
 
 def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
@@ -260,10 +144,8 @@ def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
         errors.append(
             f"scenario_id {data['scenario_id']!r} must match filename stem {path.stem!r}"
         )
-
-    has_bug = data["has_bug"]
     truth = data["ground_truth"]
-    if has_bug is False:
+    if data["has_bug"] is False:
         if "no_bug" not in data["failure_categories"]:
             errors.append(
                 "has_bug false requires failure_categories to include 'no_bug'"
@@ -284,13 +166,15 @@ def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
         try:
             canonical = normalize_rel_path(path)
         except ValueError:
-            canonical = None
-        if path != canonical:
+            canonical = ""
+        if path != canonical and not canonical:
+            errors.append(
+                f"dbt_project.files path is not a project-relative path: {path!r}"
+            )
+        elif path != canonical:
             errors.append(
                 f"dbt_project.files path must be normalized the way the tools store it "
                 f"(expected {canonical!r}): {path!r}"
-                if canonical
-                else f"dbt_project.files path is not a project-relative path: {path!r}"
             )
     model_names = {model["name"] for model in data["dag"]["models"]}
     for model in data["dag"]["models"]:
@@ -306,7 +190,6 @@ def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
             errors.append(
                 f"immutable_paths entry not found in dbt_project.files: {immutable!r}"
             )
-
     for table_key, table in data["sample_data"].items():
         columns = {column["name"] for column in table["columns"]}
         for i, row in enumerate(table["rows"]):
@@ -316,20 +199,62 @@ def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
                         f"sample_data.{table_key}.rows[{i}] has unknown key {key!r} "
                         "(not in columns)"
                     )
-
     if "```" in json.dumps(data):
         errors.append(
             "scenario JSON must not contain triple-backtick fences inside strings"
         )
 
-    rubric = Rubric.from_spec(data)
-    _validate_rubric_contract(data, rubric, errors)
-    _validate_required_evidence(data, rubric, errors)
-    _validate_ground_truth_alignment(data, rubric, errors)
+    # Rubric contract: accepted diagnoses name real models; accepted negations cannot
+    # satisfy a forbidden claim; no-bug scenarios forbid something.
+    hints = data["rubric_hints"]
+    forbidden_claims = hints.get("forbidden_claims") or []
+    for idx, variant in enumerate(hints["accepted_diagnoses"]):
+        required, allowed = set(variant["required_models"]), allowed_models(variant)
+        if unknown := sorted(required - model_names):
+            errors.append(
+                f"accepted_diagnoses[{idx}] required_models reference unknown models: "
+                f"{unknown!r}"
+            )
+        if unknown := sorted(allowed - model_names):
+            errors.append(
+                f"accepted_diagnoses[{idx}] allowed_models reference unknown models: "
+                f"{unknown!r}"
+            )
+        if not required <= allowed:
+            errors.append(
+                f"accepted_diagnoses[{idx}] required_models must be a subset of "
+                "allowed_models"
+            )
+        for forbidden_idx, forbidden in enumerate(forbidden_claims):
+            if overlap := _variant_overlaps_forbidden_claim(variant, forbidden):
+                errors.append(
+                    f"accepted_diagnoses[{idx}] overlaps forbidden_claims"
+                    f"[{forbidden_idx}] via accepted negated phrases: {overlap!r}"
+                )
+    if data["has_bug"] is False and not forbidden_claims:
+        errors.append("no_bug scenarios should declare rubric_hints.forbidden_claims")
+
+    for idx, requirement in enumerate(hints["required_evidence"]):
+        if (error := _required_evidence_error(requirement, data)) is not None:
+            errors.append(f"required_evidence[{idx}] {error}")
+
+    results = [
+        variant_scores(
+            variant, truth["affected_models"], truth["root_cause"], truth["fix"]
+        )
+        for variant in hints["accepted_diagnoses"]
+    ]
+    if not any(models for models, _, _ in results):
+        errors.append(
+            "ground_truth.affected_models do not satisfy any accepted_diagnoses "
+            "model contract"
+        )
+    if not any(m and r == f == 1 for m, r, f in results):
+        errors.append(
+            "ground_truth root_cause/fix/affected_models do not satisfy any "
+            "accepted_diagnoses variant"
+        )
     return errors
-
-
-# -- the corpus ----------------------------------------------------------------------
 
 
 def _validate_corpus(payloads: list[dict[str, Any]]) -> list[str]:
@@ -339,17 +264,17 @@ def _validate_corpus(payloads: list[dict[str, Any]]) -> list[str]:
         errors.append(
             f"corpus: need at least {MIN_TOTAL_SCENARIOS} scenarios; found {len(payloads)}"
         )
-    for category in sorted(REQUIRED_CATEGORIES):
+    for category in REQUIRED_CATEGORIES:
         if not any(category in cats for cats in categories):
             errors.append(f"corpus: no scenario tagged with {category}")
-    no_bug_count = sum(1 for data in payloads if data["has_bug"] is False)
+    no_bug_count = sum(data["has_bug"] is False for data in payloads)
     if no_bug_count < MIN_NO_BUG_SCENARIOS:
         errors.append(
             f"corpus: need at least {MIN_NO_BUG_SCENARIOS} no_bug scenarios; "
             f"found {no_bug_count}"
         )
     for tier, target in TARGET_TIER_COUNTS.items():
-        count = sum(1 for data in payloads if data["difficulty_tier"] == tier)
+        count = sum(data["difficulty_tier"] == tier for data in payloads)
         if count < target:
             errors.append(
                 f"corpus: need at least {target} tier {tier} scenarios; found {count}"

@@ -1,21 +1,230 @@
-"""Deterministic scoring of a submitted diagnosis against the scenario's rubric."""
+"""Deterministic scoring of a submitted diagnosis against the scenario's ``rubric_hints``.
+
+Claim matching, evidence resolution, and rubric evaluation live here so the tool server,
+scoring, and the offline validator (``validation/validate_scenarios.py``) cannot drift.
+"""
 
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
-from dbt_debugger.claim_text_matching import (
-    NEGATION_TOKENS,
-    STOPWORDS,
-    normalize_text,
-    option_is_negated_phrase,
-    stem_variants,
+# -- claim text matching ------------------------------------------------------------
+
+STOPWORDS = frozenset(
+    "the a an and or to of in on for with is are was were be as at by from that this "
+    "it if then than into over via".split()
 )
-from dbt_debugger.evidence import evidence_matches
-from dbt_debugger.rubric import DiagnosisVariant, Rubric
+NEGATION_TOKENS = frozenset(
+    "no not never without neither nor nothing none nobody nowhere cannot".split()
+)
+_NEGATION_FILLER_TOKENS = frozenset(
+    "a an the any all and at be been being am is are was were do does did to of in on "
+    "with for that this it or really very".split()
+)
+_NEGATION_CANCEL_TOKENS = frozenset({"just", "only"})
+_SUFFIXES = "ively ingly edly ation ments ment ings ing ied ies ed ly s".split()
+_TOKEN = re.compile(r"[a-z0-9_]+")
+_CLAUSE_BOUNDARY = re.compile(r"[.;:!?]")
+
+
+def normalize_text(value: str) -> str:
+    """Lowercase, strip accents lightly, and collapse whitespace."""
+    decomposed = unicodedata.normalize("NFKD", value)
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", stripped.lower()).strip()
+
+
+def _stem_variants(token: str) -> set[str]:
+    """Strip one common suffix; also align e-final bases with *-ed* / *-ing* stems."""
+    stem = token
+    for suffix in _SUFFIXES:
+        if len(token) > len(suffix) + 3 and token.endswith(suffix):
+            stem = token[: -len(suffix)] + ("y" if suffix in ("ies", "ied") else "")
+            break
+    return {stem, stem[:-1]} if stem.endswith("e") and len(stem) > 4 else {stem}
+
+
+def _is_phrase(normalized_option: str) -> bool:
+    return any(ch in normalized_option for ch in " _/.-+")
+
+
+def _option_spans(normalized_text: str, option: str) -> list[tuple[int, int]]:
+    """Spans where *option* matches: as a substring if it is a phrase, else by stem."""
+    opt = normalize_text(option)
+    if not opt:
+        return []
+    if _is_phrase(opt):
+        pattern = f"(?={re.escape(opt)})"
+        return [
+            (m.start(), m.start() + len(opt))
+            for m in re.finditer(pattern, normalized_text)
+        ]
+    stems = _stem_variants(opt)
+    return [
+        m.span()
+        for m in _TOKEN.finditer(normalized_text)
+        if len(m[0]) > 2 and m[0] not in STOPWORDS and stems & _stem_variants(m[0])
+    ]
+
+
+def text_contains_option(text: str, option: str) -> bool:
+    return bool(_option_spans(normalize_text(text), option))
+
+
+def claim_group_matches(text: str, group: list[str]) -> bool:
+    return any(text_contains_option(text, option) for option in group)
+
+
+def option_is_negated_phrase(option: str) -> bool:
+    """Return whether *option* is a multi-word accepted phrase with explicit negation."""
+    opt = normalize_text(option)
+    return _is_phrase(opt) and bool(set(_TOKEN.findall(opt)) & NEGATION_TOKENS)
+
+
+def _coverage(text: str, pattern: list[list[str]]) -> float:
+    return sum(claim_group_matches(text, group) for group in pattern) / len(pattern)
+
+
+def allowed_models(variant: dict[str, Any]) -> set[str]:
+    """``allowed_models`` of an ``accepted_diagnoses`` entry; defaults to ``required_models``."""
+    return set(variant.get("allowed_models", variant["required_models"]))
+
+
+def variant_scores(
+    variant: dict[str, Any], buggy_models: list[str], root_cause: str, fix: str
+) -> tuple[bool, float, float]:
+    """``(models_ok, root_coverage, fix_coverage)`` of a submission against one
+    ``accepted_diagnoses`` entry; a coverage of 1 means that part matches."""
+    models = (
+        set(variant["required_models"]) <= set(buggy_models) <= allowed_models(variant)
+    )
+    root = _coverage(root_cause, variant["root_cause_all_of"])
+    return models, root, max(_coverage(fix, p) for p in variant["fix_variants"])
+
+
+# -- evidence -----------------------------------------------------------------------
+#
+# An evidence ref is what the ``add_*_evidence`` tools store; ``required_evidence``
+# entries name the facts a diagnosis must cite in the same vocabulary.
+
+RECORD_NAME_KEY = {"model": "model", "test": "name"}
+"""Field that names a ``model``/``test`` record, in refs, requirements, and records."""
+
+
+def project_files(spec: dict[str, Any]) -> dict[str, str]:
+    return {entry["path"]: entry["content"] for entry in spec["dbt_project"]["files"]}
+
+
+def matching_sample_rows(
+    table: dict[str, Any], match: dict[str, Any]
+) -> list[dict[str, Any]]:
+    return [
+        row
+        for row in table["rows"]
+        if isinstance(row, dict) and all(row.get(k) == v for k, v in match.items())
+    ]
+
+
+def parse_match_json(match_json: str) -> dict[str, Any]:
+    """Parse a sample-row match into a non-empty object of scalar values."""
+    if not match_json.strip():
+        raise ValueError("sample_rows evidence requires non-empty match_json")
+    try:
+        raw = json.loads(match_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"match_json must be valid JSON: {exc}") from exc
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError("match_json must decode to a non-empty object")
+    out: dict[str, Any] = {}
+    for key, value in raw.items():
+        if not key.strip():
+            raise ValueError("match_json keys must be non-empty strings")
+        if not (value is None or isinstance(value, (str, int, float, bool))):
+            raise ValueError("match_json values must be JSON scalar values")
+        out[key.strip()] = value
+    return out
+
+
+def missing_anchors(text: str, anchors: list[str]) -> list[str]:
+    return [anchor for anchor in anchors if not text_contains_option(text, anchor)]
+
+
+def run_history_entries(record_type: str, run_history: dict[str, Any]) -> list[Any]:
+    """The summary string, the warning strings, or the ``model``/``test`` records."""
+    if record_type == "summary":
+        return [run_history["summary"]]
+    if record_type == "warning":
+        return run_history.get("warnings", [])
+    return run_history[{"model": "model_results", "test": "tests"}[record_type]]
+
+
+def entry_matches(entry: Any, filters: dict[str, Any]) -> bool:
+    """Whether a run-history entry passes the name, status, and ``contains`` filters of
+    an evidence ref or requirement; blank filters match everything."""
+    record_type = filters["record_type"]
+    contains = str(filters.get("contains", "")).strip()
+    if record_type in ("summary", "warning"):
+        return not contains or text_contains_option(entry, contains)
+    name_key = RECORD_NAME_KEY[record_type]
+    name = str(filters.get(name_key, "")).strip()
+    status = str(filters.get("status", "")).strip().lower()
+    if name and str(entry.get(name_key, "")).strip() != name:
+        return False
+    if status and str(entry.get("status", "")).strip().lower() != status:
+        return False
+    return not contains or text_contains_option(
+        json.dumps(entry, sort_keys=True), contains
+    )
+
+
+def evidence_matches(
+    ref: dict[str, Any], requirement: dict[str, Any], spec: dict[str, Any]
+) -> bool:
+    """Whether stored *ref* cites the artifact *requirement* names, still selects its
+    records, and covers its ``all_of`` anchors."""
+    kind = requirement["kind"]
+    if ref.get("kind") != kind:
+        return False
+    if kind == "file_span":
+        if ref.get("path") != requirement["path"]:
+            return False
+        content = project_files(spec).get(ref.get("path"))
+        start, end = int(ref.get("start_line", 0)), int(ref.get("end_line", 0))
+        if content is None or start < 1 or end < start:
+            return False
+        segment = "\n".join(content.splitlines()[start - 1 : end])
+        return not missing_anchors(segment, requirement["all_of"])
+    if kind == "sample_rows":
+        table = requirement["table"]
+        if ref.get("table") != table or table not in spec["sample_data"]:
+            return False
+        try:
+            match = parse_match_json(str(ref.get("match_json", "")))
+        except ValueError:
+            return False
+        if any(match.get(key) != value for key, value in requirement["match"].items()):
+            return False
+        rows = matching_sample_rows(spec["sample_data"][table], match)
+        if len(rows) < requirement.get("min_rows", 1):
+            return False
+        return not missing_anchors(
+            json.dumps(rows, sort_keys=True), requirement["all_of"]
+        )
+    if ref.get("record_type") != requirement["record_type"]:
+        return False
+    return any(
+        entry_matches(entry, ref) and entry_matches(entry, requirement)
+        for entry in run_history_entries(
+            requirement["record_type"], spec["run_history"]
+        )
+    )
+
+
+# -- audit --------------------------------------------------------------------------
 
 
 @dataclass
@@ -52,40 +261,34 @@ def score_diagnosis(submission: dict[str, Any] | None, spec: dict[str, Any]) -> 
     )
     if submission is None:
         return audit
-    rubric = Rubric.from_spec(spec)
+    hints = spec["rubric_hints"]
     root_cause = str(submission.get("root_cause", ""))
     fix = str(submission.get("fix", ""))
     buggy_models = list(submission.get("buggy_models") or [])
 
     audit.has_bug_match = bool(submission.get("has_bug")) == bool(spec["has_bug"])
-
     results = [
-        variant.evaluate(buggy_models=buggy_models, root_cause=root_cause, fix=fix)
-        for variant in rubric.accepted_diagnoses
+        variant_scores(variant, buggy_models, root_cause, fix)
+        for variant in hints["accepted_diagnoses"]
     ]
-    audit.buggy_models_match = any(result.models_ok for result in results)
-    audit.root_cause_ok = any(result.root_ok for result in results)
-    audit.fix_ok = any(result.fix_ok for result in results)
-    audit.diagnosis_variant_ok = any(result.ok for result in results)
-    audit.root_cause_coverage = max(
-        (result.root_coverage for result in results), default=0.0
-    )
-    audit.fix_coverage = max((result.fix_coverage for result in results), default=0.0)
+    audit.buggy_models_match = any(models for models, _, _ in results)
+    audit.root_cause_ok = any(root == 1 for _, root, _ in results)
+    audit.fix_ok = any(fix == 1 for _, _, fix in results)
+    audit.diagnosis_variant_ok = any(m and r == f == 1 for m, r, f in results)
+    audit.root_cause_coverage = max(root for _, root, _ in results)
+    audit.fix_coverage = max(fix for _, _, fix in results)
 
     evidence = submission.get("evidence") or []
-    requirements = rubric.required_evidence
+    requirements = hints["required_evidence"]
     hits = sum(
-        1
+        any(evidence_matches(ref, requirement, spec) for ref in evidence)
         for requirement in requirements
-        if any(evidence_matches(ref, requirement, spec) for ref in evidence)
     )
-    audit.required_evidence_coverage = (
-        hits / len(requirements) if requirements else 1.0
-    )
+    audit.required_evidence_coverage = hits / len(requirements)
     audit.required_evidence_ok = hits == len(requirements)
 
     diagnosis_text = " ".join([root_cause, fix, json.dumps(buggy_models)])
-    audit.forbidden_ok = not states_forbidden_claim(diagnosis_text, rubric)
+    audit.forbidden_ok = not states_forbidden_claim(diagnosis_text, hints)
 
     strict = (
         audit.has_bug_match
@@ -103,7 +306,7 @@ def score_diagnosis(submission: dict[str, Any] | None, spec: dict[str, Any]) -> 
     return audit
 
 
-# -- forbidden claims ----------------------------------------------------------------
+# -- forbidden claims ---------------------------------------------------------------
 #
 # A forbidden claim pattern matches like an accepted one, except that an option found in
 # text that explicitly negates it does not count: "the mart is not broken" must not trip
@@ -111,155 +314,59 @@ def score_diagnosis(submission: dict[str, Any] | None, spec: dict[str, Any]) -> 
 # clause with at most one content word before the option ("is not really broken"), and
 # an accepted negated phrase from the rubric itself ("no dbt bug") covering the span.
 
-_Span = tuple[int, int]
-_TokenSpan = tuple[int, int, str]
 
-_CLAUSE_BOUNDARY_PATTERN = re.compile(r"[.;:!?]")
-_NEGATION_FILLER_TOKENS = frozenset(
-    {
-        "a",
-        "an",
-        "the",
-        "any",
-        "all",
-        "and",
-        "at",
-        "be",
-        "been",
-        "being",
-        "am",
-        "is",
-        "are",
-        "was",
-        "were",
-        "do",
-        "does",
-        "did",
-        "to",
-        "of",
-        "in",
-        "on",
-        "with",
-        "for",
-        "that",
-        "this",
-        "it",
-        "or",
-        "really",
-        "very",
-    }
-)
-_NEGATION_CANCEL_TOKENS = frozenset({"just", "only"})
+def accepted_options(variant: dict[str, Any]) -> list[str]:
+    patterns = [variant["root_cause_all_of"], *variant["fix_variants"]]
+    return [option for pattern in patterns for group in pattern for option in group]
 
 
-def states_forbidden_claim(text: str, rubric: Rubric) -> bool:
-    """Return whether *text* states any ``forbidden_claims`` pattern outside negation."""
-    normalized = normalize_text(text)
-    protected = _accepted_negation_spans(normalized, rubric.accepted_diagnoses)
-    token_spans = _token_spans(normalized)
-    return any(
-        all(
-            _forbidden_group_matches(normalized, group, protected, token_spans)
-            for group in pattern.groups
-        )
-        for pattern in rubric.forbidden_claims
-    )
-
-
-def _token_spans(normalized_text: str) -> list[_TokenSpan]:
-    """Return ``(start, end, token)`` spans for tokens in normalized text."""
-    return [
-        (match.start(), match.end(), match.group(0))
-        for match in re.finditer(r"[a-z0-9_]+", normalized_text)
-    ]
-
-
-def _matching_option_spans(normalized_text: str, option: str) -> list[_Span]:
-    """Return spans where *option* matches under the claim-matching rules."""
-    normalized_option = normalize_text(option)
-    if not normalized_option:
-        return []
-    if any(ch in normalized_option for ch in (" ", "_", "/", ".", "-", "+")):
-        spans: list[_Span] = []
-        start = normalized_text.find(normalized_option)
-        while start >= 0:
-            spans.append((start, start + len(normalized_option)))
-            start = normalized_text.find(normalized_option, start + 1)
-        return spans
-    option_stems = stem_variants(normalized_option)
-    return [
-        (start, end)
-        for start, end, raw in _token_spans(normalized_text)
-        if len(raw) > 2
-        and raw not in STOPWORDS
-        and bool(option_stems & stem_variants(raw))
-    ]
-
-
-def _accepted_negation_spans(
-    normalized_text: str, variants: tuple[DiagnosisVariant, ...]
-) -> list[_Span]:
-    """Return spans of accepted phrases that themselves negate a bad claim."""
-    spans: set[_Span] = set()
-    for variant in variants:
-        for pattern in (variant.root_cause, *variant.fix_variants):
-            for option in pattern.options:
-                if option_is_negated_phrase(option):
-                    spans.update(_matching_option_spans(normalized_text, option))
-    return sorted(spans)
-
-
-def _span_is_protected(span: _Span, protected_spans: list[_Span]) -> bool:
-    """Return whether *span* is fully covered by one accepted negated phrase."""
-    start, end = span
-    return any(
-        protected_start <= start and end <= protected_end
-        for protected_start, protected_end in protected_spans
-    )
-
-
-def _span_is_locally_negated(
-    normalized_text: str, span: _Span, token_spans: list[_TokenSpan]
+def _locally_negated(
+    text: str, span: tuple[int, int], tokens: list[re.Match[str]]
 ) -> bool:
-    """Return whether a matched forbidden span is negated within its clause."""
+    """Whether a negation token precedes *span* in its clause, with at most one content
+    word between (and no ``just``/``only`` that cancels it)."""
     start, end = span
-    token_indexes = [
-        idx
-        for idx, (token_start, token_end, _) in enumerate(token_spans)
-        if token_start < end and start < token_end
-    ]
-    if not token_indexes:
+    first = next(
+        (i for i, t in enumerate(tokens) if t.start() < end and start < t.end()), None
+    )
+    if first is None:
         return False
-    first_token_index = token_indexes[0]
-    content_tokens_between = 0
-    interstitial_tokens: list[str] = []
-    for idx in range(first_token_index - 1, -1, -1):
-        _, token_end, token = token_spans[idx]
-        next_token_start = token_spans[idx + 1][0]
-        between = normalized_text[token_end:next_token_start]
-        if _CLAUSE_BOUNDARY_PATTERN.search(between):
-            break
+    content_tokens, interstitial = 0, set()
+    for idx in range(first - 1, -1, -1):
+        token = tokens[idx][0]
+        if _CLAUSE_BOUNDARY.search(text[tokens[idx].end() : tokens[idx + 1].start()]):
+            return False
         if token in NEGATION_TOKENS:
-            return not bool(set(interstitial_tokens) & _NEGATION_CANCEL_TOKENS)
-        interstitial_tokens.append(token)
+            return not (interstitial & _NEGATION_CANCEL_TOKENS)
+        interstitial.add(token)
         if token not in _NEGATION_FILLER_TOKENS:
-            content_tokens_between += 1
-            if content_tokens_between > 1:
-                break
+            content_tokens += 1
+            if content_tokens > 1:
+                return False
     return False
 
 
-def _forbidden_group_matches(
-    normalized_text: str,
-    alternatives: tuple[str, ...],
-    protected_spans: list[_Span],
-    token_spans: list[_TokenSpan],
-) -> bool:
-    """Return whether one forbidden group matches outside protected or negated spans."""
+def states_forbidden_claim(text: str, hints: dict[str, Any]) -> bool:
+    """Whether *text* states any ``forbidden_claims`` pattern outside negation."""
+    normalized = normalize_text(text)
+    tokens = list(_TOKEN.finditer(normalized))
+    protected = {
+        span
+        for variant in hints["accepted_diagnoses"]
+        for option in accepted_options(variant)
+        if option_is_negated_phrase(option)
+        for span in _option_spans(normalized, option)
+    }
+
+    def group_matches(group: list[str]) -> bool:
+        return any(
+            not any(p_start <= start and end <= p_end for p_start, p_end in protected)
+            and not _locally_negated(normalized, (start, end), tokens)
+            for option in group
+            for start, end in _option_spans(normalized, option)
+        )
+
     return any(
-        not _span_is_protected(span, protected_spans)
-        and not _span_is_locally_negated(normalized_text, span, token_spans)
-        for option in alternatives
-        if option
-        for span in _matching_option_spans(normalized_text, option)
+        all(group_matches(group) for group in pattern)
+        for pattern in hints.get("forbidden_claims") or []
     )
