@@ -23,7 +23,9 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-          cache-dependency-glob: environments/**/uv.lock
+          cache-dependency-glob: |
+            environments/**/uv.lock
+            packages/**/uv.lock
 
       - name: Run environment tests
         # Unit tests stub the XMage runtime; the lifecycle smoke installs the real one.
