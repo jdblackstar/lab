@@ -212,18 +212,21 @@ def intervals(
     seed: int = 0,
 ) -> dict[str, tuple[float, float]]:
     """Percentile bootstrap intervals, resampling whole clusters of games, so
-    games that share a seed or a menu are drawn together."""
+    games that share a seed or a menu are drawn together. A player a resample
+    leaves out has only the prior's draws with the anchor, so it rates 0 there."""
     rng = random.Random(seed)
     by_cluster: defaultdict[object, list[Game]] = defaultdict(list)
     for i, game in enumerate(games):
         key = ("game", i) if game.cluster is None else ("cluster", game.cluster)
         by_cluster[key].append(game)
     clusters = list(by_cluster.values())
+    names = {name for game in games for name in game.players.values()}
     draws: defaultdict[str, list[float]] = defaultdict(list)
     for _ in range(samples):
         sample = [g for c in rng.choices(clusters, k=len(clusters)) for g in c]
-        for name, rating in ratings(sample, anchor=anchor, prior=prior).items():
-            draws[name].append(rating)
+        rating = ratings(sample, anchor=anchor, prior=prior)
+        for name in names:
+            draws[name].append(rating.get(name, 0.0))
     tail = (1 - level) / 2
     return {
         name: (

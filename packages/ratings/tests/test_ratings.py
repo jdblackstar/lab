@@ -217,6 +217,23 @@ def test_intervals_resample_clusters_not_games():
     assert clustered[0] < 2 * low < 0 < 2 * high < clustered[1]
 
 
+def test_a_resample_that_leaves_a_player_out_rates_it_at_the_prior():
+    # A question asked only on one of five menus is missing from about a third of
+    # the resamples. Those draws carry no evidence, so they rate it 0 and the
+    # interval must reach 0 instead of reflecting only the draws that include it.
+    played = [
+        Game("quiz", f"{m}{i}", {"me": "model", "q": "anchor"}, "me", cluster=m)
+        for m in range(5)
+        for i in range(4)
+    ] + [
+        Game("quiz", f"hard{i}", {"me": "model", "q": "hard"}, "q", cluster=0)
+        for i in range(4)
+    ]
+    assert ratings(played, anchor="anchor")["hard"] > 300
+    low, high = intervals(played, anchor="anchor")["hard"]
+    assert low == 0.0 < high
+
+
 def test_forfeits_and_skips_are_reported_apart(tmp_path, capsys):
     seats = {"player_a": A, "player_b": B}
     lines = [
