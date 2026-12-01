@@ -120,6 +120,31 @@ def test_one_plain_chat_turn_per_question_scored_on_the_letter(tmp_path):
     assert [(t.reward, t.metrics["answered"]) for t in traces] == [(0.0, 0.0)] * 4
 
 
+def test_each_rollout_is_recorded_as_a_match_against_its_question(tmp_path):
+    tasks = _tasks()[:3]
+    right, wrong, refused = (t.data for t in tasks)
+    replies = {
+        right.prompt: f"<answer>{right.answer}</answer>",
+        wrong.prompt: f"<answer>{'A' if wrong.answer != 'A' else 'B'}</answer>",
+        refused.prompt: None,  # the provider fails the request
+    }
+    traces, _ = _run(tmp_path, replies.get, limit=3)
+    infos = {t.task.data.id: t.info for t in traces}
+    # A failed request records no match, so it is skipped, not counted as a loss.
+    assert "match" not in infos[refused.id]
+    assert infos[right.id]["match"]["id"] != infos[wrong.id]["match"]["id"]
+    for data, winner in ((right, "model"), (wrong, "question")):
+        assert infos[data.id]["seat"] == "model"
+        assert infos[data.id]["match"] == {
+            "eval": "menu-taste",
+            "id": infos[data.id]["match"]["id"],
+            "bots": {"question": data.id},
+            "finished": True,
+            "winner": winner,
+            "cluster": data.menu_id,
+        }
+
+
 def test_frozen_set_with_rotation_is_served_and_scored_from_traces(tmp_path):
     questions = tmp_path / "questions.jsonl"
     build("menu_taste/data/sample_menus.jsonl", str(questions))

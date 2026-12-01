@@ -42,6 +42,24 @@ class MenuTasteTask(vf.Task[MenuTasteData]):
     def letter(self, trace: vf.Trace) -> str | None:
         return extract_letter(trace.last_reply, self.data.num_options)
 
+    async def finalize(self, trace: vf.Trace, runtime: vf.Runtime) -> None:
+        """Record the rollout as a match between the model and the question, which
+        wins when the answer is wrong or missing, so `lab-ratings` gives each question
+        a difficulty on the models' scale. Questions cut from one menu share a
+        `cluster`, so rating intervals resample menus. Verifiers skips this hook for
+        a rollout that failed, such as on a provider error, so that rollout records
+        no match."""
+        correct = self.letter(trace) == self.data.answer
+        trace.info["seat"] = "model"
+        trace.info["match"] = {
+            "eval": "menu-taste",
+            "id": trace.id,
+            "bots": {"question": self.data.id},
+            "finished": True,
+            "winner": "model" if correct else "question",
+            "cluster": self.data.menu_id,
+        }
+
     @vf.reward(weight=1.0)
     async def correct_choice(self, trace: vf.Trace) -> float:
         """1.0 if the letter in the last <answer> tag is the hidden dish."""
