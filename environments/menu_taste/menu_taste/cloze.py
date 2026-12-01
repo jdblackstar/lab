@@ -14,14 +14,14 @@ import random
 import re
 import string
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import combinations
 
 from .render import render_menu
 from .schema import (
     DRINK_COURSES,
     Course,
+    Dietary,
     Item,
     ItemRole,
     Menu,
@@ -105,19 +105,53 @@ class _Slot:
     item_idx: int
     course: Course
     tokens: frozenset[str]
+    surface: tuple[bool, bool]
+    """Whether the dish has a description, and whether it has dietary tags."""
+    tags: frozenset[Dietary]
 
 
-def _menu_families(token_sets: list[set[frozenset[str]]]) -> list[set[int]]:
-    """For each menu, the indices of menus that are versions of it (including itself)."""
+def _near_dishes(
+    token_sets: list[set[frozenset[str]]],
+) -> dict[frozenset[str], set[frozenset[str]]]:
+    """For each dish, every dish in the corpus that ``same_dish`` matches (itself
+    included). Matching dishes share a word, unless neither has any, so only dishes
+    sharing a word are compared."""
+    dishes = set().union(*token_sets)
+    by_word: defaultdict[str, set[frozenset[str]]] = defaultdict(set)
+    for t in dishes:
+        for w in t:
+            by_word[w].add(t)
+    return {
+        t: {u for u in set().union(*(by_word[w] for w in t)) if same_dish(t, u)}
+        if t
+        else {t}
+        for t in dishes
+    }
+
+
+def _menu_families(
+    token_sets: list[set[frozenset[str]]],
+    near: dict[frozenset[str], set[frozenset[str]]],
+) -> list[set[int]]:
+    """For each menu, the indices of menus that are versions of it (including itself):
+    menus ``i < j`` where the dishes of ``i`` that match some dish of ``j`` number at
+    least ``SAME_MENU_THRESHOLD`` of the smaller menu's dishes."""
     families = [{i} for i in range(len(token_sets))]
-    for i, j in combinations(range(len(token_sets)), 2):
-        a, b = token_sets[i], token_sets[j]
-        if not a or not b:
-            continue
-        shared = sum(1 for t in a if any(same_dish(t, u) for u in b))
-        if shared / min(len(a), len(b)) >= SAME_MENU_THRESHOLD:
-            families[i].add(j)
-            families[j].add(i)
+    menus_with: defaultdict[frozenset[str], set[int]] = defaultdict(set)
+    for j, b in enumerate(token_sets):
+        for u in b:
+            menus_with[u].add(j)
+    menus_near = {
+        t: set().union(*(menus_with[u] for u in near_t)) for t, near_t in near.items()
+    }
+    for i, a in enumerate(token_sets):
+        shared: Counter = Counter()
+        for t in a:
+            shared.update(menus_near[t])
+        for j, n in shared.items():
+            if j > i and n / min(len(a), len(token_sets[j])) >= SAME_MENU_THRESHOLD:
+                families[i].add(j)
+                families[j].add(i)
     return families
 
 
@@ -244,19 +278,29 @@ def cloze_questions(
                     and item.role is ItemRole.standard
                     and tokens
                 ):
-                    slots.append(_Slot(m_idx, s_idx, i_idx, section.course, tokens))
+                    slots.append(
+                        _Slot(
+                            m_idx,
+                            s_idx,
+                            i_idx,
+                            section.course,
+                            tokens,
+                            (bool(item.description), bool(item.dietary)),
+                            frozenset(item.dietary),
+                        )
+                    )
         menu_tokens.append(tokens_here)
 
     def item_of(slot: _Slot):
         return eligible[slot.menu_idx].sections[slot.section_idx].items[slot.item_idx]
 
     menus_serving: Counter = Counter(t for tokens in menu_tokens for t in tokens)
+    log_serving = {t: math.log(n) for t, n in menus_serving.items()}
 
-    def surface(slot: _Slot) -> tuple[bool, bool]:
-        item = item_of(slot)
-        return (bool(item.description), bool(item.dietary))
-
-    families = _menu_families(menu_tokens)
+    near = _near_dishes(menu_tokens)
+    families = _menu_families(menu_tokens, near)
+    # Per menu, every dish that resembles one of its own; none may be a wrong option.
+    near_menu = [set().union(*(near[t] for t in tokens)) for tokens in menu_tokens]
     by_course: dict[Course, list[_Slot]] = {}
     for slot in slots:
         by_course.setdefault(slot.course, []).append(slot)
@@ -294,23 +338,20 @@ def cloze_questions(
             # A corpus can pool several caterers; the prompt says the options come
             # from the same caterer, so they must.
             and eligible[s.menu_idx].caterer == menu.caterer
-            and not any(same_dish(s.tokens, t) for t in menu_tokens[target.menu_idx])
+            and s.tokens not in near_menu[target.menu_idx]
         ]
         rng.shuffle(pool)
         if match_surface:
             # Same formatting as the answer first, then the same dietary tags (one
             # "(vegetarian)" among three "(vegan)" stands out), then as close in
             # popularity as possible; the shuffle above breaks ties.
-            want = surface(target)
-            want_tags = set(item_of(target).dietary)
+            want = target.surface
+            want_log = log_serving[target.tokens]
             pool.sort(
                 key=lambda c: (
-                    surface(c) != want,
-                    set(item_of(c).dietary) != want_tags,
-                    abs(
-                        math.log(menus_serving[c.tokens])
-                        - math.log(menus_serving[target.tokens])
-                    ),
+                    c.surface != want,
+                    c.tags != target.tags,
+                    abs(log_serving[c.tokens] - want_log),
                 )
             )
         need = num_options - 1
@@ -330,11 +371,11 @@ def cloze_questions(
             # option that stands out can be ruled out. Formatting still comes first.
             def cost(picked: tuple[int, ...]) -> tuple:
                 chosen = [head[i] for i in picked]
-                tags = [frozenset(item_of(s).dietary) for s in (target, *chosen)]
+                tags = [s.tags for s in (target, *chosen)]
                 counts = Counter(tags)
                 odd = len(tags) > 2 and len(counts) == 2 and 1 in counts.values()
                 return (
-                    sum(surface(s) != want for s in chosen),
+                    sum(s.surface != want for s in chosen),
                     odd and counts[tags[0]] == 1,
                     odd,
                     sum(picked),
