@@ -17,7 +17,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import sys
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -56,26 +55,17 @@ _ALLOWED_DBT_RESOURCE_TYPES = frozenset(
 _MAX_TRACE_ENTRIES = 500
 
 
-def dbt_argv(project_root: str, dbt_args: list[str]) -> list[str]:
-    """Build argv for invoking dbt from the running interpreter's environment.
+_DBT_MAIN = (
+    "import json, sys\n"
+    "from dbt.cli.main import cli\n"
+    "sys.argv = json.loads(sys.stdin.readline())\n"
+    "sys.exit(cli())\n"
+)
+"""A ``dbt`` process that imports dbt before it reads its argv from stdin.
 
-    Prefer the ``dbt`` script installed next to ``sys.executable`` (the tool server runs
-    as ``python -m`` without an activated venv), then ``dbt`` on ``PATH``, then dbt's
-    console entry point through the interpreter. Tests use it too, so compile smoke
-    checks match runtime.
-    """
-    sibling = Path(sys.executable).parent / "dbt"
-    exe = str(sibling) if sibling.is_file() else shutil.which("dbt")
-    if exe:
-        return [exe, *dbt_args, "--project-dir", project_root]
-    return [
-        sys.executable,
-        "-c",
-        "from dbt.cli.main import cli; cli()",
-        *dbt_args,
-        "--project-dir",
-        project_root,
-    ]
+Importing dbt takes most of a short command's time, so the tool server starts the next
+command's process ahead of time. Each command still runs in a fresh process with the
+same ``sys.argv`` (which dbt records as ``invocation_command``) and the same output."""
 
 
 class DbtDebuggerState(vf.State):
@@ -160,6 +150,7 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
     """Advertise the tool names verbatim; the prompt refers to them by name."""
 
     _workspace: Workspace | None = None
+    _next_dbt: asyncio.subprocess.Process | None = None
 
     async def setup_task(self, task: "DbtDebuggerData") -> None:
         spec = load_scenario_spec(task.scenario_id)
@@ -176,6 +167,8 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
             immutable_paths=list(manifest["immutable_paths"]),
             valid_model_names=model_names(spec),
         )
+        self._exit_stack.push_async_callback(self._stop_next_dbt)
+        self._next_dbt = await self._start_dbt()
 
     @contextlib.asynccontextmanager
     async def in_process(
@@ -198,6 +191,29 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         return self._workspace
 
     # -- shared helpers -------------------------------------------------------------
+
+    async def _start_dbt(self) -> asyncio.subprocess.Process:
+        """Start a ``dbt`` process that imports dbt, then waits for its argv."""
+        return await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-c",
+            _DBT_MAIN,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+            env={
+                **os.environ,
+                "DBT_PROFILES_DIR": self.workspace.profiles_dir,
+                # Each command would otherwise post a usage event to dbt Labs.
+                "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
+            },
+        )
+
+    async def _stop_next_dbt(self) -> None:
+        proc, self._next_dbt = self._next_dbt, None
+        if proc is not None and proc.returncode is None:
+            proc.kill()
+            await proc.wait()
 
     def _resolve(self, path: str) -> tuple[Path, str]:
         """Resolve *path* under the project root to ``(absolute, project-relative)``."""
@@ -433,21 +449,23 @@ class DbtDebuggerToolset(vf.Toolset[vf.ToolsetConfig, DbtDebuggerState]):
         if fail_fast:
             args.append("--fail-fast")
 
-        ws = self.workspace
-        proc = await asyncio.create_subprocess_exec(
-            *dbt_argv(ws.project_root, args),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT,
-            env={**os.environ, "DBT_PROFILES_DIR": ws.profiles_dir},
-        )
+        proc, self._next_dbt = self._next_dbt, None
+        if proc is None:
+            proc = await self._start_dbt()
+        argv = ["dbt", *args, "--project-dir", self.workspace.project_root]
         try:
             out_bytes, _ = await asyncio.wait_for(
-                proc.communicate(), timeout=timeout_seconds
+                proc.communicate(json.dumps(argv).encode() + b"\n"),
+                timeout=timeout_seconds,
             )
         except asyncio.TimeoutError:
             proc.kill()
             await proc.wait()
             return f"Error: dbt timed out after {timeout_seconds}s"
+        finally:
+            # Warm up the next command while the model reads this one's output.
+            if self._next_dbt is None and self._workspace is not None:
+                self._next_dbt = await self._start_dbt()
         text = out_bytes.decode("utf-8", errors="replace")
         status = proc.returncode if proc.returncode is not None else -1
         if status == 0:

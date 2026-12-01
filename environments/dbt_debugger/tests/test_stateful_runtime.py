@@ -8,8 +8,6 @@ from collections.abc import AsyncIterator
 from copy import deepcopy
 from dataclasses import replace
 import json
-import os
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +30,7 @@ from dbt_debugger.taskset import (
     DbtDebuggerTask,
     DbtDebuggerTaskset,
 )
-from dbt_debugger.toolset import DbtDebuggerToolset, Workspace, dbt_argv
+from dbt_debugger.toolset import DbtDebuggerToolset, Workspace
 from dbt_debugger.workspace import cleanup_workspace, materialize_scenario_workspace
 
 
@@ -235,19 +233,17 @@ def test_materialize_scenario_and_dbt_compile(scenario_id: str) -> None:
         assert (workspace.context_root / "sample_data.json").is_file()
         assert (workspace.context_root / "run_history.json").is_file()
         assert not (workspace.context_root / "dag.json").exists()
-        env = os.environ.copy()
-        env["DBT_PROFILES_DIR"] = str(workspace.profiles_dir)
-        result = subprocess.run(
-            dbt_argv(str(workspace.project_root), ["compile"]),
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=180,
-            check=False,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
     finally:
         cleanup_workspace(workspace.workspace_root)
+
+    async def compile_twice() -> list[str]:
+        toolset = DbtDebuggerToolset(vf.ToolsetConfig())
+        async with toolset.in_process(_task_data(scenario_id)):
+            # The second command runs in the process started after the first.
+            return [await toolset.run_dbt_command("compile") for _ in range(2)]
+
+    for output in asyncio.run(compile_twice()):
+        assert output.startswith("exit_code=0\n"), output
 
 
 def test_run_history_evidence_matches_model_test_and_warning_records() -> None:

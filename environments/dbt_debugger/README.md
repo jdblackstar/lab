@@ -89,7 +89,7 @@ uv sync --extra dev
 uv run --extra dev pytest tests/ -v
 ```
 
-Tests run `dbt compile` per scenario; the tools find the `dbt` script installed next to the running interpreter, so run them through `uv run`.
+Tests run `dbt compile` per scenario with the dbt installed alongside the running interpreter, so run them through `uv run`.
 
 ## Model-free validation
 
@@ -157,7 +157,7 @@ The most recent model smoke (`deepseek/deepseek-v4-flash`, first three scenarios
 ## Tools (model-visible)
 
 - `list_files`, `read_file`, `search_project`: scoped to the temp project and `artifact_manifest.tool_visible_globs` (plus `debug_context/**`, `target/**`, `logs/**` for reads).
-- `run_dbt_command`: structured subcommand interface (`parse`, `compile`, `ls`, `run`, `test`, `build`) with explicit selector/resource filters; prompt-controlled flags like `--vars` are rejected. Uses rollout-local `DBT_PROFILES_DIR` and the `dbt` installed with the tool server's interpreter.
+- `run_dbt_command`: structured subcommand interface (`parse`, `compile`, `ls`, `run`, `test`, `build`) with explicit selector/resource filters; prompt-controlled flags like `--vars` are rejected. Uses rollout-local `DBT_PROFILES_DIR` and the dbt installed with the tool server's interpreter, with dbt's anonymous usage stats off. Each command runs in a fresh process; the server starts the next one, which spends about 1.5 s importing dbt, while the model works, so a command takes about 1 s once the first one has parsed the project.
 - `read_artifact`: same read rules as `read_file` for logs / `target/`.
 - `add_file_evidence`: store one `file_span` citation from a project file. Rejects `debug_context/`, `target/`, and `logs/` paths with guidance toward the correct evidence tool.
 - `add_sample_rows_evidence`: store one `sample_rows` citation from `debug_context/sample_data.json`.
