@@ -107,13 +107,18 @@ def _result(message) -> ExtractionResult:
 
 def _retrying(call, delays=(10, 30, 90, 270)):
     """``call()``, retried on errors that outlast the SDK's own retries (network
-    failures, 5xx); a batch that already ran must not be dropped over a blip."""
+    failures, rate limits, 5xx); a batch that already ran must not be dropped
+    over a blip."""
     import anthropic
 
     for delay in delays:
         try:
             return call()
-        except (anthropic.APIConnectionError, anthropic.InternalServerError):
+        except (
+            anthropic.APIConnectionError,
+            anthropic.RateLimitError,
+            anthropic.InternalServerError,
+        ):
             time.sleep(delay)
     return call()
 
@@ -166,14 +171,22 @@ def extract_menus_batch(
             size = 0
         chunks[-1].append(request)
         size += n
+    chunks = [c for c in chunks if c]
     batches = []
-    for requests in chunks:
-        if requests:
-            batch = client.messages.batches.create(requests=requests)
-            if on_submit:
-                on_submit(batch.id, len(requests))
-            batches.append(batch.id)
     out: dict[str, ExtractionResult | Exception] = {}
+    for i, requests in enumerate(chunks):
+        try:
+            batch = client.messages.batches.create(requests=requests)
+        except Exception as e:  # noqa: BLE001 - still collect the batches already running
+            # Fail this chunk and the rest; the batches created so far still bill,
+            # so their results are read and checkpointed below.
+            for rest in chunks[i:]:
+                for r in rest:
+                    out[r["custom_id"]] = ExtractionError(f"batch create failed: {e}")
+            break
+        if on_submit:
+            on_submit(batch.id, len(requests))
+        batches.append(batch.id)
     for batch_id in batches:
         while (
             _retrying(
@@ -199,9 +212,8 @@ def extract_menus_batch(
                 results[item.custom_id] = ExtractionError(
                     f"batch request {outcome.type}"
                 )
-        if (
-            on_results
-        ):  # checkpoint now, so a later failure can't make a rerun pay again
+        # Checkpoint now, so a later failure can't make a rerun pay again.
+        if on_results:
             on_results(results)
         out.update(results)
     return out
