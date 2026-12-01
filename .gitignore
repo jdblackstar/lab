@@ -32,3 +32,6 @@ environments/xmage_poc/xmage_poc/runtime/*.pending
 
 # Real menu corpora and raw extractions stay local (shared under NDA).
 environments/menu_taste/private/
+
+# Anything not meant to be committed (notes, scratch data, private traces).
+private/
