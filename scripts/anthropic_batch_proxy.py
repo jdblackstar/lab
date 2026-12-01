@@ -518,6 +518,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--base-url", default=None, help="Anthropic API base URL")
     parser.add_argument("--log", default=None, help="Append per-batch JSON lines here")
     args = parser.parse_args(argv)
+    if not 1 <= args.max_requests <= 100_000:
+        parser.error("--max-requests must be 1 to 100000 (Anthropic's batch limit)")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
     client = anthropic.AsyncAnthropic(
