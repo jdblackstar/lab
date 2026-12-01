@@ -38,6 +38,7 @@ from .cloze import (
     ELIGIBLE_KINDS,
     ClozeQuestion,
     _menu_families,
+    _near_dishes,
     cloze_questions,
     dish_tokens,
 )
@@ -56,9 +57,8 @@ def menu_families(menus: list[Menu]) -> dict[str, str]:
     link two others, so the components can't come from the questions alone.
     """
     eligible = [m for m in menus if m.kind in ELIGIBLE_KINDS]
-    related = _menu_families(
-        [{dish_tokens(i.name) for i in m.items()} for m in eligible]
-    )
+    token_sets = [{dish_tokens(i.name) for i in m.items()} for m in eligible]
+    related = _menu_families(token_sets, _near_dishes(token_sets))
     parent = list(range(len(eligible)))
 
     def find(x: int) -> int:
