@@ -2,51 +2,37 @@ from __future__ import annotations
 
 import asyncio
 import json
+import traceback
 import uuid
+from collections import Counter
 from contextlib import AsyncExitStack
 from itertools import product
 from pathlib import Path
 from typing import Literal
 
+import httpx
 import verifiers.v1 as vf
+from openai import APIError, AsyncOpenAI
 from pydantic import Field, field_validator
+from verifiers.v1.dialects.chat import message_to_wire
+from verifiers.v1.harnesses.null import NullHarness
+from verifiers.v1.runtimes import ProgramResult
 
-from .harness import XMageHarness
-from .render import (
-    TEXT_INSTRUCTIONS,
-    glossary_text,
-    public_card_rules,
-    render_observation,
-)
+from .render import public_card_rules, render_observation, system_message
 from .transport import (
     ROOT,
+    SEATS,
     GameSession,
     PilotSession,
     automatic_answer,
+    other_seat,
     resolve_java,
 )
 from .verify import verify
 
-SYSTEM = (
-    "You pilot one seat in a Magic: The Gathering fixture game. "
-    "Each user message contains your current player observation and an indexed action list. "
-    "You may reason before committing to an action. End your reply with exactly one "
-    '<answer>{"action": 0}</answer> block, selecting an offered integer index. '
-    "Put any visible reasoning before the answer block and nothing after it. "
-    "The answer must contain only that JSON object, optionally in a JSON code fence. "
-    "If you omit reasoning, a bare JSON object or a single JSON code fence is also valid. "
-    "You see your own hand and public information. Your recent history contains only your seat's decisions. "
-    "Your registered decklist is provided below; use it to plan your strategy and mulligans. "
-    "Counts describe the starting deck, not its current library contents or draw order. "
-    "You can select individual attackers and blockers, remove combat selections, or finish a selection. "
-    "The engine may ask separately for targets, modes, and mana payment. "
-    "Prompts that offer only one action, such as a pass-only priority stop or a mana payment "
-    "with one usable source, are answered automatically between your decisions. "
-    "Choose actions to win the game."
+FACTORS = set(
+    "seed pilot_seat pilot_deck opponent_deck pilot_play_order starting_player".split()
 )
-
-DECK_CONTEXT_MARKER = "\nRegistered deck (your seat only):\n"
-SEATS = ("player_a", "player_b")
 
 
 class InvalidAnswerError(ValueError):
@@ -102,15 +88,10 @@ def seat_win(info, seat) -> float:
     """A win counts only after a complete game passes the recording audit."""
     if not recording_validity(info):
         return 0.0
-    outcome = next(
-        (
-            p
-            for p in info.get("game_result", {}).get("players", [])
-            if p["name"] == seat
-        ),
-        None,
-    )
-    return float(bool(outcome and outcome["won"]))
+    for player in info.get("game_result", {}).get("players", []):
+        if player["name"] == seat:
+            return float(bool(player["won"]))
+    return 0.0
 
 
 def pilot_win(info) -> float:
@@ -125,7 +106,7 @@ def match_record(info) -> dict:
     result = info.get("game_result", {})
     finished = bool(recording_validity(info) and result.get("ended"))
     winners = [p["name"] for p in result.get("players", []) if p["won"]]
-    other = "player_b" if info["pilot_seat"] == "player_a" else "player_a"
+    other = other_seat(info["pilot_seat"])
     return {
         "eval": "xmage-poc",
         "id": info["recording_path"],
@@ -183,20 +164,19 @@ class XMageConfig(vf.TasksetConfig):
 class XMageTaskset(vf.Taskset[XMageTask, XMageConfig]):
     def load(self):
         config = self.config
+
+        def levels(value, balanced, choices):
+            return choices if value == balanced else (value,)
+
         conditions = list(
             product(
-                ("deck_a", "deck_b")
-                if config.pilot_deck == "balanced"
-                else (config.pilot_deck,),
-                ("play", "draw")
-                if config.pilot_play_order == "balanced"
-                else (config.pilot_play_order,),
-                SEATS if config.pilot_seat == "alternate" else (config.pilot_seat,),
+                levels(config.pilot_deck, "balanced", ("deck_a", "deck_b")),
+                levels(config.pilot_play_order, "balanced", ("play", "draw")),
+                levels(config.pilot_seat, "alternate", SEATS),
             )
         )
         for i in range(config.num_games):
             deck, order, seat = conditions[i % len(conditions)]
-            other_seat = "player_b" if seat == "player_a" else "player_a"
             seed = config.seed + i // len(conditions)
             yield XMageTask(
                 XMageData(
@@ -206,7 +186,7 @@ class XMageTaskset(vf.Taskset[XMageTask, XMageConfig]):
                     pilot_deck=deck,
                     opponent_deck="deck_b" if deck == "deck_a" else "deck_a",
                     pilot_play_order=order,
-                    starting_player=seat if order == "play" else other_seat,
+                    starting_player=seat if order == "play" else other_seat(seat),
                 ),
                 config.task,
             )
@@ -219,6 +199,75 @@ class XMageTaskset(vf.Taskset[XMageTask, XMageConfig]):
         }
         pair = (decks[data.pilot_deck], decks[data.opponent_deck])
         return pair if data.pilot_seat == "player_a" else pair[::-1]
+
+
+class XMageHarness(NullHarness):
+    """The tool-less `null` chat loop, minus its replay and its per-segment program.
+
+    XMage rebuilds each seat's whole prompt per decision, so every model call must be
+    exactly the audited prompt in `model-prompts.jsonl`. A game makes hundreds of
+    calls, so each runs in-process; it still goes through the rollout's interception
+    endpoint, which records the trace.
+    """
+
+    async def setup(self, runtime) -> None:
+        pass
+
+    async def launch(
+        self,
+        ctx,
+        trace,
+        runtime,
+        endpoint,
+        secret,
+        mcp_urls,
+        data,
+        tool_interception_url=None,
+    ) -> ProgramResult:
+        if mcp_urls:
+            raise ValueError("The xmage-poc harness does not offer tools")
+        system, prompt = self.resolve_prompt(data)
+        if isinstance(prompt, str):
+            messages = [{"role": "user", "content": prompt}]
+        else:
+            messages = [message_to_wire(message) for message in prompt or []]
+        if system:
+            messages.insert(0, {"role": "system", "content": system})
+        try:
+            # Like the null chat program: no read limit; the rollout timeouts bound it.
+            async with AsyncOpenAI(
+                base_url=endpoint,
+                api_key=secret,
+                timeout=httpx.Timeout(None, connect=5.0),
+            ) as client:
+                stream = await client.chat.completions.create(
+                    model=ctx.model,
+                    messages=messages,
+                    stream=True,
+                    stream_options={"include_usage": True},
+                )
+                async for _ in stream:
+                    pass
+        except APIError:
+            # Exit like the chat program would; the rollout reads the cause from
+            # the interception record or the stop condition.
+            return ProgramResult(exit_code=1, stdout="", stderr=traceback.format_exc())
+        return ProgramResult(exit_code=0, stdout="", stderr="")
+
+    async def resume(
+        self,
+        ctx,
+        trace,
+        runtime,
+        endpoint,
+        secret,
+        mcp_urls,
+        data,
+        messages,
+        tool_interception_url=None,
+    ) -> ProgramResult:
+        data = data.model_copy(update={"prompt": list(messages), "system_prompt": None})
+        return await self.launch(ctx, trace, runtime, endpoint, secret, mcp_urls, data)
 
 
 def seat_agent() -> vf.AgentConfig:
@@ -281,28 +330,6 @@ class XMageEnvConfig(vf.EnvConfig):
         return "scripted_v1" if opponent == "scripted" else opponent
 
 
-class SeatStats:
-    def __init__(self):
-        self.model_action_attempts = 0
-        self.invalid_action_count = 0
-        self.unparseable_reply_count = 0
-        self.fallback_action_count = 0
-
-    def metrics(self) -> dict[str, float]:
-        attempts = self.model_action_attempts
-        return {
-            "model_action_attempts": float(attempts),
-            # All rejected model replies, including unparseable replies.
-            "invalid_action_count": float(self.invalid_action_count),
-            "unparseable_reply_count": float(self.unparseable_reply_count),
-            # Rejected replies / model attempts, including corrective attempts.
-            "invalid_action_rate": (
-                self.invalid_action_count / attempts if attempts else 0.0
-            ),
-            "fallback_action_count": float(self.fallback_action_count),
-        }
-
-
 def append_jsonl(path: Path, record: dict) -> None:
     with path.open("a") as log:
         log.write(json.dumps(record) + "\n")
@@ -311,157 +338,130 @@ def append_jsonl(path: Path, record: dict) -> None:
 class SeatPrompt:
     """One seat's private prompt state, rebuilt in full for every inference.
 
-    A *decision* is one engine query to this seat (`obs["decision"]` numbers them
-    across the whole game). Each decision opens one *block*: a list of messages
-    that starts with the rendered observation, then gains each model reply for
-    that decision and, after every rejected reply, a *correction* (a JSON user
-    message naming the error and, once attempts run out, the fallback action).
-
-    `messages()` is the system message followed by the newest `history_decisions`
-    whole blocks. Trimming whole blocks, not messages, means corrections can never
-    evict the current observation, even with history_decisions=1. The system
-    message carries this seat's registered deck and, for text observations, a
-    glossary of every public card rule shown to this seat so far. Nothing from the
-    other seat ever enters a SeatPrompt.
+    Each decision opens one *block*: the rendered observation, then each model reply
+    and, after every rejected reply, a JSON *correction*. `messages()` is the system
+    message (this seat's deck and, for text, the glossary of every public card rule
+    shown to it) followed by the newest `history_decisions` whole blocks, so
+    corrections never evict the current observation. Nothing from the other seat
+    ever enters a SeatPrompt.
     """
 
     def __init__(self, deck_context: dict, *, text: bool):
-        self.text = text
-        self.deck_context = DECK_CONTEXT_MARKER + json.dumps(deck_context)
-        self.glossary: dict[str, str] = {}
+        self.deck_context = deck_context
+        self.glossary: dict[str, str] | None = {} if text else None
         self.blocks: list[list] = []
 
     def show(self, obs: dict, factors: dict) -> None:
-        """Open a new block for this decision's observation."""
-        if self.text:
+        if self.glossary is None:
+            rendered = json.dumps(obs)
+        else:
             self.glossary.update(public_card_rules(obs))
             rendered = render_observation(obs, **factors)
-        else:
-            rendered = json.dumps(obs)
         self.blocks.append([vf.UserMessage(content=rendered)])
 
     def messages(self, history_decisions: int) -> list:
-        """Exactly the messages for one inference."""
-        system = SYSTEM
-        if self.text:
-            system += TEXT_INSTRUCTIONS + glossary_text(self.glossary)
+        system = system_message(self.deck_context, self.glossary)
         return [
-            vf.SystemMessage(content=system + self.deck_context),
+            vf.SystemMessage(content=system),
             *(m for block in self.blocks[-history_decisions:] for m in block),
         ]
 
 
 class XMageGame:
-    """One game's host-side controller: the engine plays the user of every seat.
-
-    `play` drives the engine: `receive_for_model` answers pass-only priority and
-    other one-option prompts (per config) and returns the next decision that needs a model, the seat's `SeatPrompt` builds
-    its prompt, `prompt` records it, and `reply` parses the answer, then submits
-    it, appends a correction for a retry, or submits the fallback action.
-    """
+    """One game's host-side controller: the engine plays the user of every seat."""
 
     def __init__(self, config: XMageEnvConfig, data: XMageData, session):
         self.config = config
         self.data = data
         self.session = session
-        self.auto_passed_priority = 0
-        self.auto_forced_decisions = 0
-        self.stats = {seat: SeatStats() for seat in SEATS}  # by obs["player"]
+        self.automatic = {"priority": 0, "forced": 0}
+        self.stats = {seat: Counter() for seat in SEATS}  # by seat name
         self.seats: dict[str, SeatPrompt] = {}  # by obs["player_id"]
         self.result: dict | None = None  # the engine's final message
         self.audit: dict | None = None  # verify() of the finished recording
 
-    async def receive_for_model(self) -> dict:
-        """Answer one-option prompts the config automates before spending a model turn."""
+    def metrics(self, seat: str) -> dict[str, float]:
+        stats = self.stats[seat]
+        attempts, invalid = stats["attempts"], stats["invalid"]
+        return {
+            "model_action_attempts": float(attempts),
+            # All rejected model replies, including unparseable replies.
+            "invalid_action_count": float(invalid),
+            "unparseable_reply_count": float(stats["unparseable"]),
+            # Rejected replies / model attempts, including corrective attempts.
+            "invalid_action_rate": invalid / attempts if attempts else 0.0,
+            "fallback_action_count": float(stats["fallback"]),
+        }
+
+    def receive_for_model(self) -> dict:
+        """Answer one-option prompts the config automates; return the next message
+        that needs a model, or the result."""
         session = self.session
-
-        def receive():
-            while True:
-                message = session.receive()
-                if message["type"] == "result":
-                    return message
-                obs = message["observation"]
-                reason = automatic_answer(
-                    obs,
-                    auto_pass_priority=self.config.auto_pass_priority,
-                    auto_forced=self.config.auto_forced,
-                )
-                if reason is None:
-                    return message
-                # The Java bridge records this prompt and response as usual.
-                action = obs["actions"][0]["index"]
-                session.send(obs, action)
-                if reason == "priority":
-                    self.auto_passed_priority += 1
-                else:
-                    self.auto_forced_decisions += 1
-                append_jsonl(
-                    session.output / f"automatic-{reason}.jsonl",
-                    {
-                        "decision": obs["decision"],
-                        "player": obs["player"],
-                        "action": action,
-                    },
-                )
-
-        return await asyncio.to_thread(receive)
-
-    def seat(self, obs: dict) -> SeatPrompt:
-        seat = self.seats.get(obs["player_id"])
-        if seat is None:
-            seat = self.seats[obs["player_id"]] = SeatPrompt(
-                self.session.deck_contexts[obs["player"]],
-                text=self.config.observation_format == "text",
+        while True:
+            message = session.receive()
+            if message["type"] == "result":
+                return message
+            obs = message["observation"]
+            reason = automatic_answer(
+                obs,
+                auto_pass_priority=self.config.auto_pass_priority,
+                auto_forced=self.config.auto_forced,
             )
-        return seat
+            if reason is None:
+                return message
+            # The Java bridge records this prompt and response as usual.
+            action = obs["actions"][0]["index"]
+            session.send(obs, action)
+            self.automatic[reason] += 1
+            append_jsonl(
+                session.output / f"automatic-{reason}.jsonl",
+                {
+                    "decision": obs["decision"],
+                    "player": obs["player"],
+                    "action": action,
+                },
+            )
 
     def factors(self, obs: dict) -> dict:
         """Public play/draw factors, rendered into text observations and recorded
-        with every prompt. Presentation only: neither the action protocol nor seat
-        history changes. Play/draw is public and fixed by the bridge for both seats.
-        """
+        with every prompt."""
         starter = self.data.starting_player
+        own = starter in {obs["player"], obs["player_id"]}
         return {
-            "pilot_play_order": (
-                "play" if starter in {obs["player"], obs["player_id"]} else "draw"
-            ),
+            "pilot_play_order": "play" if own else "draw",
             "starting_player": starter,
         }
 
-    async def prompt(self, seat: SeatPrompt, obs: dict) -> list:
+    def prompt(self, seat: SeatPrompt, obs: dict) -> list:
         """Exactly the messages for this inference, recorded before it is sent."""
         prompt = seat.messages(self.config.history_decisions)
-        # Audit every inference input, including retries, the persistent glossary
-        # and trimmed history, not just the raw view.
         record = {
             "decision": obs["decision"],
             "player": obs["player"],
             **self.factors(obs),
             "messages": [{"role": m.role, "content": m.content} for m in prompt],
         }
-        await asyncio.to_thread(
-            append_jsonl, self.session.output / "model-prompts.jsonl", record
-        )
+        append_jsonl(self.session.output / "model-prompts.jsonl", record)
         return prompt
 
-    async def reply(self, seat: SeatPrompt, obs: dict, messages, attempt: int) -> bool:
+    def reply(self, seat: SeatPrompt, obs: dict, messages, attempt: int) -> bool:
         """Apply one model reply; True once the decision was submitted."""
         stats = self.stats[obs["player"]]
         block = seat.blocks[-1]
         block.extend(messages)
-        stats.model_action_attempts += 1
+        stats["attempts"] += 1
         try:
             action = completion_action(messages)
         except InvalidAnswerError:
-            stats.unparseable_reply_count += 1
+            stats["unparseable"] += 1
             error = "Your reply could not be parsed. Follow the response format in the system message."
         else:
             try:
-                await asyncio.to_thread(self.session.send, obs, action)
+                self.session.send(obs, action)
                 return True
             except ValueError:
                 error = "The selected action is not offered for this decision."
-        stats.invalid_action_count += 1
+        stats["invalid"] += 1
         correction = {
             "error": error,
             "decision": obs["decision"],
@@ -485,30 +485,38 @@ class XMageGame:
             correction["instruction"] = (
                 "Attempt limit reached; the fallback action was submitted."
             )
-            await asyncio.to_thread(self.session.send, obs, action)
-            stats.fallback_action_count += 1
+            self.session.send(obs, action)
+            stats["fallback"] += 1
         block.append(vf.UserMessage(content=json.dumps(correction)))
         return exhausted
 
     async def play(self, interactions: dict) -> None:
         """Run the game until it ends or a seat's run does (turn cap, model error)."""
-        pending = await self.receive_for_model()
+        pending = await asyncio.to_thread(self.receive_for_model)
         while pending["type"] != "result":
             obs = pending["observation"]
             interaction = interactions.get(obs["player"])
             if interaction is None:
                 raise RuntimeError(f"Engine requested unseated {obs['player']}")
-            seat = self.seat(obs)
+            seat = self.seats.get(obs["player_id"])
+            if seat is None:
+                seat = self.seats[obs["player_id"]] = SeatPrompt(
+                    self.session.deck_contexts[obs["player"]],
+                    text=self.config.observation_format == "text",
+                )
             seat.show(obs, self.factors(obs))
             attempt = 0
             while True:
                 attempt += 1
-                segment = await interaction.turn(await self.prompt(seat, obs))
+                prompt = await asyncio.to_thread(self.prompt, seat, obs)
+                segment = await interaction.turn(prompt)
                 if segment.terminated:
                     return
-                if await self.reply(seat, obs, segment.messages, attempt):
+                if await asyncio.to_thread(
+                    self.reply, seat, obs, segment.messages, attempt
+                ):
                     break
-            pending = await self.receive_for_model()
+            pending = await asyncio.to_thread(self.receive_for_model)
         self.result = pending
         try:
             self.audit = await asyncio.to_thread(verify, self.session.output)
@@ -533,8 +541,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
         data = task.data
         seats = {data.pilot_seat: agents.pilot}
         if config.opponent == "self_play":
-            other = "player_b" if data.pilot_seat == "player_a" else "player_a"
-            seats[other] = agents.rival
+            seats[other_seat(data.pilot_seat)] = agents.rival
         for agent in seats.values():
             if not isinstance(agent.harness, XMageHarness):
                 raise TypeError(
@@ -544,12 +551,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
         java = resolve_java(config.java_bin)
         path = config.output_dir.resolve() / uuid.uuid4().hex
         controller = {
-            "seed": data.seed,
-            "pilot_seat": data.pilot_seat,
-            "pilot_deck": data.pilot_deck,
-            "opponent_deck": data.opponent_deck,
-            "pilot_play_order": data.pilot_play_order,
-            "starting_player": data.starting_player,
+            **data.model_dump(include=FACTORS),
             "opponent": config.opponent,
             "auto_pass_priority": config.auto_pass_priority,
             "auto_forced": config.auto_forced,
@@ -559,6 +561,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
             "invalid_action_fallback": "pass_no_cancel_else_first",
         }
         session = None
+        pilot_only = {"pilot_seat": data.pilot_seat, "opponent": config.opponent}
         try:
             async with AsyncExitStack() as stack:
                 interactions = {
@@ -573,14 +576,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
                     *self.taskset.decks_for(data),
                     starting_player=data.starting_player,
                     recording_mode=config.recording_mode,
-                    **(
-                        {}
-                        if config.opponent == "self_play"
-                        else {
-                            "pilot_seat": data.pilot_seat,
-                            "opponent": config.opponent,
-                        }
-                    ),
+                    **({} if config.opponent == "self_play" else pilot_only),
                 )
                 await asyncio.to_thread(
                     (path / "model-controller.json").write_text,
@@ -597,8 +593,8 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
             "pilot_seat": data.pilot_seat,
             "opponent": config.opponent,
             "recording_path": str(path),
-            "auto_passed_priority": game.auto_passed_priority,
-            "auto_forced_decisions": game.auto_forced_decisions,
+            "auto_passed_priority": game.automatic["priority"],
+            "auto_forced_decisions": game.automatic["forced"],
         }
         if game.result is not None:
             info["game_result"] = game.result
@@ -613,4 +609,4 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
             trace.record_reward(
                 "recording_validity", recording_validity(info), weight=0.0
             )
-            trace.record_metrics(game.stats[seat].metrics())
+            trace.record_metrics(game.metrics(seat))

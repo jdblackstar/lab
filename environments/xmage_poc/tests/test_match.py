@@ -1,5 +1,5 @@
 import pytest
-from xmage_poc.decklist import deck_context
+from xmage_poc.transport import deck_context
 
 
 def decision(number, player):

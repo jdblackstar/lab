@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import verifiers.v1 as vf
-from xmage_poc.environment import DECK_CONTEXT_MARKER, XMageEnv, XMageEnvConfig
-from xmage_poc.render import render_observation
+from xmage_poc.environment import XMageEnv, XMageEnvConfig
+from xmage_poc.render import DECK_CONTEXT_MARKER, render_observation
 from xmage_poc.transport import advance_action, automatic_answer
 from xmage_poc.verify import read_lines, verify
 
@@ -307,29 +307,15 @@ def main():
                     str(ROOT / "scripts/prime_rl_eval.sh"),
                     str(ROOT / "environments/xmage_poc"),
                     "xmage-poc",
-                    "-m",
-                    "xmage-scripted-local",
-                    "--client.base-url",
+                    *"-m xmage-scripted-local --client.base-url".split(),
                     url,
-                    "--client.api-key-var",
-                    "XMAGE_LOCAL_API_KEY",
-                    "-n",
-                    "1",
-                    "-r",
-                    "1",
-                    "-c",
-                    "1",
-                    "--sampling.max-tokens",
-                    "4096",
+                    *"--client.api-key-var XMAGE_LOCAL_API_KEY -n 1 -r 1 -c 1".split(),
+                    *"--sampling.max-tokens 4096".split(),
                     *flags("env.taskset.", taskset_args),
                     *flags("env.", env_args),
-                    "--env.timeout.episode",
-                    "300",
-                    "--output-dir",
+                    *"--env.timeout.episode 300 --output-dir".split(),
                     str(output),
-                    "--run.name",
-                    "eval",
-                    "--no-dashboard",
+                    *"--run.name eval --no-dashboard".split(),
                 ],
                 cwd=ROOT,
                 check=True,
