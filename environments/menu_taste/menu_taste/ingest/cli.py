@@ -89,6 +89,15 @@ def _menus_from_json(doc: SourceDoc) -> list[Menu]:
     return menus
 
 
+def _cache_results(results: dict, cache_dir: str) -> None:
+    """Cache a finished batch's extractions, so a rerun doesn't submit them again."""
+    for sha, result in results.items():
+        if not isinstance(result, Exception):
+            path = Path(cache_dir) / f"{sha}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(result.model_dump_json(indent=2))
+
+
 def _process(
     doc: SourceDoc, args, client, batched=None
 ) -> tuple[list[Menu], list[str]]:
@@ -197,6 +206,7 @@ def cmd_run(args) -> int:
                 model=args.model,
                 effort=args.effort,
                 on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
+                on_results=lambda results: _cache_results(results, args.cache_dir),
             )
     menus = list(existing)
     failures = list(skipped)

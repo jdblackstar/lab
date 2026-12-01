@@ -105,6 +105,19 @@ def _result(message) -> ExtractionResult:
         ) from e
 
 
+def _retrying(call, delays=(10, 30, 90, 270)):
+    """``call()``, retried on errors that outlast the SDK's own retries (network
+    failures, 5xx); a batch that already ran must not be dropped over a blip."""
+    import anthropic
+
+    for delay in delays:
+        try:
+            return call()
+        except (anthropic.APIConnectionError, anthropic.InternalServerError):
+            time.sleep(delay)
+    return call()
+
+
 BATCH_BYTES = 200 * 1024**2
 """Request JSON per Message Batch; Anthropic's limit is 256 MB."""
 
@@ -117,13 +130,14 @@ def extract_menus_batch(
     effort: str = DEFAULT_EFFORT,
     poll: float = 60.0,
     on_submit=None,
+    on_results=None,
 ) -> dict[str, ExtractionResult | Exception]:
     """Extract every document through Anthropic's Message Batches API, at half price.
 
     Same request as ``extract_menus`` minus server-side fallbacks, which batches don't
     support: a refused document comes back as an ``ExtractionError``. Blocks until
     every batch ends (usually under an hour, at most 24). Returns results by document
-    sha256.
+    sha256; ``on_results`` also gets each batch's results as soon as it ends.
     """
     from anthropic import transform_schema
 
@@ -161,20 +175,35 @@ def extract_menus_batch(
             batches.append(batch.id)
     out: dict[str, ExtractionResult | Exception] = {}
     for batch_id in batches:
-        while client.messages.batches.retrieve(batch_id).processing_status != "ended":
+        while (
+            _retrying(
+                lambda: client.messages.batches.retrieve(batch_id)
+            ).processing_status
+            != "ended"
+        ):
             time.sleep(poll)
-        for item in client.messages.batches.results(batch_id):
+        results: dict[str, ExtractionResult | Exception] = {}
+        for item in _retrying(lambda: list(client.messages.batches.results(batch_id))):
             outcome = item.result
             if outcome.type == "succeeded":
                 try:
-                    out[item.custom_id] = _result(outcome.message)
+                    results[item.custom_id] = _result(outcome.message)
                 except ExtractionError as e:
-                    out[item.custom_id] = e
+                    results[item.custom_id] = e
             elif outcome.type == "errored":
                 error = outcome.error.error
-                out[item.custom_id] = ExtractionError(f"{error.type}: {error.message}")
+                results[item.custom_id] = ExtractionError(
+                    f"{error.type}: {error.message}"
+                )
             else:
-                out[item.custom_id] = ExtractionError(f"batch request {outcome.type}")
+                results[item.custom_id] = ExtractionError(
+                    f"batch request {outcome.type}"
+                )
+        if (
+            on_results
+        ):  # checkpoint now, so a later failure can't make a rerun pay again
+            on_results(results)
+        out.update(results)
     return out
 
 
