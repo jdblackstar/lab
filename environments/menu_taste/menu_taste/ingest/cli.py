@@ -21,10 +21,8 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from ..cloze import cloze_questions
-from ..corpus import load_menus, write_menus
-from ..render import render_menu
-from ..schema import Menu, MenuKind, SourceRef
+from ..cloze import ELIGIBLE_KINDS, cloze_questions, render_menu
+from ..schema import Menu, SourceRef, load_menus, write_menus
 from .redact import redact_menu
 from .sources import SourceDoc, load_path
 
@@ -89,33 +87,32 @@ def _menus_from_json(doc: SourceDoc) -> list[Menu]:
     return menus
 
 
+def _write_cache(path: Path, result) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(result.model_dump_json(indent=2))
+
+
 def _cache_results(results: dict, cache_dir: str) -> None:
     """Cache a finished batch's extractions, so a rerun doesn't submit them again."""
     for sha, result in results.items():
         if not isinstance(result, Exception):
-            path = Path(cache_dir) / f"{sha}.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(result.model_dump_json(indent=2))
+            _write_cache(Path(cache_dir) / f"{sha}.json", result)
 
 
 def _process(
     doc: SourceDoc, args, client, batched=None
 ) -> tuple[list[Menu], list[str]]:
-    from .extract import extract_menus
+    from .extract import ExtractionResult, extract_menus
 
     if doc.menus_json is not None:
         return _menus_from_json(doc), []
+    if isinstance(batched, Exception):  # --batch could not extract it
+        raise batched
     cache = Path(args.cache_dir) / f"{doc.sha256}.json" if args.cache_dir else None
+    cached = batched is None and cache and cache.exists() and not args.force
     if batched is not None:  # extracted by --batch
-        if isinstance(batched, Exception):
-            raise batched
         result = batched
-        if cache:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(result.model_dump_json(indent=2))
-    elif cache and cache.exists() and not args.force:
-        from .extract import ExtractionResult
-
+    elif cached:
         result = ExtractionResult.model_validate_json(cache.read_text())
     else:
         result = extract_menus(
@@ -125,9 +122,8 @@ def _process(
             effort=args.effort,
             use_fallbacks=not args.no_fallbacks,
         )
-        if cache:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(result.model_dump_json(indent=2))
+    if cache and not cached:
+        _write_cache(cache, result)
     menus = []
     for i, body in enumerate(result.menus):
         menu = Menu(
@@ -156,10 +152,8 @@ def cmd_run(args) -> int:
             skipped.append(f"{doc.path}: {doc.error}")
         elif doc.sha256 in done and not args.force:
             # Keep this document's extractor notes in the rewritten review file.
-            cache = (
-                Path(args.cache_dir) / f"{doc.sha256}.json" if args.cache_dir else None
-            )
-            if cache and cache.exists():
+            cache = Path(args.cache_dir or ".") / f"{doc.sha256}.json"
+            if args.cache_dir and cache.exists():
                 notes = json.loads(cache.read_text()).get("document_notes")
                 if notes:
                     doc_notes[doc.path] = notes
@@ -305,9 +299,7 @@ def cmd_stats(args) -> int:
         "sections_by_course": dict(courses.most_common()),
         "cloze_questions": len(questions),
         "cloze_by_course": dict(by_course.most_common()),
-        "cloze_eligible_menus": sum(
-            1 for m in menus if m.kind in (MenuKind.event, MenuKind.sample)
-        ),
+        "cloze_eligible_menus": sum(1 for m in menus if m.kind in ELIGIBLE_KINDS),
         "menus_with_warnings": sum(1 for m in menus if m.warnings),
     }
     print(json.dumps(report, indent=2))

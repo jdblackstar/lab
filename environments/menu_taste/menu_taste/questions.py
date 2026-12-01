@@ -19,17 +19,23 @@ import hashlib
 import json
 from pathlib import Path
 
-from .cloze import LETTERS, ClozeQuestion, cloze_questions, format_question
-from .corpus import load_menus
-from .render import render_item
-from .schema import Course
+from .baselines import report_numbers
+from .cloze import (
+    LETTERS,
+    ClozeQuestion,
+    cloze_questions,
+    format_question,
+    render_item,
+    render_menu,
+)
+from .schema import Course, Menu, load_menus
 
 FORMAT_VERSION = 1
 
 
 def record(q: ClozeQuestion) -> dict:
     """The frozen form of a question; ``to_row`` turns it into a prompt."""
-    menu_text = q.menu_text()
+    menu_text = render_menu(q.menu, missing=(q.section_idx, q.item_idx))
     options = [render_item(item) for item in q.options]
     key = json.dumps([menu_text, options], ensure_ascii=False)
     return {
@@ -61,9 +67,15 @@ def to_row(rec: dict, rotation: int = 0) -> dict:
     }
 
 
-def write_question_set(path: str | Path, records: list[dict], meta: dict) -> None:
+def meta_path(path: str | Path) -> Path:
     path = Path(path)
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
+    return path.with_name(path.stem + ".meta.json")
+
+
+def write_question_set(path: str | Path, records: list[dict], meta: dict) -> None:
+    Path(path).write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    )
     meta_path(path).write_text(json.dumps(meta, indent=2) + "\n")
 
 
@@ -72,42 +84,45 @@ def load_question_set(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def meta_path(path: str | Path) -> Path:
-    path = Path(path)
-    return path.with_name(path.stem + ".meta.json")
-
-
 def load_meta(path: str | Path) -> dict:
     p = meta_path(path)
     return json.loads(p.read_text()) if p.exists() else {}
 
 
-def params_meta(params: dict) -> dict:
-    """``cloze_questions`` arguments as recorded in a set's ``.meta.json``: the
-    course filter becomes a sorted list of values (``None`` for the default)."""
+def set_meta(
+    corpus: str,
+    corpus_menus: int,
+    params: dict,
+    questions: list[ClozeQuestion],
+    records: list[dict],
+    menus: list[Menu],
+) -> dict:
+    """A set's ``.meta.json``: the corpus, the ``cloze_questions`` arguments (the
+    course filter as sorted values), and the no-taste baselines on ``menus``."""
     courses = params.get("courses")
-    return {**params, "courses": sorted(c.value for c in courses) if courses else None}
-
-
-def build(corpus: str, out: str, **params) -> dict:
-    from .baselines import report_numbers
-
-    menus = load_menus(corpus)
-    questions = cloze_questions(menus, **params)
-    records = [record(q) for q in questions]
-    if len({r["id"] for r in records}) != len(records):
-        raise ValueError("duplicate question ids")
-    meta = {
+    return {
         "format_version": FORMAT_VERSION,
         "created": datetime.date.today().isoformat(),
         "corpus_sha256": hashlib.sha256(Path(corpus).read_bytes()).hexdigest(),
-        "corpus_menus": len(menus),
-        "params": params_meta(params),
+        "corpus_menus": corpus_menus,
+        "params": {
+            **params,
+            "courses": sorted(c.value for c in courses) if courses else None,
+        },
         "questions": len(records),
         "menus_shown": len({r["info"]["menu_id"] for r in records}),
         "num_options": len(records[0]["options"]) if records else 0,
         "baselines": report_numbers(questions, menus, seed=params.get("seed", 0)),
     }
+
+
+def build(corpus: str, out: str, **params) -> dict:
+    menus = load_menus(corpus)
+    questions = cloze_questions(menus, **params)
+    records = [record(q) for q in questions]
+    if len({r["id"] for r in records}) != len(records):
+        raise ValueError("duplicate question ids")
+    meta = set_meta(corpus, len(menus), params, questions, records, menus)
     write_question_set(out, records, meta)
     return meta
 
@@ -175,16 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if args.eval_fraction is not None:
-        from .split import build_split
-
-        make, extra = build_split, {"eval_fraction": args.eval_fraction}
-    else:
-        make, extra = build, {}
-    meta = make(
-        args.corpus,
-        args.out,
-        **extra,
+    params = dict(
         num_options=args.num_options,
         courses=frozenset(Course(c) for c in args.courses) if args.courses else None,
         include_drinks=args.include_drinks,
@@ -195,6 +201,12 @@ def main(argv: list[str] | None = None) -> int:
         match_surface=args.match_surface,
         seed=args.seed,
     )
+    if args.eval_fraction is None:
+        meta = build(args.corpus, args.out, **params)
+    else:
+        from .split import build_split
+
+        meta = build_split(args.corpus, args.out, args.eval_fraction, **params)
     print(json.dumps({k: v for k, v in meta.items() if k != "baselines"}, indent=2))
     return 0
 

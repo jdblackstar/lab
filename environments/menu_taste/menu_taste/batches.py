@@ -66,13 +66,15 @@ tags.
 """
 
 
-def batch_text(batch: list[dict], rotation: int, system: str) -> str:
-    parts = [BATCH_HEADER.format(system=system, n=len(batch))]
-    for rec in batch:
-        parts.append(
-            f"\n---\n\n### {rec['id']}\n\n{to_row(rec, rotation)['question']}\n"
-        )
-    return "".join(parts)
+def _question(rec: dict, rotation: int) -> str:
+    return f"\n---\n\n### {rec['id']}\n\n{to_row(rec, rotation)['question']}\n"
+
+
+def _write_manifest(
+    out_dir: Path, questions: str, rotation: int, batches: dict
+) -> None:
+    manifest = {"questions": str(questions), "rotation": rotation, "batches": batches}
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
 def write_batches(
@@ -85,25 +87,15 @@ def write_batches(
         )
     out_dir = Path(out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    paths = []
-    manifest = {"questions": str(questions), "rotation": rotation, "batches": {}}
+    paths, ids = [], {}
     for i, batch in enumerate(make_batches(records, size, seed)):
         path = out_dir / f"batch-{i:03d}.md"
-        path.write_text(batch_text(batch, rotation, SYSTEM_PROMPT))
-        manifest["batches"][path.name] = [r["id"] for r in batch]
+        header = BATCH_HEADER.format(system=SYSTEM_PROMPT, n=len(batch))
+        path.write_text(header + "".join(_question(r, rotation) for r in batch))
+        ids[path.name] = [r["id"] for r in batch]
         paths.append(path)
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    _write_manifest(out_dir, questions, rotation, ids)
     return paths
-
-
-def sample_questions(records: list[dict], n: int, seed: int = 0) -> list[dict]:
-    """A seeded sample of up to ``n`` questions, no two of which reveal each other.
-
-    The same rule as ``make_batches`` within a batch: its first batch is a seeded
-    first-fit pass over all the questions. Fewer than ``n`` come back only when the
-    set has too few compatible questions.
-    """
-    return make_batches(records, n, seed)[0] if records else []
 
 
 HUMAN_HEADER = """# Menu quiz: {n} questions
@@ -120,28 +112,26 @@ dishes up. Each question is a different menu; don't use one to answer another.
 def write_sheet(
     questions: str, out: str, n: int, rotation: int = 0, seed: int = 0
 ) -> tuple[Path, int]:
-    """Write ``sheet.md``: a seeded sample of ``n`` questions for a person to answer
-    in place, without the key. ``collect`` reads the answers back from it."""
-    records = sample_questions(load_question_set(questions), n, seed)
+    """Write ``sheet.md``: a seeded sample of up to ``n`` questions, no two of which
+    reveal each other (the first batch of a seeded first-fit pass), for a person to
+    answer in place, without the key. ``collect`` reads the answers back from it."""
+    records = load_question_set(questions)
+    records = make_batches(records, n, seed)[0] if records else []
     out_dir = Path(out)
     out_dir.mkdir(parents=True, exist_ok=True)
     sheet = out_dir / "sheet.md"
     sheet.write_text(
         HUMAN_HEADER.format(n=len(records))
         + "".join(
-            f"\n---\n\n### {rec['id']}\n\n{to_row(rec, rotation)['question']}\n\n"
-            "Your answer: <answer></answer>\n"
+            _question(rec, rotation) + "\nYour answer: <answer></answer>\n"
             for rec in records
         )
     )
     # One "batch" whose answer file is the sheet itself (collect maps batch-NNN.md
     # to answers-NNN.md and leaves other names alone).
-    manifest = {
-        "questions": str(questions),
-        "rotation": rotation,
-        "batches": {sheet.name: [r["id"] for r in records]},
-    }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    _write_manifest(
+        out_dir, questions, rotation, {sheet.name: [r["id"] for r in records]}
+    )
     return sheet, len(records)
 
 
@@ -162,23 +152,18 @@ def collect(run_dir: str, out: str) -> dict:
     one run file."""
     run = Path(run_dir)
     manifest = json.loads((run / "manifest.json").read_text())
-    rows, missing = [], []
+    rows = []
     for batch_name, ids in manifest["batches"].items():
         answer_file = run / batch_name.replace("batch-", "answers-")
         answers = split_answers(answer_file.read_text()) if answer_file.exists() else {}
-        for qid in ids:
-            if qid in answers:
-                rows.append(
-                    {
-                        "id": qid,
-                        "rotation": manifest["rotation"],
-                        "completion": answers[qid],
-                    }
-                )
-            else:
-                missing.append(qid)
+        rows += [
+            {"id": qid, "rotation": manifest["rotation"], "completion": answers[qid]}
+            for qid in ids
+            if qid in answers
+        ]
     Path(out).write_text("".join(json.dumps(r) + "\n" for r in rows))
-    return {"answered": len(rows), "missing": len(missing)}
+    total = sum(map(len, manifest["batches"].values()))
+    return {"answered": len(rows), "missing": total - len(rows)}
 
 
 def main(argv: list[str] | None = None) -> int:

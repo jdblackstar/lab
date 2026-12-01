@@ -33,29 +33,10 @@ from .cloze import (
     dish_tokens,
     same_dish,
 )
-from .corpus import load_menus
-from .schema import Item, Menu, Season
+from .schema import Item, Menu, Season, load_menus
 
 _STOP = frozenset(
-    [
-        "and",
-        "with",
-        "the",
-        "of",
-        "in",
-        "on",
-        "for",
-        "a",
-        "an",
-        "or",
-        "to",
-        "served",
-        "house",
-        "made",
-        "our",
-        "fresh",
-        "seasonal",
-    ]
+    "and with the of in on for a an or to served house made our fresh seasonal".split()
 )
 
 
@@ -123,8 +104,6 @@ def _capital_share(name: str) -> float:
 class Context:
     """What a question shows besides the options: the menu with one dish removed."""
 
-    items: list[Item]
-    section_items: list[Item]
     words: set[str]
     section_words: set[str]
     desc_len: float
@@ -149,14 +128,10 @@ def context(q: ClozeQuestion) -> Context:
             if s_idx == q.section_idx:
                 section_items.append(item)
     n = max(len(items), 1)
-    shown_words = set().union(*(item_words(i) for i in items)) if items else set()
+    shown_words = set().union(*map(item_words, items))
     return Context(
-        items=items,
-        section_items=section_items,
         words=shown_words,
-        section_words=set().union(*(item_words(i) for i in section_items))
-        if section_items
-        else set(),
+        section_words=set().union(*map(item_words, section_items)),
         desc_len=sum(len(i.description or "") for i in items) / n,
         name_len=sum(len(i.name.split()) for i in items) / n,
         has_desc=sum(bool(i.description) for i in items) / n,
@@ -223,22 +198,9 @@ def dish_cooccurrence(menus: list[Menu]) -> Callable[[Item, Context], list[float
     return score
 
 
-FEATURES = [
-    "menu_overlap",
-    "menu_overlap_share",
-    "section_overlap",
-    "desc_len_gap",
-    "name_len_gap",
-    "desc_style_match",
-    "tag_style_match",
-    "capitals_gap",
-    "popularity",
-    "season_words",
-    "inferred_season_words",
-    "tag_set_shared",
-    "cooccurrence",
-    "cooccurrence_share",
-]
+FEATURES = """menu_overlap menu_overlap_share section_overlap desc_len_gap name_len_gap
+desc_style_match tag_style_match capitals_gap popularity season_words
+inferred_season_words tag_set_shared cooccurrence cooccurrence_share""".split()
 
 
 def features(
@@ -304,11 +266,10 @@ def applicable(questions: list[ClozeQuestion], X: np.ndarray) -> dict[str, np.nd
     shared = X[:, :, FEATURES.index("tag_set_shared")]
     return {
         "most words tied to the menu's stated season": np.array(
-            [q.menu.event.season is not Season.unknown for q in questions], dtype=bool
+            [q.menu.event.season is not Season.unknown for q in questions]
         ),
         INFERRED_SEASON_RULE: np.array(
-            [infer_season(context(q).words) is not Season.unknown for q in questions],
-            dtype=bool,
+            [infer_season(context(q).words) is not Season.unknown for q in questions]
         ),
         # Three wrong options share one tag set and the fourth option has another.
         "only option whose dietary tags differ": np.array(
@@ -317,8 +278,7 @@ def applicable(questions: list[ClozeQuestion], X: np.ndarray) -> dict[str, np.nd
                 and sorted(row)[0] == 0
                 and np.allclose(sorted(row)[1:], (X.shape[1] - 2) / (X.shape[1] - 1))
                 for row in shared
-            ],
-            dtype=bool,
+            ]
         ),
     }
 
@@ -442,11 +402,6 @@ def interval(correct: np.ndarray) -> tuple[float, float, float]:
     return p, centre - half, centre + half
 
 
-def _scored(pred: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Hits on the questions a baseline answered."""
-    return (pred == y)[pred >= 0]
-
-
 def _all_predictions(questions, menus, seed):
     X = feature_tensor(questions, menus)
     y = np.array([q.answer_index for q in questions])
@@ -477,7 +432,7 @@ def _numbers(
 ) -> dict[str, dict[str, float]]:
     out = {}
     for name, pred in preds.items():
-        hits = _scored(pred, y)
+        hits = (pred == y)[pred >= 0]  # on the questions it answered
         if not len(hits):
             continue
         p, lo, hi = interval(hits)

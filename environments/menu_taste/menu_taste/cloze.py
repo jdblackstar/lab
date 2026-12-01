@@ -3,21 +3,23 @@
 Distractors come from the same caterer and the same course (a missing dessert competes
 with that caterer's other desserts), so every option reads like it was written by the
 same kitchen. A corpus may pool several caterers (``Menu.caterer``); options never
-cross between them.
-What separates the real dish from the rest is how well it fits the menu around it.
+cross between them. What separates the real dish from the rest is how well it fits the
+menu around it.
+
+Menus are rendered the same way regardless of how their source looked, and section
+headings are replaced with canonical course labels by default: a verbatim heading like
+"Cheese Board" can give away which dish belongs in a section without any judgment.
 """
 
 from __future__ import annotations
 
 import math
 import random
-import re
 import string
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from .render import render_menu
 from .schema import (
     DRINK_COURSES,
     Course,
@@ -27,24 +29,33 @@ from .schema import (
     Menu,
     MenuKind,
     SelectionMode,
+    ServiceStyle,
 )
 
-DEFAULT_COURSES = frozenset(
-    {
-        Course.hors_doeuvres,
-        Course.raw_bar,
-        Course.display,
-        Course.soup,
-        Course.salad,
-        Course.appetizer,
-        Course.pasta,
-        Course.intermezzo,
-        Course.main,
-        Course.side,
-        Course.cheese,
-        Course.dessert,
-        Course.late_night,
-    }
+COURSE_LABELS = dict(
+    zip(
+        Course,
+        (
+            "Hors d'oeuvres|Raw bar|Display|Bread|Soup|Salad|First course|Pasta|"
+            "Intermezzo|Main|Sides|Cheese course|Dessert|Late night|Children's menu|"
+            "Cocktails|Wine|Beer|Spirits|Non-alcoholic|Coffee and tea|Bar|Other"
+        ).split("|"),
+        strict=True,
+    )
+)
+SERVICE_LABELS = dict(  # every style but unknown
+    zip(
+        ServiceStyle,
+        (
+            "plated|family style|buffet|stations|passed|displayed|cocktail reception|"
+            "drop-off|mixed service"
+        ).split("|"),
+    )
+)
+MISSING_MARKER = "[MISSING DISH]"
+
+DEFAULT_COURSES = (
+    frozenset(Course) - DRINK_COURSES - {Course.bread, Course.kids, Course.other}
 )
 ELIGIBLE_KINDS = frozenset({MenuKind.event, MenuKind.sample})
 
@@ -57,45 +68,104 @@ SAME_MENU_THRESHOLD = 0.5
 _SPARE_CANDIDATES = 6
 
 _STOPWORDS = frozenset(
-    [
-        "a",
-        "an",
-        "and",
-        "the",
-        "of",
-        "with",
-        "in",
-        "on",
-        "de",
-        "du",
-        "la",
-        "le",
-        "au",
-        "aux",
-        "et",
-        "served",
-        "house",
-        "our",
-        "fresh",
-    ]
+    "a an and the of with in on de du la le au aux et served house our fresh".split()
 )
 _PUNCT = str.maketrans({c: " " for c in string.punctuation + "–—’‘“”"})
+
+LETTERS = string.ascii_uppercase
+
+SYSTEM_PROMPT = (
+    "You are an experienced chef and caterer reviewing menus. Judge how well dishes "
+    "fit together: balance, pacing, seasonality, and how the food is served."
+)
+
+INSTRUCTIONS = """One dish has been removed from this catered menu and replaced with {marker}. \
+The options below are the removed dish plus dishes of the same course taken from other menus \
+by {source}. Pick the dish that was removed: the one that fits this menu's balance, \
+flavors, season, and service best.
+
+<menu>
+{menu}
+</menu>
+
+Options:
+{options}
+
+Reason briefly if useful, then give only the letter inside <answer></answer> tags."""
+
+
+def _label(value) -> str:
+    return value.value.replace("_", " ")
+
+
+def render_item(item: Item) -> str:
+    line = item.name
+    if item.description:
+        line += f" — {item.description}"
+    tags = [_label(d) for d in item.dietary]
+    if item.role is not ItemRole.standard:
+        tags.insert(0, _label(item.role))
+    if tags:
+        line += f" ({', '.join(tags)})"
+    if item.pairing:
+        line += f" [paired with {item.pairing}]"
+    return line
+
+
+def render_menu(
+    menu: Menu,
+    *,
+    missing: tuple[int, int] | None = None,
+    verbatim_headings: bool = False,
+    include_notes: bool = False,
+) -> str:
+    """Render a menu, optionally replacing item ``(section_idx, item_idx)`` with a marker."""
+    event = menu.event
+    context = [
+        f"Service: {SERVICE_LABELS[menu.service]}"
+        if menu.service is not ServiceStyle.unknown
+        else "",
+        f"Event: {_label(event.event_type)}" if event.event_type != "unknown" else "",
+        f"Meal: {_label(event.meal_period)}" if event.meal_period != "unknown" else "",
+        f"Season: {event.season.value}" if event.season != "unknown" else "",
+        f"Guests: {_label(event.guest_count)}"
+        if event.guest_count != "unknown"
+        else "",
+    ]
+    context = "\n".join(c for c in context if c)
+    lines = [context, ""] if context else []
+    for s_idx, section in enumerate(menu.sections):
+        heading = COURSE_LABELS[section.course]
+        if verbatim_headings and section.heading:
+            heading = section.heading
+        details = []
+        if section.service and section.service is not menu.service:
+            details.append(SERVICE_LABELS.get(section.service, ""))
+        if section.selection is SelectionMode.guest_choice:
+            details.append("guests choose one")
+        details = [d for d in details if d]
+        if details:
+            heading += f" ({', '.join(details)})"
+        lines.append(heading)
+        for i_idx, item in enumerate(section.items):
+            shown = MISSING_MARKER if missing == (s_idx, i_idx) else render_item(item)
+            lines.append(f"- {shown}")
+        lines.append("")
+    if include_notes and menu.notes:
+        lines.append("Notes")
+        lines += [f"- {n}" for n in menu.notes]
+    return "\n".join(lines).strip()
 
 
 def dish_tokens(name: str) -> frozenset[str]:
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    words = re.sub(r"\s+", " ", text.lower().translate(_PUNCT)).split()
+    words = text.lower().translate(_PUNCT).split()
     return frozenset(w.rstrip("s") for w in words if w not in _STOPWORDS and len(w) > 1)
 
 
-def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
-    if not a and not b:
-        return 1.0
-    return len(a & b) / len(a | b)
-
-
 def same_dish(a: frozenset[str], b: frozenset[str]) -> bool:
-    return jaccard(a, b) >= SAME_DISH_THRESHOLD
+    jaccard = len(a & b) / len(a | b) if a or b else 1.0
+    return jaccard >= SAME_DISH_THRESHOLD
 
 
 @dataclass(frozen=True)
@@ -155,28 +225,6 @@ def _menu_families(
     return families
 
 
-LETTERS = string.ascii_uppercase
-
-SYSTEM_PROMPT = (
-    "You are an experienced chef and caterer reviewing menus. Judge how well dishes "
-    "fit together: balance, pacing, seasonality, and how the food is served."
-)
-
-INSTRUCTIONS = """One dish has been removed from this catered menu and replaced with {marker}. \
-The options below are the removed dish plus dishes of the same course taken from other menus \
-by {source}. Pick the dish that was removed: the one that fits this menu's balance, \
-flavors, season, and service best.
-
-<menu>
-{menu}
-</menu>
-
-Options:
-{options}
-
-Reason briefly if useful, then give only the letter inside <answer></answer> tags."""
-
-
 @dataclass(frozen=True)
 class ClozeQuestion:
     """One question before formatting: a menu with one dish hidden, and the options."""
@@ -197,9 +245,6 @@ class ClozeQuestion:
     @property
     def course(self) -> Course:
         return self.menu.sections[self.section_idx].course
-
-    def menu_text(self) -> str:
-        return render_menu(self.menu, missing=(self.section_idx, self.item_idx))
 
     def info(self) -> dict:
         menu = self.menu
@@ -226,7 +271,7 @@ def format_question(
     one caterer and keep the original wording, so frozen v1 prompts don't change; in a
     labeled corpus, every option comes from this menu's own caterer."""
     return INSTRUCTIONS.format(
-        marker="[MISSING DISH]",
+        marker=MISSING_MARKER,
         source="the same caterer" if caterer is None else "this menu's caterer",
         menu=menu_text,
         options="\n".join(f"{LETTERS[i]}. {o}" for i, o in enumerate(options)),
@@ -313,17 +358,14 @@ def cloze_questions(
     askable_set = set(askable)
 
     questions: list[ClozeQuestion] = []
-    per_menu: dict[int, int] = {}
+    per_menu: Counter = Counter()
     per_dish: Counter = Counter()
     order = list(slots)
     random.Random(f"{seed}:order").shuffle(order)  # which copies of a staple get asked
     for target in order:
         if target.menu_idx not in askable_set:
             continue
-        if (
-            max_per_menu is not None
-            and per_menu.get(target.menu_idx, 0) >= max_per_menu
-        ):
+        if max_per_menu is not None and per_menu[target.menu_idx] >= max_per_menu:
             continue
         if max_per_dish is not None and per_dish[target.tokens] >= max_per_dish:
             continue
@@ -410,7 +452,7 @@ def cloze_questions(
                 ),
             )
         )
-        per_menu[target.menu_idx] = per_menu.get(target.menu_idx, 0) + 1
+        per_menu[target.menu_idx] += 1
         per_dish[target.tokens] += 1
     questions.sort(key=lambda q: (q.menu.menu_id, q.section_idx, q.item_idx))
     return questions

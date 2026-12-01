@@ -366,23 +366,7 @@ def _xlsx_text(data: bytes) -> str:
 
 
 class _TextExtractor(HTMLParser):
-    BLOCK = frozenset(
-        {
-            "p",
-            "div",
-            "br",
-            "li",
-            "tr",
-            "h1",
-            "h2",
-            "h3",
-            "h4",
-            "h5",
-            "h6",
-            "section",
-            "table",
-        }
-    )
+    BLOCK = frozenset("p div br li tr h1 h2 h3 h4 h5 h6 section table".split())
 
     def __init__(self):
         super().__init__()

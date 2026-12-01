@@ -1,6 +1,6 @@
 import json
 
-from menu_taste.corpus import load_menus
+from menu_taste.schema import load_menus
 from menu_taste.ingest.cli import iter_files, main
 
 

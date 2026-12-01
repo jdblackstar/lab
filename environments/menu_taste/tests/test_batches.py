@@ -4,7 +4,7 @@ import json
 
 from menu_taste.batches import collect, make_batches, write_batches
 from menu_taste.cloze import cloze_questions
-from menu_taste.corpus import load_menus, sample_corpus_path
+from menu_taste.schema import load_menus, sample_corpus_path
 from menu_taste.questions import build, load_question_set, record, to_row
 from menu_taste.scoring import report
 

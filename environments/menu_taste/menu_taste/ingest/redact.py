@@ -46,12 +46,16 @@ DATE_PATTERNS = [
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
 ]
 
+
+def _i(pattern: str) -> re.Pattern:
+    return re.compile(pattern, re.IGNORECASE)
+
+
 FLAG_PATTERNS = [
     (re.compile(r"\b(?:Mr|Mrs|Ms|Mx|Dr)\.?\s+[A-Z][a-z]+"), "honorific + name"),
     (
-        re.compile(
-            r"\b[A-Z][a-z]+\s*(?:&|and)\s*[A-Z][a-z]+(?:'s)?\s+(?:wedding|reception|dinner|party|celebration)",
-            re.IGNORECASE,
+        _i(
+            r"\b[A-Z][a-z]+\s*(?:&|and)\s*[A-Z][a-z]+(?:'s)?\s+(?:wedding|reception|dinner|party|celebration)"
         ),
         "couple's names",
     ),
@@ -61,20 +65,11 @@ FLAG_PATTERNS = [
         ),
         "family name",
     ),
+    (_i(r"\b(?:wedding|marriage|celebration|memorial)\s+of\b"), "names an honoree"),
+    (_i(r"\bin\s+(?:honou?r|memory)\s+of\b"), "names an honoree"),
     (
-        re.compile(
-            r"\b(?:wedding|marriage|celebration|memorial)\s+of\b", re.IGNORECASE
-        ),
-        "names an honoree",
-    ),
-    (
-        re.compile(r"\bin\s+(?:honou?r|memory)\s+of\b", re.IGNORECASE),
-        "names an honoree",
-    ),
-    (
-        re.compile(
-            r"\b[A-Z][a-z]+'s\s+(?:\d+\w*\s+)?(?:birthday|wedding|retirement|bar mitzvah|bat mitzvah|graduation|party)",
-            re.IGNORECASE,
+        _i(
+            r"\b[A-Z][a-z]+'s\s+(?:\d+\w*\s+)?(?:birthday|wedding|retirement|bar mitzvah|bat mitzvah|graduation|party)"
         ),
         "names an honoree",
     ),
@@ -89,10 +84,7 @@ FLAG_PATTERNS = [
         "organization name",
     ),
     (
-        re.compile(
-            r"\b(?:invoice|deposit|gratuity|service charge|tax|subtotal|total)\b",
-            re.IGNORECASE,
-        ),
+        _i(r"\b(?:invoice|deposit|gratuity|service charge|tax|subtotal|total)\b"),
         "billing language",
     ),
 ]

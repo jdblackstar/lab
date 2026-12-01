@@ -10,7 +10,7 @@ from menu_taste.baselines import (
     report_numbers,
 )
 from menu_taste.cloze import cloze_questions
-from menu_taste.corpus import load_menus, sample_corpus_path
+from menu_taste.schema import load_menus, sample_corpus_path
 
 
 def test_choice_model_finds_a_planted_cue_only_on_held_out_menus():
