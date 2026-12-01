@@ -322,24 +322,23 @@ class Batcher:
             except anthropic.APIError:
                 log.warning("polling %s failed; trying again", batch.id)
         usage = {"input_tokens": 0, "output_tokens": 0}
-        async for result in await self.client.messages.batches.results(batch.id):
-            p = by_id.pop(result.custom_id, None)
-            if p is None or p.future.done():
-                continue
-            outcome = result.result
-            if outcome.type == "succeeded":
-                message = outcome.message.model_dump(mode="json")
-                for k in usage:
-                    usage[k] += message["usage"].get(k) or 0
-                p.future.set_result(message)
-            elif outcome.type == "errored":
-                error = outcome.error.error
-                if error.type == "invalid_request_error":
-                    p.future.set_exception(BadRequest(error.message))
+        # Results already read leave by_id, so a retried read settles only the rest.
+        for delay in (5, 15, 45, None):
+            try:
+                await self._read_results(batch.id, by_id, usage)
+                break
+            except Exception as e:  # noqa: BLE001 - also mid-stream transport errors
+                if delay is None:
+                    # The batch already ran and billed; resubmitting would bill again.
+                    for p in by_id.values():
+                        if not p.future.done():
+                            p.future.set_exception(
+                                UpstreamError(f"reading batch results failed: {e}", 502)
+                            )
+                    by_id.clear()
                 else:
-                    self._retry_or_fail(p, f"{error.type}: {error.message}", 502)
-            else:  # expired or canceled
-                self._retry_or_fail(p, f"request {outcome.type}", 504)
+                    log.warning("reading %s results failed; retrying", batch.id)
+                    await asyncio.sleep(delay)
         for p in by_id.values():  # a result missing from the file
             self._retry_or_fail(p, "no result in batch", 502)
         counts = batch.request_counts.model_dump()
@@ -361,6 +360,28 @@ class Batcher:
                     )
                     + "\n"
                 )
+
+    async def _read_results(
+        self, batch_id: str, by_id: dict[str, Pending], usage: dict
+    ) -> None:
+        async for result in await self.client.messages.batches.results(batch_id):
+            p = by_id.pop(result.custom_id, None)
+            if p is None or p.future.done():
+                continue
+            outcome = result.result
+            if outcome.type == "succeeded":
+                message = outcome.message.model_dump(mode="json")
+                for k in usage:
+                    usage[k] += message["usage"].get(k) or 0
+                p.future.set_result(message)
+            elif outcome.type == "errored":
+                error = outcome.error.error
+                if error.type == "invalid_request_error":
+                    p.future.set_exception(BadRequest(error.message))
+                else:
+                    self._retry_or_fail(p, f"{error.type}: {error.message}", 502)
+            else:  # expired or canceled
+                self._retry_or_fail(p, f"request {outcome.type}", 504)
 
     async def _create(self, items: list[Pending]):
         for p in items:
