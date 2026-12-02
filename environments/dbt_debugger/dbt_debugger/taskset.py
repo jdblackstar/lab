@@ -13,26 +13,45 @@ import json
 from typing import Any
 
 import verifiers.v1 as vf
-from dbt_debugger.evidence import project_files
-from dbt_debugger.scenarios import build_prompt, gold_paths, load_scenario_spec
-from dbt_debugger.scoring import Audit, score_diagnosis
-from dbt_debugger.toolset import DbtDebuggerState, DbtDebuggerToolset
+from dbt_debugger.scoring import Audit, project_files, score_diagnosis
+from dbt_debugger.toolset import (
+    GOLD_DIR,
+    DbtDebuggerState,
+    DbtDebuggerToolset,
+    load_scenario_spec,
+)
 
 MAX_TURNS = 20
 """Default model-turn cap per rollout (v0's ``max_turns``)."""
 
-AUDIT_METRICS: tuple[tuple[str, bool], ...] = (
-    ("strict_pass", False),
-    ("has_bug_match", True),
-    ("buggy_models_match", True),
-    ("diagnosis_variant_ok", True),
-    ("root_cause_coverage", False),
-    ("fix_coverage", False),
-    ("required_evidence_coverage", False),
-    ("forbidden_ok", True),
-    ("no_bug_semantic_partial", False),
+AUDIT_METRICS = (
+    "strict_pass has_bug_match buggy_models_match diagnosis_variant_ok root_cause_coverage "
+    "fix_coverage required_evidence_coverage forbidden_ok no_bug_semantic_partial"
+).split()
+"""Audit fields reported as metrics (booleans as 0/1)."""
+
+PROMPT = (
+    "You are a senior analytics engineer debugging a dbt project in a local sandbox.\n"
+    "You have tools to inspect project files, explore supporting debug context, run "
+    "bounded dbt commands, read build artifacts under target/, and submit a structured "
+    "diagnosis.\n"
+    "Start by exploring the workspace with the tools rather than assuming where the "
+    "issue lives.\n"
+    "As you investigate, store evidence with the dedicated evidence tools:\n"
+    "- add_file_evidence(path, start_line, end_line) for project SQL/YAML files\n"
+    "- add_sample_rows_evidence(table, match_json, min_rows) for facts from "
+    "debug_context/sample_data.json\n"
+    "- add_run_history_evidence(...) for facts from debug_context/run_history.json\n"
+    "- list_collected_evidence() if you want to review what is stored so far\n"
+    "When you are ready, call submit_diagnosis with: has_bug (whether the dbt project "
+    "has a defect), root_cause, buggy_models (models that must change to fix a real bug; "
+    'use an empty list when has_bug is false), and fix (or "No fix needed — ..." when '
+    "there is no dbt bug). submit_diagnosis uses the evidence you already collected.\n"
+    "If an evidence tool or submit_diagnosis returns an error, correct the payload and "
+    "try again.\n\n"
+    "Stakeholder report:\n{message}\n"
 )
-"""Audit fields reported as metrics; ``True`` marks fields recorded as 0/1 truthiness."""
+"""The user prompt; ``{message}`` is the scenario's symptom (no ground truth in it)."""
 
 
 class DbtDebuggerData(vf.TaskData):
@@ -91,11 +110,7 @@ class DbtDebuggerTask(
     @vf.metric
     async def audit_metrics(self, trace: vf.Trace) -> dict[str, float]:
         audit = self.audit(trace)
-        out: dict[str, float] = {}
-        for field, truthy in AUDIT_METRICS:
-            value = getattr(audit, field)
-            out[field] = 1.0 if truthy and value else float(value)
-        return out
+        return {field: float(getattr(audit, field)) for field in AUDIT_METRICS}
 
     async def validate(self, runtime: vf.Runtime) -> bool:
         """Gold check: collect the required evidence and submit the documented ground
@@ -112,7 +127,7 @@ class DbtDebuggerTask(
             result = await toolset.submit_diagnosis(
                 bool(spec["has_bug"]),
                 str(truth["root_cause"]),
-                list(truth.get("affected_models") or []),
+                list(truth["affected_models"]),
                 str(truth["fix"]),
             )
             if result.startswith("Error:"):
@@ -125,29 +140,26 @@ async def _collect_gold_evidence(
     toolset: DbtDebuggerToolset, requirement: dict[str, Any]
 ) -> str:
     """Store the evidence ref that satisfies one ``required_evidence`` entry."""
-    kind = requirement["kind"]
-    if kind == "file_span":
+    if requirement["kind"] == "file_span":
         # The whole file contains every anchor the requirement names.
         path = requirement["path"]
-        content = project_files(toolset.workspace.spec)[path]
+        content = project_files(toolset.spec)[path]
         return await toolset.add_file_evidence(
             path, 1, max(1, len(content.splitlines()))
         )
-    if kind == "sample_rows":
+    if requirement["kind"] == "sample_rows":
         return await toolset.add_sample_rows_evidence(
             requirement["table"],
             json.dumps(requirement["match"]),
             int(requirement.get("min_rows", 1)),
         )
-    if kind == "run_history":
-        return await toolset.add_run_history_evidence(
-            requirement["record_type"],
-            str(requirement.get("model", "")),
-            str(requirement.get("name", "")),
-            str(requirement.get("status", "")),
-            str(requirement.get("contains", "")),
-        )
-    raise ValueError(f"unknown required_evidence kind {kind!r}")
+    return await toolset.add_run_history_evidence(
+        requirement["record_type"],
+        *(
+            str(requirement.get(key, ""))
+            for key in ("model", "name", "status", "contains")
+        ),
+    )
 
 
 class DbtDebuggerConfig(vf.TasksetConfig):
@@ -160,7 +172,7 @@ class DbtDebuggerConfig(vf.TasksetConfig):
 class DbtDebuggerTaskset(vf.Taskset[DbtDebuggerTask, DbtDebuggerConfig]):
     def load(self) -> list[DbtDebuggerTask]:
         tasks = []
-        for path in gold_paths():
+        for path in sorted(GOLD_DIR.glob("*.json")):
             spec = load_scenario_spec(path.stem)
             tier = int(spec["difficulty_tier"])
             if self.config.difficulty_tier not in (None, tier):
@@ -168,7 +180,7 @@ class DbtDebuggerTaskset(vf.Taskset[DbtDebuggerTask, DbtDebuggerConfig]):
             data = DbtDebuggerData(
                 id=spec["scenario_id"],
                 name=spec["title"],
-                prompt=build_prompt(spec),
+                prompt=PROMPT.format(message=spec["symptom"]["message"]),
                 scenario_id=spec["scenario_id"],
                 difficulty_tier=tier,
             )

@@ -40,17 +40,11 @@ from .headers import (
 from .redact import redact_menu
 
 DIET_TOKENS = {
-    "V": Dietary.vegetarian,
-    "VEG": Dietary.vegetarian,
-    "VEGETARIAN": Dietary.vegetarian,
-    "VG": Dietary.vegan,
-    "VEGAN": Dietary.vegan,
-    "GF": Dietary.gluten_free,
-    "GLUTEN FREE": Dietary.gluten_free,
-    "DF": Dietary.dairy_free,
-    "DAIRY FREE": Dietary.dairy_free,
-    "NF": Dietary.nut_free,
-    "NUT FREE": Dietary.nut_free,
+    **dict.fromkeys(["V", "VEG", "VEGETARIAN"], Dietary.vegetarian),
+    **dict.fromkeys(["VG", "VEGAN"], Dietary.vegan),
+    **dict.fromkeys(["GF", "GLUTEN FREE"], Dietary.gluten_free),
+    **dict.fromkeys(["DF", "DAIRY FREE"], Dietary.dairy_free),
+    **dict.fromkeys(["NF", "NUT FREE"], Dietary.nut_free),
 }
 # Tags with no schema field ("AF" = allergy-friendly); stripped from the name.
 IGNORED_DIET_TOKENS = {"AF", "GARLIC", "GARLIC FREE", "SOY FREE"}
@@ -131,9 +125,7 @@ _STATION_ITEM = re.compile(r"\bstation\b", re.IGNORECASE)
 _ALLERGY_HEADER = re.compile(
     r"^allergy[- ]friendly (meal|entr[eé]e|option)\b", re.IGNORECASE
 )
-_CATALOG = re.compile(
-    r"\btasting \d", re.IGNORECASE
-)  # "choose N" is judged by item count below
+_CATALOG = re.compile(r"\btasting \d", re.IGNORECASE)  # "choose N": by item count
 _SAMPLE = re.compile(r"\bsample menu\b", re.IGNORECASE)
 _JUNK = re.compile(r"^[\W_]*$|^.{0,2}$")
 
@@ -340,9 +332,7 @@ def parse_row(
         if _NOT_GUEST_FOOD.search(title) or _PLACEHOLDER.search(f"{title} {desc}"):
             continue
         if _CLIENT_PROVIDED.search(f"{title} {desc}"):
-            header_texts.append(
-                title
-            )  # "Wedding Cake ... provided by client" is a hint
+            header_texts.append(title)  # "Wedding Cake provided by client" is a hint
             continue
         item_role = role
         if _ONE_PERSON.search(title):
@@ -372,11 +362,20 @@ def parse_row(
             section.select_count = count
             kind = MenuKind.catalog
 
+    def split_off(section: Section, at: int, items: list[Item], **update) -> None:
+        """Move ``items`` out of ``section`` into a new section at ``at``."""
+        section.items = [i for i in section.items if i not in items]
+        update = {
+            "heading": None,
+            "items": items,
+            "selection": SelectionMode.all,
+            **update,
+        }
+        sections.insert(at, section.model_copy(update=update))
+
     # A dish that names its course ("... Salad", "... Brownies") under an entrée header
     # usually means the export lost a header (boxed lunches list everything in a row).
-    for section in list(sections):
-        if section.course is not Course.main:
-            continue
+    for section in [s for s in sections if s.course is Course.main]:
         moved: dict[Course, list[Item]] = {}
         for item in section.items:
             if _PROTEIN.search(item.name):
@@ -388,65 +387,31 @@ def parse_row(
             if course:
                 moved.setdefault(course, []).append(item)
         if moved and sum(map(len, moved.values())) < len(section.items):
-            gone = [i for items in moved.values() for i in items]
-            section.items = [i for i in section.items if i not in gone]
             at = sections.index(section) + 1
-            for course, items in moved.items():
-                sections.insert(
-                    at,
-                    section.model_copy(
-                        update={
-                            "course": course,
-                            "heading": None,
-                            "items": items,
-                            "selection": SelectionMode.all,
-                        }
-                    ),
-                )
-                at += 1
+            for k, (course, items) in enumerate(moved.items()):
+                split_off(section, at + k, items, course=course)
 
     # Sides listed among the entrées ("Potato Pavé") are sides.
-    for section in list(sections):
-        if section.course is not Course.main:
-            continue
+    for section in [s for s in sections if s.course is Course.main]:
         sides = [
             it
             for it in section.items
             if _SIDE_DISH.search(it.name) and not _PROTEIN.search(it.name)
         ]
         if sides and len(sides) < len(section.items):
-            section.items = [it for it in section.items if it not in sides]
-            sections.insert(
-                sections.index(section) + 1,
-                section.model_copy(
-                    update={
-                        "course": Course.side,
-                        "heading": None,
-                        "items": sides,
-                        "selection": SelectionMode.all,
-                    }
-                ),
-            )
+            split_off(section, sections.index(section) + 1, sides, course=Course.side)
 
     # Boards and platters listed under a passed header ("PASSED CANAPES ... Cheese
     # Board") sit on a table, not a tray: they are a display.
-    for section in list(sections):
-        if section.service is not ServiceStyle.passed:
-            continue
+    for section in [s for s in sections if s.service is ServiceStyle.passed]:
         boards = [it for it in section.items if _BOARD.search(it.name)]
         if boards:
-            section.items = [it for it in section.items if it not in boards]
-            sections.insert(
+            split_off(
+                section,
                 sections.index(section) + 1,
-                section.model_copy(
-                    update={
-                        "course": Course.display,
-                        "service": ServiceStyle.display,
-                        "heading": None,
-                        "items": boards,
-                        "selection": SelectionMode.all,
-                    }
-                ),
+                boards,
+                course=Course.display,
+                service=ServiceStyle.display,
             )
 
     # Sections with no course in their header get one per dish, when the dish says it.

@@ -1,5 +1,5 @@
 from menu_taste.cloze import LETTERS, cloze_questions, dish_tokens, same_dish
-from menu_taste.corpus import load_menus, sample_corpus_path
+from menu_taste.schema import load_menus, sample_corpus_path
 from menu_taste.questions import record, to_row
 from menu_taste.schema import Menu
 

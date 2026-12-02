@@ -19,19 +19,15 @@ from math import sqrt
 from pathlib import Path
 from threading import Lock
 
-from .decklist import deck_context
-from .environment import XMageConfig, XMageTaskset, match_record, resolve_java
-from .transport import ROOT, run
+from .environment import (
+    FACTORS,
+    XMageConfig,
+    XMageTaskset,
+    match_record,
+    resolve_java,
+)
+from .transport import ROOT, deck_context, run
 from .verify import verify
-
-FACTORS = {
-    "seed",
-    "pilot_seat",
-    "pilot_deck",
-    "opponent_deck",
-    "pilot_play_order",
-    "starting_player",
-}
 
 
 def summarize(records):

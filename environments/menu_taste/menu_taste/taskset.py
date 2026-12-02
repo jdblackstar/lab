@@ -1,13 +1,7 @@
-"""menu-taste taskset: pick the dish that was removed from a caterer's menu.
+"""menu-taste taskset and env: pick the dish that was removed from a caterer's menu.
 
-Each task is one multiple-choice question: a real menu with one dish hidden, the hidden
-dish, and same-course dishes from the caterer's other menus. The model answers with a
-letter in <answer> tags, scored deterministically against the question's key.
-
-Evals read a frozen question set (``questions_path``, built by
-``menu-taste-questions build``), so every run asks the same questions. Without one, the
-taskset builds questions from the bundled synthetic sample with the default settings;
-that exists only for smoke tests.
+Evals read a frozen question set (``questions_path``); without one, the taskset builds
+questions from the bundled synthetic sample, for smoke tests only.
 """
 
 from __future__ import annotations
@@ -17,12 +11,9 @@ import os
 import verifiers.v1 as vf
 
 from .cloze import LETTERS, SYSTEM_PROMPT, cloze_questions
-from .corpus import load_menus, sample_corpus_path
 from .questions import load_question_set, record, to_row
+from .schema import load_menus, sample_corpus_path
 from .scoring import extract_letter
-
-MAX_TURNS = 1
-"""One model reply per question: the task is single-turn multiple choice."""
 
 
 class MenuTasteData(vf.TaskData):
@@ -73,11 +64,11 @@ class MenuTasteTask(vf.Task[MenuTasteData]):
     async def validate(self, runtime: vf.Runtime) -> bool:
         """The key is a valid letter and points at the hidden dish."""
         data = self.data
-        if data.answer not in LETTERS[: data.num_options]:
-            return False
-        if len(data.options) != data.num_options:
-            return False
-        return data.options[LETTERS.index(data.answer)] == data.target
+        return (
+            data.answer in LETTERS[: data.num_options]
+            and len(data.options) == data.num_options
+            and data.options[LETTERS.index(data.answer)] == data.target
+        )
 
 
 class MenuTasteConfig(vf.TasksetConfig):
@@ -105,6 +96,7 @@ class MenuTasteTaskset(vf.Taskset[MenuTasteTask, MenuTasteConfig]):
         for rec in records:
             row = to_row(rec, config.rotation)
             info = row["info"]
+            r = config.rotation % len(info["options"])
             data = MenuTasteData(
                 id=rec["id"],
                 prompt=row["question"],
@@ -115,22 +107,15 @@ class MenuTasteTaskset(vf.Taskset[MenuTasteTask, MenuTasteConfig]):
                 course=info["course"],
                 rotation=config.rotation,
                 target=info["target"],
-                options=_rotated(info["options"], config.rotation),
+                options=info["options"][r:] + info["options"][:r],
             )
             tasks.append(MenuTasteTask(data, config.task))
         return tasks
 
 
-def _rotated(options: list[str], rotation: int) -> list[str]:
-    r = rotation % len(options)
-    return options[r:] + options[:r]
-
-
 class MenuTasteEnvConfig(vf.SingleAgentEnvConfig):
     agent: vf.AgentConfig = vf.AgentConfig(
-        harness={"id": "null"},
-        runtime=vf.SubprocessConfig(),
-        max_turns=MAX_TURNS,
+        harness={"id": "null"}, runtime=vf.SubprocessConfig(), max_turns=1
     )
     """A plain chat (the tools-only ``null`` harness with no tools) on the local
     subprocess runtime, one reply per question."""

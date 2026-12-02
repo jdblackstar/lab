@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from menu_taste.batches import collect, write_sheet
 from menu_taste.cloze import LETTERS
-from menu_taste.corpus import sample_corpus_path
+from menu_taste.schema import sample_corpus_path
 from menu_taste.questions import build, load_question_set, main, to_row
 from menu_taste.scoring import CUTS, extract_letter, grade, report, word_cuts
 

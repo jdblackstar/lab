@@ -137,15 +137,7 @@ def question(
         "candidates": [
             {
                 key: c[key]
-                for key in (
-                    "candidate",
-                    "label",
-                    "win_rate",
-                    "wins",
-                    "losses",
-                    "draws",
-                    "errors",
-                )
+                for key in "candidate label win_rate wins losses draws errors".split()
             }
             for c in result["candidates"]
         ],
@@ -153,14 +145,7 @@ def question(
         "boundary": boundary,
         "rollout": {
             key: result[key]
-            for key in (
-                "policy",
-                "playouts",
-                "seed",
-                "turn_cap",
-                "determinize",
-                "checks",
-            )
+            for key in "policy playouts seed turn_cap determinize checks".split()
         },
     }
 
@@ -230,23 +215,8 @@ def main():
             item = question(args.recording, record, result, verdict, args.boundary)
             out.write(json.dumps(item) + "\n")
             out.flush()
-            print(
-                json.dumps(
-                    {
-                        k: item[k]
-                        for k in (
-                            "decision",
-                            "turn",
-                            "step",
-                            "answer",
-                            "best",
-                            "margin",
-                            "margin_se",
-                        )
-                    }
-                ),
-                flush=True,
-            )
+            keys = "decision turn step answer best margin margin_se".split()
+            print(json.dumps({k: item[k] for k in keys}), flush=True)
 
 
 if __name__ == "__main__":

@@ -1,21 +1,22 @@
-"""Canonical menu format.
-
-Every source document (PDF, photo, Word file, spreadsheet, email) is normalized into
-``Menu`` records. The format describes what was served and how, never what it cost or
-who it was for: prices and client details have no fields here, and the ingest pipeline
-scrubs them from free text.
-
-A menu is an ordered list of sections. Each section says what role it plays in the
-meal (``course``) and how it reaches guests (``service``), so one record can describe a
-plated dinner, a family-style supper, a buffet, a cocktail reception of passed and
-displayed hors d'oeuvres, stations, and the bar, or any mix of those.
+"""Canonical menu format: an ordered list of sections, each with its role in the meal
+(``course``) and how it reaches guests (``service``). There are no fields for prices or
+client details; the ingest pipeline scrubs them from free text.
 """
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterable
 from enum import Enum
+from importlib import resources
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+def _enum(name: str, values: str):
+    """A ``(str, Enum)`` whose member names are its values."""
+    return Enum(name, [(v, v) for v in values.split()], type=str, module=__name__)
 
 
 class MenuKind(str, Enum):
@@ -41,58 +42,29 @@ class ServiceStyle(str, Enum):
     unknown = "unknown"
 
 
-class Course(str, Enum):
-    hors_doeuvres = "hors_doeuvres"
-    raw_bar = "raw_bar"
-    display = "display"  # cheese, charcuterie, crudités, mezze boards
-    bread = "bread"
-    soup = "soup"
-    salad = "salad"
-    appetizer = "appetizer"  # plated first course
-    pasta = "pasta"
-    intermezzo = "intermezzo"
-    main = "main"
-    side = "side"
-    cheese = "cheese"  # a cheese course within the meal
-    dessert = "dessert"
-    late_night = "late_night"
-    kids = "kids"
-    cocktail = "cocktail"
-    wine = "wine"
-    beer = "beer"
-    spirits = "spirits"
-    non_alcoholic = "non_alcoholic"
-    coffee_tea = "coffee_tea"
-    bar_service = "bar_service"  # a bar package described as a whole
-    other = "other"
+# display: cheese, charcuterie, crudités, mezze boards; appetizer: a plated first
+# course; cheese: a cheese course within the meal; bar_service: a bar package as a whole.
+Course = _enum(
+    "Course",
+    """hors_doeuvres raw_bar display bread soup salad appetizer pasta intermezzo main side
+    cheese dessert late_night kids cocktail wine beer spirits non_alcoholic coffee_tea
+    bar_service other""",
+)
 
 
 DRINK_COURSES = frozenset(
-    {
-        Course.cocktail,
-        Course.wine,
-        Course.beer,
-        Course.spirits,
-        Course.non_alcoholic,
-        Course.coffee_tea,
-        Course.bar_service,
-    }
+    map(
+        Course,
+        "cocktail wine beer spirits non_alcoholic coffee_tea bar_service".split(),
+    )
 )
-FOOD_COURSES = frozenset(c for c in Course if c not in DRINK_COURSES)
 
 
-class Dietary(str, Enum):
-    vegetarian = "vegetarian"
-    vegan = "vegan"
-    gluten_free = "gluten_free"
-    dairy_free = "dairy_free"
-    nut_free = "nut_free"
-    contains_nuts = "contains_nuts"
-    pescatarian = "pescatarian"
-    shellfish = "shellfish"
-    kosher = "kosher"
-    halal = "halal"
-    raw = "raw"
+Dietary = _enum(
+    "Dietary",
+    """vegetarian vegan gluten_free dairy_free nut_free contains_nuts pescatarian
+    shellfish kosher halal raw""",
+)
 
 
 class ItemRole(str, Enum):
@@ -117,37 +89,16 @@ class GuestCountBand(str, Enum):
     unknown = "unknown"
 
 
-class EventType(str, Enum):
-    wedding = "wedding"
-    rehearsal_dinner = "rehearsal_dinner"
-    corporate = "corporate"
-    gala = "gala"
-    holiday_party = "holiday_party"
-    celebration = "celebration"  # birthday, anniversary, graduation
-    memorial = "memorial"
-    cocktail_party = "cocktail_party"
-    private_dinner = "private_dinner"
-    other = "other"
-    unknown = "unknown"
-
-
-class MealPeriod(str, Enum):
-    breakfast = "breakfast"
-    brunch = "brunch"
-    lunch = "lunch"
-    afternoon = "afternoon"
-    cocktail_hour = "cocktail_hour"
-    dinner = "dinner"
-    late_night = "late_night"
-    unknown = "unknown"
-
-
-class Season(str, Enum):
-    winter = "winter"
-    spring = "spring"
-    summer = "summer"
-    fall = "fall"
-    unknown = "unknown"
+EventType = _enum(  # celebration: birthday, anniversary, graduation
+    "EventType",
+    """wedding rehearsal_dinner corporate gala holiday_party celebration memorial
+    cocktail_party private_dinner other unknown""",
+)
+MealPeriod = _enum(
+    "MealPeriod",
+    "breakfast brunch lunch afternoon cocktail_hour dinner late_night unknown",
+)
+Season = _enum("Season", "winter spring summer fall unknown")
 
 
 class _Model(BaseModel):
@@ -228,3 +179,27 @@ class Menu(MenuBody):
     def items(self):
         for section in self.sections:
             yield from section.items
+
+
+def load_menus(path: str | os.PathLike) -> list[Menu]:
+    """A JSON Lines corpus, one ``Menu`` per line."""
+    menus = []
+    with open(path, encoding="utf-8") as f:
+        for line_no, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                menus.append(Menu.model_validate_json(line))
+            except ValueError as e:
+                raise ValueError(f"{path}:{line_no}: invalid menu record: {e}") from e
+    return menus
+
+
+def write_menus(menus: Iterable[Menu], path: str | os.PathLike) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(menu.model_dump_json(exclude_none=True) + "\n" for menu in menus)
+
+
+def sample_corpus_path() -> Path:
+    return Path(str(resources.files("menu_taste") / "data" / "sample_menus.jsonl"))

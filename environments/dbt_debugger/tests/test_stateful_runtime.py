@@ -6,7 +6,6 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator
 from copy import deepcopy
-from dataclasses import replace
 import json
 from pathlib import Path
 from typing import Any
@@ -15,23 +14,22 @@ import pytest
 import verifiers.v1 as vf
 from mcp.server.mcpserver import MCPServer
 
-from dbt_debugger.evidence import evidence_matches
-from dbt_debugger.paths import (
-    globs_for_list_and_search,
-    normalize_rel_path,
-    path_matches_globs,
-)
-from dbt_debugger.sample_rows import matching_sample_rows
-from dbt_debugger.scenarios import GOLD_DIR
-from dbt_debugger.scoring import score_diagnosis
+from dbt_debugger.scoring import evidence_matches, matching_sample_rows, score_diagnosis
 from dbt_debugger.taskset import (
     DbtDebuggerConfig,
     DbtDebuggerData,
     DbtDebuggerTask,
     DbtDebuggerTaskset,
 )
-from dbt_debugger.toolset import DbtDebuggerToolset, Workspace
-from dbt_debugger.workspace import cleanup_workspace, materialize_scenario_workspace
+from dbt_debugger.toolset import (
+    GOLD_DIR,
+    DbtDebuggerToolset,
+    _list_globs,
+    cleanup_workspace,
+    materialize_workspace,
+    normalize_rel_path,
+    path_matches_globs,
+)
 
 
 def _spec(name: str) -> dict[str, Any]:
@@ -160,15 +158,11 @@ def _toolset(
     """Return a toolset bound to *spec* without a dbt workspace on disk, for tools that
     only read the spec and rollout state (evidence from debug context, submission)."""
     toolset = DbtDebuggerToolset(vf.ToolsetConfig())
-    toolset._workspace = Workspace(
-        scenario_id=spec.get("scenario_id", "secret-scenario"),
-        spec=spec,
-        project_root="",
-        profiles_dir="",
-        tool_visible_globs=[],
-        immutable_paths=[],
-        valid_model_names=list(valid_model_names),
-    )
+    toolset.spec = {
+        "scenario_id": "secret-scenario",
+        **spec,
+        "dag": {"models": [{"name": name} for name in valid_model_names]},
+    }
     return toolset
 
 
@@ -227,14 +221,15 @@ def test_matching_sample_rows_skips_non_dict_rows_and_matches_all_pairs() -> Non
 @pytest.mark.parametrize("scenario_id", _scenario_ids())
 def test_materialize_scenario_and_dbt_compile(scenario_id: str) -> None:
     spec = _spec(scenario_id)
-    workspace = materialize_scenario_workspace(spec)
+    root = materialize_workspace(spec)
     try:
-        assert (workspace.project_root / "dbt_project.yml").is_file()
-        assert (workspace.context_root / "sample_data.json").is_file()
-        assert (workspace.context_root / "run_history.json").is_file()
-        assert not (workspace.context_root / "dag.json").exists()
+        project, context = root / "project", root / "project" / "debug_context"
+        assert (project / "dbt_project.yml").is_file()
+        assert (context / "sample_data.json").is_file()
+        assert (context / "run_history.json").is_file()
+        assert not (context / "dag.json").exists()
     finally:
-        cleanup_workspace(workspace.workspace_root)
+        cleanup_workspace(root)
 
     async def compile_twice() -> list[str]:
         toolset = DbtDebuggerToolset(vf.ToolsetConfig())
@@ -258,22 +253,38 @@ def test_run_history_evidence_matches_model_test_and_warning_records() -> None:
             {"kind": "run_history", **ref}, {"kind": "run_history", **requirement}, spec
         )
 
-    model_ref = {"record_type": "model", "model": "int_order_lines", "status": "success"}
-    assert matches(model_ref, {"record_type": "model", "model": "int_order_lines", "status": "SUCCESS"})
-    assert not matches(model_ref, {"record_type": "model", "model": "int_order_lines", "status": "error"})
+    model_ref = {
+        "record_type": "model",
+        "model": "int_order_lines",
+        "status": "success",
+    }
+    assert matches(
+        model_ref,
+        {"record_type": "model", "model": "int_order_lines", "status": "SUCCESS"},
+    )
+    assert not matches(
+        model_ref,
+        {"record_type": "model", "model": "int_order_lines", "status": "error"},
+    )
     assert not matches(
         {"record_type": "model", "model": "stg_orders"},
         {"record_type": "model", "model": "int_order_lines"},
     )
-    assert not matches({"record_type": "model"}, {"record_type": "model", "status": "error"})
+    assert not matches(
+        {"record_type": "model"}, {"record_type": "model", "status": "error"}
+    )
 
     test_ref = {"record_type": "test", "name": "unique_stg_orders_order_id"}
     assert matches(test_ref, {**test_ref, "contains": "passed"})
     assert not matches(test_ref, {**test_ref, "contains": "failed"})
 
     warning_ref = {"record_type": "warning", "contains": "increased 85%"}
-    assert matches(warning_ref, {"record_type": "warning", "contains": "no alert fired"})
-    assert not matches(warning_ref, {"record_type": "warning", "contains": "alert fired loudly"})
+    assert matches(
+        warning_ref, {"record_type": "warning", "contains": "no alert fired"}
+    )
+    assert not matches(
+        warning_ref, {"record_type": "warning", "contains": "alert fired loudly"}
+    )
     assert not matches({"record_type": "summary"}, {"record_type": "warning"})
 
 
@@ -582,7 +593,9 @@ def test_add_sample_rows_evidence_stores_normalized_ref() -> None:
     toolset = _toolset(_spec("join_fanout_exec_revenue"))
     response = json.loads(
         asyncio.run(
-            toolset.add_sample_rows_evidence("raw_order_promos", '{"order_id": 1001}', 2)
+            toolset.add_sample_rows_evidence(
+                "raw_order_promos", '{"order_id": 1001}', 2
+            )
         )
     )
     assert response["status"] == "accepted"
@@ -793,38 +806,35 @@ def test_run_dbt_command_rejects_option_like_selector() -> None:
 def test_cleanup_workspace_refuses_unmarked_dir(tmp_path: Path) -> None:
     rogue_dir = tmp_path / "rogue"
     rogue_dir.mkdir()
-    result = cleanup_workspace(rogue_dir)
-    assert result.removed is False
-    assert "Refusing to delete" in result.message
+    assert "Refusing to delete" in cleanup_workspace(rogue_dir)
+    assert rogue_dir.exists()
 
 
 def test_cleanup_workspace_surfaces_rmtree_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import dbt_debugger.workspace as workspace_mod
+    import dbt_debugger.toolset as toolset_mod
 
-    spec = _spec("join_fanout_exec_revenue")
-    workspace = materialize_scenario_workspace(spec)
+    root = materialize_workspace(_spec("join_fanout_exec_revenue"))
     try:
 
         def _boom(path: Path) -> None:
             raise OSError("handle still open")
 
-        monkeypatch.setattr(workspace_mod.shutil, "rmtree", _boom)
-        result = cleanup_workspace(workspace.workspace_root)
-        assert result.removed is False
-        assert "handle still open" in result.message
+        monkeypatch.setattr(toolset_mod.shutil, "rmtree", _boom)
+        assert "handle still open" in cleanup_workspace(root)
     finally:
         monkeypatch.undo()
-        cleanup_workspace(workspace.workspace_root)
+        assert cleanup_workspace(root) is None
+        assert not root.exists()
 
 
 def test_list_files_respects_globs() -> None:
     async def _run() -> tuple[str, str, list[dict[str, Any]]]:
         async with _materialized_toolset("join_fanout_exec_revenue") as toolset:
-            toolset._workspace = replace(
-                toolset.workspace, tool_visible_globs=["models/**"], immutable_paths=[]
-            )
+            toolset.spec = deepcopy(toolset.spec)
+            manifest = toolset.spec["artifact_manifest"]
+            manifest.update(tool_visible_globs=["models/**"], immutable_paths=[])
             listing = await toolset.list_files(".", max_entries=50)
             single = await toolset.list_files("models/staging/stg_orders.sql")
             return listing, single, list(toolset.state.tool_trace)
@@ -842,16 +852,16 @@ def test_list_files_respects_globs() -> None:
 
 def test_list_debug_context_via_env_globs() -> None:
     """Manifest-only globs still allow listing debug_context/."""
-    merged = globs_for_list_and_search(["models/**", "dbt_project.yml"])
+    merged = _list_globs(["models/**", "dbt_project.yml"])
     assert "debug_context/**" in merged
 
 
 def test_explicit_empty_manifest_globs_do_not_expand_visibility() -> None:
     async def _run() -> str:
         async with _materialized_toolset("join_fanout_exec_revenue") as toolset:
-            toolset._workspace = replace(
-                toolset.workspace, tool_visible_globs=[], immutable_paths=[]
-            )
+            toolset.spec = deepcopy(toolset.spec)
+            manifest = toolset.spec["artifact_manifest"]
+            manifest.update(tool_visible_globs=[], immutable_paths=[])
             return await toolset.list_files(".", max_entries=50)
 
     output = asyncio.run(_run())

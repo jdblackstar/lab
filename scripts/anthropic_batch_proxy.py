@@ -31,8 +31,6 @@ bill. ``--log`` appends one JSON line per batch (id, counts, token usage) for co
 accounting.
 """
 
-from __future__ import annotations
-
 import argparse
 import asyncio
 import json
@@ -46,31 +44,24 @@ import anthropic
 from aiohttp import web
 
 log = logging.getLogger("anthropic-batch-proxy")
-
+# Stop reasons not listed here map to "stop".
 FINISH_REASONS = {
-    "end_turn": "stop",
-    "stop_sequence": "stop",
-    "pause_turn": "stop",
     "max_tokens": "length",
     "model_context_window_exceeded": "length",
     "tool_use": "tool_calls",
     "refusal": "content_filter",
 }
+THROTTLED = (anthropic.RateLimitError, anthropic.InternalServerError)
 
 
 class BadRequest(ValueError):
     pass
 
 
-TRANSIENT_ERRORS = (
-    anthropic.APIConnectionError,
-    anthropic.RateLimitError,
-    anthropic.InternalServerError,
-)
-"""Errors worth retrying; other API errors (4xx) fail the same way every time."""
-
-
-# --- OpenAI chat completions -> Anthropic Messages ---------------------------------
+class UpstreamError(Exception):
+    def __init__(self, message: str, status: int) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 def _text(content) -> str:
@@ -80,25 +71,21 @@ def _text(content) -> str:
 
 
 def _blocks(content) -> list[dict]:
-    if content is None:
-        return []
-    if isinstance(content, str):
-        return [{"type": "text", "text": content}] if content else []
+    if content is None or isinstance(content, str):
+        content = [{"type": "text", "text": content}] if content else []
     blocks = []
     for part in content:
         kind = part.get("type")
-        if kind == "text":
-            if part["text"]:
-                blocks.append({"type": "text", "text": part["text"]})
+        if kind == "text" and part["text"]:
+            blocks.append({"type": "text", "text": part["text"]})
         elif kind == "image_url":
             url = part["image_url"]["url"]
+            source = {"type": "url", "url": url}
             if url.startswith("data:"):
                 media_type, _, data = url[5:].partition(";base64,")
                 source = {"type": "base64", "media_type": media_type, "data": data}
-            else:
-                source = {"type": "url", "url": url}
             blocks.append({"type": "image", "source": source})
-        else:
+        elif kind != "text":
             raise BadRequest(f"unsupported content part type {kind!r}")
     return blocks
 
@@ -106,55 +93,35 @@ def _blocks(content) -> list[dict]:
 def to_anthropic(body: dict, default_max_tokens: int) -> dict:
     """An OpenAI chat-completions body as Anthropic Messages params."""
     system, messages = [], []
-
-    def add(role: str, blocks: list[dict]) -> None:
-        if not blocks:
-            return
-        if messages and messages[-1]["role"] == role:  # Anthropic alternates roles
-            messages[-1]["content"].extend(blocks)
-        else:
-            messages.append({"role": role, "content": blocks})
-
     for m in body.get("messages") or []:
         role = m.get("role")
         if role in ("system", "developer"):
             system.append(_text(m.get("content")))
-        elif role == "user":
-            add("user", _blocks(m.get("content")))
+            continue
+        if role == "user":
+            blocks = _blocks(m.get("content"))
         elif role == "assistant":
             blocks = _blocks(m.get("content"))
             for call in m.get("tool_calls") or []:
                 fn = call["function"]
-                blocks.append(
-                    {
-                        "type": "tool_use",
-                        "id": call["id"],
-                        "name": fn["name"],
-                        "input": json.loads(fn.get("arguments") or "{}"),
-                    }
-                )
-            add("assistant", blocks)
+                use = {"type": "tool_use", "id": call["id"], "name": fn["name"]}
+                blocks.append({**use, "input": json.loads(fn.get("arguments") or "{}")})
         elif role == "tool":
-            add(
-                "user",
-                [
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": m["tool_call_id"],
-                        "content": _text(m.get("content")),
-                    }
-                ],
-            )
+            result = {"type": "tool_result", "tool_use_id": m["tool_call_id"]}
+            role, blocks = "user", [{**result, "content": _text(m.get("content"))}]
         else:
             raise BadRequest(f"unsupported message role {role!r}")
+        if messages and messages[-1]["role"] == role:  # Anthropic alternates roles
+            messages[-1]["content"].extend(blocks)
+        elif blocks:
+            messages.append({"role": role, "content": blocks})
     if not messages:
         raise BadRequest("no user or assistant messages")
 
+    max_tokens = body.get("max_completion_tokens") or body.get("max_tokens")
     params: dict = {
         "model": body["model"],
-        "max_tokens": body.get("max_completion_tokens")
-        or body.get("max_tokens")
-        or default_max_tokens,
+        "max_tokens": max_tokens or default_max_tokens,
         "messages": messages,
     }
     if any(system):
@@ -162,34 +129,20 @@ def to_anthropic(body: dict, default_max_tokens: int) -> dict:
     for key in ("temperature", "top_p"):
         if body.get(key) is not None:
             params[key] = body[key]
-    stop = body.get("stop")
-    if stop:
+    if stop := body.get("stop"):
         params["stop_sequences"] = [stop] if isinstance(stop, str) else list(stop)
     tools = body.get("tools") or []
-    if tools:
-        params["tools"] = [
-            {
-                "name": t["function"]["name"],
-                "description": t["function"].get("description", ""),
-                "input_schema": t["function"].get("parameters")
-                or {"type": "object", "properties": {}},
-            }
-            for t in tools
-        ]
-        choice = body.get("tool_choice")
-        if isinstance(choice, dict):
-            params["tool_choice"] = {
-                "type": "tool",
-                "name": choice["function"]["name"],
-            }
-        elif choice in ("auto", "none"):
-            params["tool_choice"] = {"type": choice}
-        elif choice == "required":
-            params["tool_choice"] = {"type": "any"}
+    for t in tools:
+        fn = t["function"]
+        tool = {"name": fn["name"], "description": fn.get("description", "")}
+        schema = fn.get("parameters") or {"type": "object", "properties": {}}
+        params.setdefault("tools", []).append({**tool, "input_schema": schema})
+    choice = body.get("tool_choice") if tools else None
+    if isinstance(choice, dict):
+        params["tool_choice"] = {"type": "tool", "name": choice["function"]["name"]}
+    elif choice in ("auto", "none", "required"):
+        params["tool_choice"] = {"type": "any" if choice == "required" else choice}
     return params
-
-
-# --- Anthropic Message -> OpenAI chat completion -----------------------------------
 
 
 def to_openai(message: dict, model: str) -> dict:
@@ -198,43 +151,29 @@ def to_openai(message: dict, model: str) -> dict:
         if block["type"] == "text":
             text.append(block["text"])
         elif block["type"] == "tool_use":
-            calls.append(
-                {
-                    "id": block["id"],
-                    "type": "function",
-                    "function": {
-                        "name": block["name"],
-                        "arguments": json.dumps(block["input"]),
-                    },
-                }
-            )
+            call = {"id": block["id"], "type": "function", "function": {}}
+            call["function"]["name"] = block["name"]
+            call["function"]["arguments"] = json.dumps(block["input"])
+            calls.append(call)
     reply: dict = {"role": "assistant", "content": "".join(text) or None}
     if calls:
         reply["tool_calls"] = calls
     usage = message.get("usage") or {}
-    prompt = (
-        usage.get("input_tokens", 0)
-        + (usage.get("cache_read_input_tokens") or 0)
-        + (usage.get("cache_creation_input_tokens") or 0)
-    )
-    completion = usage.get("output_tokens", 0)
+    prompt = usage.get("input_tokens", 0)
+    for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
+        prompt += usage.get(key) or 0
+    tokens = {
+        "prompt_tokens": prompt,
+        "completion_tokens": usage.get("output_tokens", 0),
+    }
+    finish = FINISH_REASONS.get(message.get("stop_reason"), "stop")
     return {
         "id": "chatcmpl-" + message.get("id", uuid.uuid4().hex),
         "object": "chat.completion",
         "created": int(time.time()),
         "model": message.get("model", model),
-        "choices": [
-            {
-                "index": 0,
-                "message": reply,
-                "finish_reason": FINISH_REASONS.get(message.get("stop_reason"), "stop"),
-            }
-        ],
-        "usage": {
-            "prompt_tokens": prompt,
-            "completion_tokens": completion,
-            "total_tokens": prompt + completion,
-        },
+        "choices": [{"index": 0, "message": reply, "finish_reason": finish}],
+        "usage": {**tokens, "total_tokens": prompt + tokens["completion_tokens"]},
     }
 
 
@@ -248,23 +187,15 @@ def sse_events(completion: dict, include_usage: bool) -> list[bytes]:
         ]
     base = {k: completion[k] for k in ("id", "created", "model")}
     base["object"] = "chat.completion.chunk"
+    finish = choice["finish_reason"]
     chunks = [
         {**base, "choices": [{"index": 0, "delta": delta, "finish_reason": None}]},
-        {
-            **base,
-            "choices": [
-                {"index": 0, "delta": {}, "finish_reason": choice["finish_reason"]}
-            ],
-        },
+        {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]},
     ]
     if include_usage:
         chunks.append({**base, "choices": [], "usage": completion["usage"]})
-    return [f"data: {json.dumps(c)}\n\n".encode() for c in chunks] + [
-        b"data: [DONE]\n\n"
-    ]
-
-
-# --- Batching ----------------------------------------------------------------------
+    events = [json.dumps(c) for c in chunks] + ["[DONE]"]
+    return [f"data: {e}\n\n".encode() for e in events]
 
 
 @dataclass
@@ -314,7 +245,6 @@ class Batcher:
             task.add_done_callback(self.tasks.discard)
 
     async def submit(self, items: list[Pending]) -> None:
-        by_id = {p.custom_id: p for p in items}
         try:
             batch = await self._create(items)
         except Exception as e:  # noqa: BLE001 - answer every caller, keep serving
@@ -327,59 +257,45 @@ class Batcher:
             await asyncio.sleep(self.poll)
             try:
                 batch = await self.client.messages.batches.retrieve(batch.id)
-            except TRANSIENT_ERRORS:
+            except (anthropic.APIConnectionError, *THROTTLED):
                 log.warning("polling %s failed; trying again", batch.id)
             except anthropic.APIError as e:  # a 4xx (bad key, no such batch) won't heal
                 log.error("polling %s failed for good: %s", batch.id, e)
+                reason = f"polling batch {batch.id} failed: {e}"
                 for p in items:
-                    if not p.future.done():
-                        p.future.set_exception(
-                            UpstreamError(f"polling batch {batch.id} failed: {e}", 502)
-                        )
+                    self._retry_or_fail(p, reason, 502, retry=False)
                 return
         usage = {"input_tokens": 0, "output_tokens": 0}
         # Results already read leave by_id, so a retried read settles only the rest.
+        by_id = {p.custom_id: p for p in items}
+        reason, retry = "no result in batch", True
         for delay in (5, 15, 45, None):
             try:
                 await self._read_results(batch.id, by_id, usage)
                 break
             except Exception as e:  # noqa: BLE001 - also mid-stream transport errors
-                if delay is None:
-                    # The batch already ran and billed; resubmitting would bill again.
-                    for p in by_id.values():
-                        if not p.future.done():
-                            p.future.set_exception(
-                                UpstreamError(f"reading batch results failed: {e}", 502)
-                            )
-                    by_id.clear()
+                if delay is None:  # It ran and billed; resubmitting would bill again.
+                    reason, retry = f"reading batch results failed: {e}", False
                 else:
                     log.warning("reading %s results failed; retrying", batch.id)
                     await asyncio.sleep(delay)
-        for p in by_id.values():  # a result missing from the file
-            self._retry_or_fail(p, "no result in batch", 502)
+        for p in by_id.values():  # unread, or missing from the results
+            self._retry_or_fail(p, reason, 502, retry)
         counts = batch.request_counts.model_dump()
         log.info("batch %s ended: %s", batch.id, counts)
         if self.log_path:
             with open(self.log_path, "a") as f:
-                f.write(
-                    json.dumps(
-                        {
-                            "batch_id": batch.id,
-                            "model": items[0].params["model"],
-                            "created_at": batch.created_at.isoformat(),
-                            "ended_at": batch.ended_at.isoformat()
-                            if batch.ended_at
-                            else None,
-                            "request_counts": counts,
-                            "usage": usage,
-                        }
-                    )
-                    + "\n"
-                )
+                entry = {
+                    "batch_id": batch.id,
+                    "model": items[0].params["model"],
+                    "created_at": batch.created_at.isoformat(),
+                    "ended_at": batch.ended_at and batch.ended_at.isoformat(),
+                    "request_counts": counts,
+                    "usage": usage,
+                }
+                f.write(json.dumps(entry) + "\n")
 
-    async def _read_results(
-        self, batch_id: str, by_id: dict[str, Pending], usage: dict
-    ) -> None:
+    async def _read_results(self, batch_id, by_id, usage) -> None:
         async for result in await self.client.messages.batches.results(batch_id):
             p = by_id.pop(result.custom_id, None)
             if p is None or p.future.done():
@@ -390,14 +306,12 @@ class Batcher:
                 for k in usage:
                     usage[k] += message["usage"].get(k) or 0
                 p.future.set_result(message)
-            elif outcome.type == "errored":
-                error = outcome.error.error
-                if error.type == "invalid_request_error":
-                    p.future.set_exception(BadRequest(error.message))
-                else:
-                    self._retry_or_fail(p, f"{error.type}: {error.message}", 502)
-            else:  # expired or canceled
+            elif outcome.type != "errored":  # expired or canceled
                 self._retry_or_fail(p, f"request {outcome.type}", 504)
+            elif (error := outcome.error.error).type == "invalid_request_error":
+                p.future.set_exception(BadRequest(error.message))
+            else:
+                self._retry_or_fail(p, f"{error.type}: {error.message}", 502)
 
     async def _create(self, items: list[Pending]):
         for p in items:
@@ -406,29 +320,20 @@ class Batcher:
         for delay in (5, 15, 45, None):
             try:
                 return await self.client.messages.batches.create(requests=requests)
-            except (anthropic.RateLimitError, anthropic.InternalServerError):
+            except THROTTLED:
                 if delay is None:
                     raise
                 log.warning("batch create throttled; retrying in %ss", delay)
                 await asyncio.sleep(delay)
 
-    def _retry_or_fail(self, p: Pending, reason: str, status: int) -> None:
+    def _retry_or_fail(self, p: Pending, reason, status, retry=True) -> None:
         if p.future.done():
             return
-        if p.attempts <= self.retries:
+        if retry and p.attempts <= self.retries:
             log.warning("request %s: %s; resubmitting", p.custom_id, reason)
             self.enqueue(p)
         else:
             p.future.set_exception(UpstreamError(reason, status))
-
-
-class UpstreamError(Exception):
-    def __init__(self, message: str, status: int) -> None:
-        super().__init__(message)
-        self.status = status
-
-
-# --- HTTP --------------------------------------------------------------------------
 
 
 def _error(status: int, message: str, kind: str) -> web.Response:
@@ -458,23 +363,20 @@ def make_app(batcher: Batcher, max_tokens: int, drop_sampling: bool) -> web.Appl
 
         # Stream: send headers and SSE comments while the batch runs, so neither the
         # caller nor anything between gives up on a silent connection.
-        response = web.StreamResponse(
-            headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}
-        )
+        headers = {"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}
+        response = web.StreamResponse(headers=headers)
         await response.prepare(request)
         task = asyncio.ensure_future(batcher.complete(params))
-        while not task.done():
-            await asyncio.wait({task}, timeout=15)
-            if not task.done():
-                await response.write(b": waiting for batch\n\n")
+        while not (await asyncio.wait({task}, timeout=15))[0]:
+            await response.write(b": waiting for batch\n\n")
         try:
             completion = to_openai(task.result(), body["model"])
         except (BadRequest, UpstreamError) as e:
             error = {"error": {"message": str(e), "type": "api_error"}}
             await response.write(f"data: {json.dumps(error)}\n\n".encode())
             return response
-        include_usage = (body.get("stream_options") or {}).get("include_usage", False)
-        for event in sse_events(completion, include_usage):
+        options = body.get("stream_options") or {}
+        for event in sse_events(completion, options.get("include_usage", False)):
             await response.write(event)
         await response.write_eof()
         return response
@@ -493,38 +395,28 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8787)
-    parser.add_argument(
-        "--window",
-        type=float,
-        default=10.0,
-        help="Seconds to collect requests before submitting a batch",
-    )
-    parser.add_argument("--max-requests", type=int, default=10_000)
-    parser.add_argument(
-        "--poll", type=float, default=20.0, help="Seconds between polls"
-    )
-    parser.add_argument("--retries", type=int, default=2)
-    parser.add_argument(
-        "--max-tokens",
-        type=int,
-        default=4096,
-        help="max_tokens for requests that set none (Anthropic requires one)",
-    )
-    parser.add_argument("--extra-params", type=json.loads, default={})
-    parser.add_argument("--drop-sampling", action="store_true")
-    parser.add_argument("--api-key-env", default="ANTHROPIC_API_KEY")
-    parser.add_argument("--base-url", default=None, help="Anthropic API base URL")
-    parser.add_argument("--log", default=None, help="Append per-batch JSON lines here")
+    arg = parser.add_argument
+    arg("--host", default="127.0.0.1")
+    arg("--port", type=int, default=8787)
+    window_help = "Seconds to collect requests before submitting a batch"
+    arg("--window", type=float, default=10.0, help=window_help)
+    arg("--max-requests", type=int, default=10_000)
+    arg("--poll", type=float, default=20.0, help="Seconds between polls")
+    arg("--retries", type=int, default=2)
+    max_tokens_help = "max_tokens for requests that set none (Anthropic requires one)"
+    arg("--max-tokens", type=int, default=4096, help=max_tokens_help)
+    arg("--extra-params", type=json.loads, default={})
+    arg("--drop-sampling", action="store_true")
+    arg("--api-key-env", default="ANTHROPIC_API_KEY")
+    arg("--base-url", help="Anthropic API base URL")
+    arg("--log", help="Append per-batch JSON lines here")
     args = parser.parse_args(argv)
     if not 1 <= args.max_requests <= 100_000:
         parser.error("--max-requests must be 1 to 100000 (Anthropic's batch limit)")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
-    client = anthropic.AsyncAnthropic(
-        api_key=os.environ.get(args.api_key_env), base_url=args.base_url
-    )
+    key = os.environ.get(args.api_key_env)
+    client = anthropic.AsyncAnthropic(api_key=key, base_url=args.base_url)
     batcher = Batcher(
         client,
         args.window,
@@ -534,11 +426,8 @@ def main(argv: list[str] | None = None) -> None:
         args.extra_params,
         args.log,
     )
-    web.run_app(
-        make_app(batcher, args.max_tokens, args.drop_sampling),
-        host=args.host,
-        port=args.port,
-    )
+    app = make_app(batcher, args.max_tokens, args.drop_sampling)
+    web.run_app(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

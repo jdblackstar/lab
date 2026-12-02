@@ -68,24 +68,10 @@ def problems(rows: list[dict], asked: int, repeats: int) -> list[str]:
 def run_model(
     model: str, questions: Path, evals: Path, eval_args: list[str]
 ) -> subprocess.CompletedProcess:
-    cmd = [
-        str(RUNNER),
-        str(ENV_DIR),
-        "menu-taste",
-        "-m",
-        model,
-        "--env.taskset.questions-path",
-        str(questions),
-        "--output-dir",
-        str(evals),
-        "--run.name",
-        slug(model),
-        "--clean",
-        "True",
-        "--dashboard",
-        "False",
-        *eval_args,
-    ]
+    cmd = [str(RUNNER), str(ENV_DIR), "menu-taste", "-m", model]
+    cmd += ["--env.taskset.questions-path", str(questions), "--output-dir", str(evals)]
+    cmd += ["--run.name", slug(model), "--clean", "True", "--dashboard", "False"]
+    cmd += eval_args
     print(f"==> {model}: {shlex.join(cmd)}", file=sys.stderr, flush=True)
     return subprocess.run(cmd, stdout=sys.stderr)  # stdout carries only the results
 

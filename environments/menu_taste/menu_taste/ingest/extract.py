@@ -91,11 +91,15 @@ def _messages(doc: SourceDoc) -> list[dict]:
     return [{"role": "user", "content": content}]
 
 
-def _result(message) -> ExtractionResult:
+def _check_stop(message) -> None:
     if message.stop_reason == "refusal":
         raise ExtractionError(f"model declined: {message.stop_details}")
     if message.stop_reason == "max_tokens":
         raise ExtractionError("output hit max_tokens; split the document and retry")
+
+
+def _result(message) -> ExtractionResult:
+    _check_stop(message)
     text = "".join(b.text for b in message.content if b.type == "text")
     try:
         return ExtractionResult.model_validate_json(text)
@@ -245,11 +249,7 @@ def extract_menus(
         **extra,
     ) as stream:
         message = stream.get_final_message()
-
-    if message.stop_reason == "refusal":
-        raise ExtractionError(f"model declined: {message.stop_details}")
-    if message.stop_reason == "max_tokens":
-        raise ExtractionError("output hit max_tokens; split the document and retry")
+    _check_stop(message)
     if message.parsed_output is None:
         raise ExtractionError(
             f"no structured output (stop_reason={message.stop_reason})"

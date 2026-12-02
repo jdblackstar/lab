@@ -23,9 +23,8 @@ from pathlib import Path
 import numpy as np
 
 from .baselines import bar, infer_season, season_pick, words
-from .cloze import LETTERS
+from .cloze import LETTERS, MISSING_MARKER
 from .questions import load_meta, load_question_set, rotate
-from .render import MISSING_MARKER
 from .schema import Season
 
 _ANSWER = re.compile(r"<answer>(.*?)</answer>", re.IGNORECASE | re.DOTALL)
@@ -108,22 +107,15 @@ def _episode_rows(episode: dict) -> list[dict]:
 
     data = episode["task"]["data"]
     failed = episode.get("ok") is False or bool(episode.get("errors"))
+    row = {"id": data["id"], "rotation": data.get("rotation", 0)}
     return [
         {
-            "id": data["id"],
-            "rotation": data.get("rotation", 0),
+            **row,
             "completion": vf.Trace.model_validate(trace).last_reply,
             "error": failed or trace.get("ok") is False or bool(trace.get("errors")),
         }
         for trace in episode["traces"]
-    ] or [
-        {
-            "id": data["id"],
-            "rotation": data.get("rotation", 0),
-            "completion": "",
-            "error": True,
-        }
-    ]
+    ] or [{**row, "completion": "", "error": True}]
 
 
 def grade(records: dict[str, dict], run: list[dict]) -> list[dict]:
@@ -162,13 +154,6 @@ def bootstrap(values: dict[str, list[float]], reps: int = 2000, seed: int = 0):
     return sums.sum() / counts.sum(), *np.percentile(stats, [2.5, 97.5])
 
 
-def _by_menu(graded, value) -> dict[str, list[float]]:
-    out = defaultdict(list)
-    for g in graded:
-        out[g["menu_id"]].append(value(g))
-    return out
-
-
 RULE = "most words shared with the menu"
 CUTS = [
     "answer shares the most words with the menu (rule right)",
@@ -199,11 +184,13 @@ def word_cuts(rec: dict) -> list[str]:
     return cuts + [CUTS[3]] * (answer == 0)
 
 
-def _accuracy(graded: list[dict]) -> str:
+def _accuracy(graded: list[dict], fmt="{:.1%} ({:.1%}–{:.1%})", empty="–") -> str:
     if not graded:
-        return "–"
-    acc, lo, hi = bootstrap(_by_menu(graded, lambda x: float(x["correct"])))
-    return f"{acc:.1%} ({lo:.1%}–{hi:.1%})"
+        return empty
+    by_menu = defaultdict(list)
+    for g in graded:
+        by_menu[g["menu_id"]].append(float(g["correct"]))
+    return fmt.format(*bootstrap(by_menu))
 
 
 def agreed_wrong(graded: dict[str, list[dict]]) -> dict[str, int]:
@@ -294,11 +281,7 @@ def report(
         answered = f"{asked} of {len(records)}"
         if len(g) != asked:
             answered += f" ({len(g)} answers)"
-        if g:
-            acc, lo, hi = bootstrap(_by_menu(g, lambda x: float(x["correct"])))
-            scores = f"{acc:.1%} | {lo:.1%}–{hi:.1%}"
-        else:  # an empty collected run has no accuracy to report
-            scores = "– | –"
+        scores = _accuracy(g, "{:.1%} | {:.1%}–{:.1%}", "– | –")
         lines.append(
             f"| {label} | {answered} | {scores} | {unparsed} | {errored[label]} |"
         )
@@ -310,30 +293,30 @@ def report(
             f"{b['accuracy']:.1%} | {b['low']:.1%}–{b['high']:.1%} | | |"
         )
 
-    lines += ["", "By course:", ""]
-    courses = Counter(r["info"]["course"] for r in records.values())
-    lines.append("| Course | Questions | " + " | ".join(graded) + " |")
-    lines.append("| --- | --- |" + " --- |" * len(graded))
-    for course, n in courses.most_common():
-        cells = []
-        for g in graded.values():
-            hits = [x["correct"] for x in g if x["course"] == course]
-            cells.append(f"{np.mean(hits):.0%} ({len(hits)})" if hits else "–")
-        lines.append(f"| {course} | {n} | " + " | ".join(cells) + " |")
+    def table(title, column, groups, of):
+        """Rows of accuracy per group; ``of(x)`` is the group of a graded answer."""
+        lines.extend(["", f"{title}:", ""])
+        lines.append(f"| {column} | Questions | " + " | ".join(graded) + " |")
+        lines.append("| --- | --- |" + " --- |" * len(graded))
+        for group, n in groups:
+            cells = []
+            for g in graded.values():
+                hits = [x["correct"] for x in g if of(x) == group]
+                cells.append(f"{np.mean(hits):.0%} ({len(hits)})" if hits else "–")
+            lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
 
+    courses = Counter(r["info"]["course"] for r in records.values())
+    table("By course", "Course", courses.most_common(), lambda x: x["course"])
     # Season is part of what the task asks about, so this splits rather than removes it:
     # a model strong only on the first row knows produce, not composition.
     cues = {i: season_cue(rec) for i, rec in records.items()}
-    lines += ["", "By season cue:", ""]
-    lines.append("| Season cue | Questions | " + " | ".join(graded) + " |")
-    lines.append("| --- | --- |" + " --- |" * len(graded))
-    for cue in SEASON_CUES:
-        n = sum(c == cue for c in cues.values())
-        cells = []
-        for g in graded.values():
-            hits = [x["correct"] for x in g if cues[x["id"]] == cue]
-            cells.append(f"{np.mean(hits):.0%} ({len(hits)})" if hits else "–")
-        lines.append(f"| {cue} | {n} | " + " | ".join(cells) + " |")
+    counts = Counter(cues.values())
+    table(
+        "By season cue",
+        "Season cue",
+        [(c, counts[c]) for c in SEASON_CUES],
+        lambda x: cues[x["id"]],
+    )
 
     cuts = {qid: word_cuts(rec) for qid, rec in records.items()}
     lines += [

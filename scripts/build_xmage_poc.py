@@ -42,17 +42,8 @@ def main() -> None:
     if not source.exists():
         source.parent.mkdir(parents=True, exist_ok=True)
         run(["git", "init", str(source)])
-        run(
-            [
-                "git",
-                "-C",
-                str(source),
-                "remote",
-                "add",
-                "origin",
-                "https://github.com/magefree/mage.git",
-            ]
-        )
+        origin = "https://github.com/magefree/mage.git"
+        run(["git", "-C", str(source), "remote", "add", "origin", origin])
         run(["git", "-C", str(source), "fetch", "--depth=1", "origin", REVISION])
         run(["git", "-C", str(source), "checkout", "--detach", REVISION])
     revision = subprocess.check_output(

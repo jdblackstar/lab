@@ -13,8 +13,25 @@ import hashlib
 import html
 import json
 import re
-from dataclasses import dataclass
 
+SYSTEM = (
+    "You pilot one seat in a Magic: The Gathering fixture game. "
+    "Each user message contains your current player observation and an indexed action list. "
+    "You may reason before committing to an action. End your reply with exactly one "
+    '<answer>{"action": 0}</answer> block, selecting an offered integer index. '
+    "Put any visible reasoning before the answer block and nothing after it. "
+    "The answer must contain only that JSON object, optionally in a JSON code fence. "
+    "If you omit reasoning, a bare JSON object or a single JSON code fence is also valid. "
+    "You see your own hand and public information. Your recent history contains only your seat's decisions. "
+    "Your registered decklist is provided below; use it to plan your strategy and mulligans. "
+    "Counts describe the starting deck, not its current library contents or draw order. "
+    "You can select individual attackers and blockers, remove combat selections, or finish a selection. "
+    "The engine may ask separately for targets, modes, and mana payment. "
+    "Prompts that offer only one action, such as a pass-only priority stop or a mana payment "
+    "with one usable source, are answered automatically between your decisions. "
+    "Choose actions to win the game."
+)
+DECK_CONTEXT_MARKER = "\nRegistered deck (your seat only):\n"
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TEXT_INSTRUCTIONS = (
     " Observations are compact text. # references identify objects within that decision; "
@@ -42,26 +59,27 @@ def rule_entry(card: dict) -> tuple[str, str] | None:
     return key, f"{name}: {rules}"
 
 
+def dicts(value):
+    """Every dict nested in `value`, depth first, parents before children."""
+    if isinstance(value, dict):
+        yield value
+        value = value.values()
+    elif not isinstance(value, list):
+        return
+    for item in value:
+        yield from dicts(item)
+
+
 def public_card_rules(observation: dict) -> dict[str, str]:
     """Extract ONLY definitions actually delivered to this seat, including faces."""
     entries = {}
-
-    def visit(value):
-        if isinstance(value, dict):
-            if "name" in value and "rules" in value:
-                entry = rule_entry(value)
-                if entry:
-                    key, text = entry
-                    if key in entries and entries[key] != text:
-                        raise ValueError("Public rule key collision")
-                    entries[key] = text
-            for item in value.values():
-                visit(item)
-        elif isinstance(value, list):
-            for item in value:
-                visit(item)
-
-    visit({k: v for k, v in observation["view"].items() if k != "myHelperEmblems"})
+    view = {k: v for k, v in observation["view"].items() if k != "myHelperEmblems"}
+    for card in dicts(view):
+        if "name" in card and "rules" in card and (entry := rule_entry(card)):
+            key, text = entry
+            if key in entries and entries[key] != text:
+                raise ValueError("Public rule key collision")
+            entries[key] = text
     return entries
 
 
@@ -71,37 +89,25 @@ def glossary_text(entries: dict[str, str]) -> str:
     )
 
 
-COLORS = (
-    ("white", "W"),
-    ("blue", "U"),
-    ("black", "B"),
-    ("red", "R"),
-    ("green", "G"),
-)
+def system_message(deck_context: dict, glossary: dict[str, str] | None) -> str:
+    """A seat's system message; `glossary` is None for json observations."""
+    system = SYSTEM
+    if glossary is not None:
+        system += TEXT_INSTRUCTIONS + glossary_text(glossary)
+    return system + DECK_CONTEXT_MARKER + json.dumps(deck_context)
+
+
+COLORS = tuple(zip(("white", "blue", "black", "red", "green"), "WUBRG"))
 MANA = (*COLORS, ("colorless", "C"))
 CARD_FLAGS = (
-    "summoningSickness",
-    "faceDown",
-    "transformed",
-    "flipped",
-    "copy",
-    "isToken",
-    "morphed",
-    "disguised",
-    "manifested",
-    "cloaked",
-    "mutated",
-)
-SPLIT_FIELDS = (
-    "leftSplitName",
-    "leftSplitCostsStr",
-    "leftSplitTypeLine",
-    "leftSplitRules",
-    "rightSplitName",
-    "rightSplitCostsStr",
-    "rightSplitTypeLine",
-    "rightSplitRules",
-)
+    "summoningSickness faceDown transformed flipped copy isToken morphed disguised "
+    "manifested cloaked mutated"
+).split()
+SPLIT_FIELDS = [
+    f"{side}Split{part}"
+    for side in ("left", "right")
+    for part in ("Name", "CostsStr", "TypeLine", "Rules")
+]
 
 
 def render_observation(
@@ -117,7 +123,7 @@ def render_observation(
     are retained. No deck knowledge, inferred draws, or omniscient file access.
     """
     view = observation["view"]
-    refs = _Refs.of(observation)
+    refs = _Refs(observation)
     stack = view.get("stack", {})
     lines = _header(observation, refs)
     lines += _play_draw(observation, refs, pilot_play_order, starting_player)
@@ -134,24 +140,26 @@ def render_observation(
     return "\n".join(lines)
 
 
-@dataclass(frozen=True)
 class _Refs:
-    """How one observation's object and player UUIDs are shown to the model.
-
+    """How one observation's object and player UUIDs are shown to the model:
     ``aliases`` maps each UUID to its shortest collision-free ``#`` prefix,
-    ``players`` maps player ids to names, and ``names`` maps every named
-    object id to its name (players first, then the first name found in the view).
-    """
+    ``players`` maps player ids to names, and ``names`` maps every named object
+    id to its name (players first, then the first name found in the view)."""
 
-    aliases: dict[str, str]
-    players: dict[str, str]
-    names: dict[str, str]
-
-    @classmethod
-    def of(cls, observation: dict) -> _Refs:
+    def __init__(self, observation: dict):
         view = observation["view"]
-        players = {p["playerId"]: p["name"] for p in view.get("players", [])}
-        return cls(_aliases(observation), players, _names(view, players))
+        self.players = {p["playerId"]: p["name"] for p in view.get("players", [])}
+        ids = sorted(set(UUID.findall(json.dumps(observation))))
+        self.aliases = {}
+        for oid in ids:
+            length = 8
+            while any(o != oid and o[:length] == oid[:length] for o in ids):
+                length += 1
+            self.aliases[oid] = "#" + oid[:length]
+        self.names = dict(self.players)
+        for value in dicts(view):
+            if "id" in value and "name" in value:
+                self.names.setdefault(value["id"], plain(value["name"]))
 
     def ref(self, oid) -> str:
         if oid in self.players:
@@ -167,34 +175,6 @@ class _Refs:
 
     def counters(self, items) -> str:
         return ",".join(f"{self.text(c['name'])}:{c['count']}" for c in items)
-
-
-def _aliases(observation: dict) -> dict[str, str]:
-    ids = sorted(set(UUID.findall(json.dumps(observation))))
-    aliases = {}
-    for oid in ids:
-        length = 8
-        while any(other != oid and other[:length] == oid[:length] for other in ids):
-            length += 1
-        aliases[oid] = "#" + oid[:length]
-    return aliases
-
-
-def _names(view: dict, players: dict[str, str]) -> dict[str, str]:
-    names = dict(players)
-
-    def visit(value):
-        if isinstance(value, dict):
-            if "id" in value and "name" in value:
-                names.setdefault(value["id"], plain(value["name"]))
-            for item in value.values():
-                visit(item)
-        elif isinstance(value, list):
-            for item in value:
-                visit(item)
-
-    visit(view)
-    return names
 
 
 def _header(observation: dict, refs: _Refs) -> list[str]:
