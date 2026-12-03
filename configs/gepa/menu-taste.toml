@@ -1,8 +1,8 @@
 # GEPA over menu-taste, which sets Task.system_prompt for GEPA to optimize.
-# Run from the environment project (the root pins legacy verifiers):
+# Run from the environment project, where menu-taste is installed:
 #
 #   cd environments/menu_taste
-#   uv run vf-gepa @ ../../configs/gepa/base.toml --dry-run
+#   uv run vf-gepa @ ../../configs/gepa/menu-taste.toml --dry-run
 #
 # GEPA reads only the train half of a family split (`menu-taste-questions build ...
 # --eval-fraction 0.2`, see the README's "Training on this"); its train and val tasks

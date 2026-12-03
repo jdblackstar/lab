@@ -1,7 +1,5 @@
 # RL on menu-taste: train on some menu families, evaluate on families held out from
 # training. Written in prime-rl's own schema (prime-rl d61df56, examples/basic/*/rl.toml).
-# The other configs/rl/*.toml use the retired shared-LoRA shape (a top-level `model`
-# and `[[env]]`), which `prime train` 0.17 rejects.
 #
 # Build the split first (environments/menu_taste/README.md, "Training on this"):
 #
