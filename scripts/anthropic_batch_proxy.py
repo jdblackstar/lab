@@ -29,10 +29,18 @@ Failed requests in a batch (server errors, expiry) go into the next batch, up to
 keeps nothing on disk: if it stops, requests in flight fail and their batches still
 bill. ``--log`` appends one JSON line per batch (id, counts, token usage) for cost
 accounting.
+
+``--cache FILE`` makes runs resumable without paying twice: every result is appended to
+FILE, and a request identical to one already paid for (same model, messages, and
+settings) is answered from it, once per stored result, so three identical rollouts use
+three stored answers. Submitted batch IDs go to ``FILE.batches``; at start the proxy
+collects the results of any batch an earlier proxy submitted but never read, such as one
+stopped mid-batch.
 """
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -198,16 +206,25 @@ def sse_events(completion: dict, include_usage: bool) -> list[bytes]:
     return [f"data: {e}\n\n".encode() for e in events]
 
 
+def request_key(params: dict) -> str:
+    """Identical requests (e.g. the same question asked again) share this key."""
+    blob = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()[:40]
+
+
 @dataclass
 class Pending:
     params: dict
     future: asyncio.Future
     attempts: int = 0
+    # "<request key>_<nonce>": the key lets a later proxy file the result.
     custom_id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
 
 class Batcher:
-    def __init__(self, client, window, max_requests, poll, retries, extra, log_path):
+    def __init__(
+        self, client, window, max_requests, poll, retries, extra, log_path, cache=None
+    ):
         self.client = client
         self.window = window
         self.max_requests = max_requests
@@ -218,11 +235,73 @@ class Batcher:
         self.queue: list[Pending] = []
         self.wake = asyncio.Event()
         self.tasks: set[asyncio.Task] = set()
+        # --cache: every result ever paid for, by request key; `used` counts how many
+        # of them this process has handed out, so N identical requests get N answers.
+        self.cache_path = cache
+        self.cache: dict[str, list[dict]] = {}
+        self.used: dict[str, int] = {}
+        self.harvested: set[str] = set()
+        if cache and os.path.exists(cache):
+            with open(cache) as f:
+                for line in f:
+                    r = json.loads(line)
+                    if "batch_id" in r:
+                        self.harvested.add(r["batch_id"])
+                    else:
+                        self.cache.setdefault(r["key"], []).append(r["message"])
+
+    def _remember(self, record: dict) -> None:
+        with open(self.cache_path, "a") as f:
+            f.write(json.dumps(record) + "\n")
+
+    def _store(self, key: str, message: dict, consumed: bool) -> None:
+        self.cache.setdefault(key, []).append(message)
+        if consumed:
+            self.used[key] = self.used.get(key, 0) + 1
+        if self.cache_path:
+            self._remember({"key": key, "message": message})
+
+    async def harvest(self) -> None:
+        """File the results of batches an earlier proxy submitted but never read (it
+        was stopped mid-batch), so their answers aren't paid for again."""
+        if not self.cache_path:
+            return
+        pending = set()
+        log_file = self.cache_path + ".batches"
+        if os.path.exists(log_file):
+            with open(log_file) as f:
+                pending = {json.loads(line)["batch_id"] for line in f}
+        for batch_id in sorted(pending - self.harvested):
+            batch = await self.client.messages.batches.retrieve(batch_id)
+            if batch.processing_status != "ended":
+                log.warning("batch %s from an earlier run is still running", batch_id)
+                continue
+            usage = {"input_tokens": 0, "output_tokens": 0}
+            n, model = 0, None
+            async for result in await self.client.messages.batches.results(batch_id):
+                if result.result.type == "succeeded":
+                    message = result.result.message.model_dump(mode="json")
+                    for k in usage:
+                        usage[k] += message["usage"].get(k) or 0
+                    self._store(result.custom_id.split("_")[0], message, False)
+                    n, model = n + 1, message.get("model")
+            self._log_batch(batch, model, usage)
+            self._remember({"batch_id": batch_id})
+            self.harvested.add(batch_id)
+            log.info("harvested %d result(s) from earlier batch %s", n, batch_id)
 
     async def complete(self, params: dict) -> dict:
         """Queue one request; return its Message (as a dict) once its batch ends."""
+        params = {**params, **self.extra}
+        key = request_key(params)
+        used = self.used.get(key, 0)
+        if used < len(self.cache.get(key, [])):
+            self.used[key] = used + 1
+            return self.cache[key][used]
         future = asyncio.get_running_loop().create_future()
-        self.enqueue(Pending({**params, **self.extra}, future))
+        self.enqueue(
+            Pending(params, future, custom_id=f"{key}_{uuid.uuid4().hex[:16]}")
+        )
         return await future
 
     def enqueue(self, item: Pending) -> None:
@@ -253,6 +332,9 @@ class Batcher:
                 self._retry_or_fail(p, f"batch create failed: {e}", 502)
             return
         log.info("batch %s: %d request(s)", batch.id, len(items))
+        if self.cache_path:
+            with open(self.cache_path + ".batches", "a") as f:
+                f.write(json.dumps({"batch_id": batch.id}) + "\n")
         while batch.processing_status != "ended":
             await asyncio.sleep(self.poll)
             try:
@@ -281,19 +363,25 @@ class Batcher:
                     await asyncio.sleep(delay)
         for p in by_id.values():  # unread, or missing from the results
             self._retry_or_fail(p, reason, 502, retry)
-        counts = batch.request_counts.model_dump()
-        log.info("batch %s ended: %s", batch.id, counts)
-        if self.log_path:
-            with open(self.log_path, "a") as f:
-                entry = {
-                    "batch_id": batch.id,
-                    "model": items[0].params["model"],
-                    "created_at": batch.created_at.isoformat(),
-                    "ended_at": batch.ended_at and batch.ended_at.isoformat(),
-                    "request_counts": counts,
-                    "usage": usage,
-                }
-                f.write(json.dumps(entry) + "\n")
+        log.info("batch %s ended: %s", batch.id, batch.request_counts.model_dump())
+        self._log_batch(batch, items[0].params["model"], usage)
+        if self.cache_path:
+            self._remember({"batch_id": batch.id})
+            self.harvested.add(batch.id)
+
+    def _log_batch(self, batch, model, usage: dict) -> None:
+        if not self.log_path:
+            return
+        entry = {
+            "batch_id": batch.id,
+            "model": model,
+            "created_at": batch.created_at.isoformat(),
+            "ended_at": batch.ended_at and batch.ended_at.isoformat(),
+            "request_counts": batch.request_counts.model_dump(),
+            "usage": usage,
+        }
+        with open(self.log_path, "a") as f:
+            f.write(json.dumps(entry) + "\n")
 
     async def _read_results(self, batch_id, by_id, usage) -> None:
         async for result in await self.client.messages.batches.results(batch_id):
@@ -305,6 +393,7 @@ class Batcher:
                 message = outcome.message.model_dump(mode="json")
                 for k in usage:
                     usage[k] += message["usage"].get(k) or 0
+                self._store(result.custom_id.split("_")[0], message, True)
                 p.future.set_result(message)
             elif outcome.type != "errored":  # expired or canceled
                 self._retry_or_fail(p, f"request {outcome.type}", 504)
@@ -382,6 +471,10 @@ def make_app(batcher: Batcher, max_tokens: int, drop_sampling: bool) -> web.Appl
         return response
 
     async def start(app: web.Application) -> None:
+        try:
+            await batcher.harvest()
+        except Exception:  # noqa: BLE001 - serving matters more; the next start retries
+            log.exception("harvesting earlier batches failed")
         app["runner"] = asyncio.create_task(batcher.run())
 
     app = web.Application(client_max_size=256 * 1024**2)
@@ -410,6 +503,11 @@ def main(argv: list[str] | None = None) -> None:
     arg("--api-key-env", default="ANTHROPIC_API_KEY")
     arg("--base-url", help="Anthropic API base URL")
     arg("--log", help="Append per-batch JSON lines here")
+    cache_help = (
+        "JSONL of every paid result; identical requests are answered from it, "
+        "and batches an earlier proxy left unread are collected into it at start"
+    )
+    arg("--cache", help=cache_help)
     args = parser.parse_args(argv)
     if not 1 <= args.max_requests <= 100_000:
         parser.error("--max-requests must be 1 to 100000 (Anthropic's batch limit)")
@@ -425,6 +523,7 @@ def main(argv: list[str] | None = None) -> None:
         args.retries,
         args.extra_params,
         args.log,
+        args.cache,
     )
     app = make_app(batcher, args.max_tokens, args.drop_sampling)
     web.run_app(app, host=args.host, port=args.port)
