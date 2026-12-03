@@ -39,7 +39,7 @@ def test_headers_split_the_row_into_courses_with_service_and_choice():
             "Squash Risotto (V)",
             "Sourdough Bread, Local Bakery",
             "Dessert Bar",
-            "Apricot Linzer Bar (GF)",
+            "Zorbleberry Moon Bar (GF)",
         ),
         menu_id="m",
     )
@@ -48,7 +48,7 @@ def test_headers_split_the_row_into_courses_with_service_and_choice():
         (Course.salad, ["Frisée Salad"]),
         (Course.main, ["Halibut", "Pork Chop"]),
         (Course.main, ["Squash Risotto"]),
-        (Course.dessert, ["Apricot Linzer Bar"]),
+        (Course.dessert, ["Zorbleberry Moon Bar"]),
         (Course.bread, ["Sourdough Bread, Local Bakery"]),
     ]
     passed, _, entrees, veg, dessert, bread = menu.sections
@@ -82,7 +82,7 @@ def test_things_the_caterer_did_not_serve_are_left_out():
             ("Late night bites", "selection tbd"),
             "Staff Meal",
             ("Cheese Display", "Provided by Jordan Example"),
-            ("Late Night Tacos", "client to source tortillas"),
+            ("Late Night Tacos", "client to source the zorble wraps"),
             "++",
         ),
         menu_id="m",
@@ -123,9 +123,9 @@ def test_choose_n_over_a_longer_list_is_a_proposal_but_over_n_dishes_is_the_choi
 def test_dish_names_that_contain_header_words_stay_dishes():
     menu, _ = parse_row(
         _row(
-            "Breakfast Kolaches",
-            "Walnut Pie Bar",
-            "Speck Flat Bread",
+            "Breakfast Zorble Buns",
+            "Glimmernut Pie Bar",
+            "Quorlish Flat Bread",
             "Late Night Snack",
             "Fries",
         ),
@@ -133,10 +133,10 @@ def test_dish_names_that_contain_header_words_stay_dishes():
     )
     by_course = {s.course: [i.name for i in s.items] for s in menu.sections}
     assert by_course[Course.late_night] == ["Fries"]
-    assert by_course[Course.dessert] == ["Walnut Pie Bar"]
+    assert by_course[Course.dessert] == ["Glimmernut Pie Bar"]
     assert sorted(by_course[Course.other]) == [
-        "Breakfast Kolaches",
-        "Speck Flat Bread",
+        "Breakfast Zorble Buns",
+        "Quorlish Flat Bread",
     ]
 
 
