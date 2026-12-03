@@ -10,11 +10,34 @@ season, and service style.
 - **Type:** single turn, multiple choice
 - **Reward:** `correct_choice` (1 if the letter in `<answer>` tags is right); metric
   `answered` (a valid letter was given)
+- **Data:** the real menu corpus and its question sets are private, shared under an
+  NDA, and not in this repository. The package bundles a sample of 13 synthetic menus
+  (93 questions) so the eval runs end to end; scores on it mean nothing.
+- **Results:** none published. See [Results](#results).
 
 Built on verifiers 0.4 (`verifiers.v1`): the package exports `MenuTasteTaskset` and
 `MenuTasteEnv`. The env pins a plain chat: the `null` harness with no tools, the local
 subprocess runtime, and one reply per question (`max_turns` 1). It refuses harnesses
 that execute code, since a shell on the evaluator host could read the answer key.
+
+## Install
+
+Install from a clone of this repository, from its root, then check the bundled answer
+keys without a model:
+
+```bash
+git clone https://github.com/jdblackstar/lab.git
+cd lab
+uv venv --python 3.12 && source .venv/bin/activate
+uv tool install prime    # if the Prime CLI is not installed yet
+prime env install menu-taste
+menu-taste-validate      # valid_rate 1.0 in the run's summary.json
+```
+
+`prime env install` resolves the bare name `menu-taste` to `environments/menu_taste` and
+installs into the active virtual environment. To work on the environment itself,
+`cd environments/menu_taste && uv sync --extra dev` instead. To evaluate a model, see
+[Reproduction](#reproduction).
 
 ## What the key is, and what it isn't
 
@@ -354,7 +377,7 @@ fewer menus than an unsplit build does, so don't compare their scores with v1 sc
 
 **The transfer test.** Train on the train families
 ([`configs/rl/menu-taste.toml`](../../configs/rl/menu-taste.toml), or GEPA with
-[`configs/gepa/base.toml`](../../configs/gepa/base.toml)). Then score the trained model
+[`configs/gepa/menu-taste.toml`](../../configs/gepa/menu-taste.toml)). Then score the trained model
 and the same model untrained on the eval families, on the same questions and rotations.
 The RL config's eval runs before step 0, which gives the untrained number. Report both
 with `menu-taste-score`, along with the eval set's baselines.
@@ -493,5 +516,5 @@ make the question set and corpus unreadable (`chmod 000`) while they run, and ch
 afterward that each agent only read its batch and wrote its answers. Batched answers
 come from a different setup than one-question API calls (a long context, a coding-agent
 system prompt), so don't compare those scores with API eval scores. Keep batches
-small (the default is 15): with 25 per batch, Haiku's accuracy fell from about 49% to
-40% on the last five questions.
+small (the default is 15): with 25 per batch, Haiku's accuracy dropped noticeably on the last
+five questions of each batch.
