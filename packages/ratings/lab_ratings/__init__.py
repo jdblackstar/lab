@@ -1,4 +1,4 @@
-"""Rate models and bots from every eval on one Elo scale (Bradley-Terry).
+"""Rate models and bots on one Elo scale per eval (Bradley-Terry).
 
 README.md documents the record format and the rules.
 """
@@ -179,15 +179,30 @@ def read_records(path: Path):
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("paths", nargs="+", type=Path)
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        type=Path,
+        help="Eval output directories, or .jsonl / .jsonl.zst trace and game files",
+    )
     parser.add_argument(
         "--anchor",
         action="append",
         metavar="[EVAL=]PLAYER",
         help="Player rated 0, for every eval or one (default: random)",
     )
-    parser.add_argument("--prior", type=float, default=1.0)
-    parser.add_argument("--samples", type=int, default=1000)
+    parser.add_argument(
+        "--prior",
+        type=float,
+        default=1.0,
+        help="Drawn games added between each player and the anchor (default: 1)",
+    )
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=1000,
+        help="Bootstrap resamples for the intervals (default: 1000)",
+    )
     parser.add_argument("--output", type=Path, help="Also write the ratings as JSON")
     args = parser.parse_args(argv)
     anchors = dict(
