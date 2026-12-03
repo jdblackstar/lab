@@ -4,6 +4,7 @@ description = "dbt-native pipeline debugging benchmark (scenario corpus + verifi
 version = "0.2.0"
 requires-python = ">=3.11"
 readme = "README.md"
+license = "MIT"
 tags = ["multi-turn", "tool-use", "dbt", "analytics", "eval"]
 dependencies = [
     "verifiers>=0.4.0",
@@ -32,6 +33,7 @@ include = [
     "dbt_debugger/scenarios/**/*.json",
     "pyproject.toml",
     "README.md",
+    "LICENSE",
     "spec/**/*.md",
     "validation/**/*.md",
     "validation/**/*.json",
