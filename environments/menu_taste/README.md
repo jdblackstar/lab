@@ -397,11 +397,10 @@ menus to Prime.
 
 ## Known gaps
 
-- No human ceiling yet (see [What the key is](#what-the-key-is-and-what-it-isnt)). On
-  the 300-question subset, all three runs chose the same wrong dish on 47 questions
-  (16%). Some are honest toss-ups (one dessert bar against another). Score a person's
-  sample, and have a chef judge the `--agreed-wrong` questions, to find out how many
-  are unfair.
+- No human ceiling yet (see [What the key is](#what-the-key-is-and-what-it-isnt)). When
+  several runs choose the same wrong dish, some questions may be honest toss-ups (one
+  dessert bar against another). Score a person's sample, and have a chef judge the
+  `--agreed-wrong` questions, to find out how many are unfair.
 - One caterer. The schema can label a second corpus, but none exists yet.
 - Frozen v1 predates two fixes, so it still has their problems until v2 is rebuilt
   from the corpus (`menu-taste-questions build`): boards and platters under a "passed"
