@@ -1,8 +1,9 @@
 [project]
 name = "lab"
 version = "0.1.0"
-description = "Add your description here"
+description = "Open verifiers v1 evals: xmage-poc, dbt-debugger, and menu-taste"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "verifiers>=0.4.0",
