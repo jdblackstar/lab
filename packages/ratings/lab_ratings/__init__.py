@@ -44,7 +44,8 @@ def player(agent_config: dict) -> str:
     """A model seat's player: model id plus endpoint host and identity settings."""
     sampling = agent_config.get("sampling") or {}
     base_url = (agent_config.get("client") or {}).get("base_url")
-    host = urlparse(base_url).netloc if base_url else None
+    # The host without its port: a local proxy on another port is the same endpoint.
+    host = urlparse(base_url).hostname if base_url else None
     settings = ([f"host={host}"] if host else []) + [
         f"{key}={value if isinstance(value, str) else json.dumps(value, sort_keys=True)}"
         for key in IDENTITY_SETTINGS
@@ -60,9 +61,11 @@ def read_game(record: dict) -> Game | str:
         match, seats = record.get("match"), {}
     else:
         match = traces[0]["info"].get("match") if traces else None
-        seats = {t["info"]["seat"]: t for t in traces}
+        seats = {t["info"].get("seat"): t for t in traces}
     if match is None:
         return "no_match"
+    if None in seats:  # the episode failed before a model took its seat
+        return "error"
     players = {
         **match["bots"],
         **{seat: player(t["agent"]["config"]) for seat, t in seats.items()},

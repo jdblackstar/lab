@@ -52,12 +52,17 @@ def test_player_is_the_model_plus_host_temperature_and_thinking_only():
             ("https://api.pinference.ai/api/v1", "PRIME_API_KEY"),
             ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
             ("http://localhost:8000/v1", "EMPTY"),
+            ("http://127.0.0.1:8787/v1", "ANTHROPIC_API_KEY"),
+            ("http://127.0.0.1:8790/v1", "ANTHROPIC_API_KEY"),
         )
     ]
+    # A local proxy moved to another port stays one player.
     assert [player(c) for c in via] == [
         "m [host=api.pinference.ai]",
         "m [host=openrouter.ai]",
-        "m [host=localhost:8000]",
+        "m [host=localhost]",
+        "m [host=127.0.0.1]",
+        "m [host=127.0.0.1]",
     ]
 
 
@@ -110,6 +115,15 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
         stops={"player_a": "max_output_tokens"},
     )
     assert games([against_bot])[0][0].winner == "player_b"
+    # An episode that errored before seating its model has no seat to rate.
+    unseated = episode(
+        {"player_a": A},
+        bots={"player_b": "scripted_v1"},
+        finished=False,
+        winner=None,
+        errors={"player_a": [{"type": "ProviderError"}]},
+    )
+    del unseated["traces"][0]["info"]["seat"]
     skipped = {
         # A provider failure says nothing about strength, even next to a limit.
         "error": [
@@ -123,6 +137,7 @@ def test_a_model_that_hits_its_limit_forfeits_but_errors_are_skipped():
                 stops={"player_b": "max_turns"},
                 errors={"player_a": [{"type": "ProviderError"}]},
             ),
+            unseated,
         ],
         # Nor does a deadline, even when the other seat hit its turn limit.
         "timeout": [
