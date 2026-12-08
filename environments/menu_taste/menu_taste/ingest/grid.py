@@ -286,10 +286,11 @@ def _misplaced(
         if _PASTA.search(name):
             return Course.pasta, None
         return (Course.main, None) if _PROTEIN.search(name) else None
+    station = _STATION_ITEM.search(name) or _DESSERT_STATION.search(name)
     if _DESSERT.search(name) and (
         section.course is Course.hors_doeuvres or _DESSERT_STATION.search(name)
     ):
-        return Course.dessert, section.service
+        return Course.dessert, ServiceStyle.stations if station else section.service
     if section.service is ServiceStyle.passed and _STATION_DISH.search(name):
         course = Course.raw_bar if _RAW_BAR.search(name) else section.course
         return course, ServiceStyle.stations
@@ -325,6 +326,7 @@ def parse_row(
     header_texts: list[str] = []
     notes: list[str] = []
     pick_counts: dict[int, int] = {}
+    marked_alternates: set[int] = set()  # "(AF)" or "(HOST ONLY)" on the dish itself
 
     def start(header: str, description: str = "", inherit_course: bool = False) -> None:
         nonlocal current, dropping, role, kind, drop_off
@@ -410,6 +412,7 @@ def parse_row(
             header_texts.append(title)  # "Wedding Cake provided by client" is a hint
             continue
         item_role = role
+        marked = bool(_ALLERGY_FRIENDLY.search(title) or _ONE_PERSON.search(title))
         if _ALLERGY_FRIENDLY.search(title):
             item_role = ItemRole.dietary_alternate
         if _ONE_PERSON.search(title):
@@ -426,6 +429,8 @@ def parse_row(
             dietary=dietary,
             role=item_role,
         )
+        if marked:
+            marked_alternates.add(id(item))
         if current is None:
             current = Section(course=Course.other, items=[])
             sections.append(current)
@@ -522,7 +527,8 @@ def parse_row(
             split_off(section, at + k, items, course=course, service=service)
             if course in (Course.dessert, Course.late_night):
                 for item in items:  # a dessert after "VEGAN OPTION" isn't its alternate
-                    item.role = ItemRole.standard
+                    if id(item) not in marked_alternates:
+                        item.role = ItemRole.standard
 
     # House bread served with a course is its own course, not a main or a salad.
     breads = []

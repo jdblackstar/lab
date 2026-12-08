@@ -333,6 +333,7 @@ def test_dishes_under_the_wrong_header_move_to_their_course():
             "PASSED HORS D'OEUVRES",
             "Zorble Fritter",
             "Glorpberry Shortbread Cookie",
+            ("Zorble Sundae Bar (AF)", "dairy-free"),
             ("Oysters on the Half Shell Raw Bar", "mignonette"),
             ("ACTIVE Glorp Hand Roll Station", "two kinds of hand rolls"),
             ("Included with the Hand Roll Station", "pickled ginger"),
@@ -352,6 +353,7 @@ def test_dishes_under_the_wrong_header_move_to_their_course():
     assert _sections(menu) == [
         (Course.hors_doeuvres, ["Zorble Fritter"]),
         (Course.dessert, ["Glorpberry Shortbread Cookie"]),
+        (Course.dessert, ["Zorble Sundae Bar"]),
         (Course.raw_bar, ["Oysters on the Half Shell Raw Bar"]),
         (Course.hors_doeuvres, ["ACTIVE Glorp Hand Roll Station"]),
         (Course.main, ["Grilled Hanger Steak", "Zorble, Leek & Comté Tart"]),
@@ -361,8 +363,10 @@ def test_dishes_under_the_wrong_header_move_to_their_course():
         (Course.late_night, ["Late Night Flatbread Station"]),
         (Course.dessert, ["Rhubarb Zorble Tiramisu"]),
     ]
-    assert menu.sections[0].service is ServiceStyle.passed
-    assert menu.sections[3].service is ServiceStyle.stations
+    passed, cookie, sundae, _, station = menu.sections[:5]
+    assert passed.service is cookie.service is ServiceStyle.passed
+    assert sundae.service is station.service is ServiceStyle.stations
+    assert sundae.items[0].role is ItemRole.dietary_alternate
 
 
 def test_service_notes_are_not_dishes():
