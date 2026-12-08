@@ -19,7 +19,9 @@ usually a few minutes and at most 24 hours, so give rollouts no short timeouts.
 Batching only pays off when many requests wait at once, so run many rollouts
 concurrently (``-c``). Converted: system and developer messages, text and image
 (data URL) content, tools, tool calls and results, ``tool_choice``, ``max_tokens``,
-``temperature``, ``top_p``, and ``stop``. Thinking blocks are left out of replies.
+``temperature``, ``top_p``, ``stop``, and ``reasoning_effort`` (as
+``output_config.effort``, so ``--sampling.reasoning-effort`` sets and records a run's
+effort). Thinking blocks are left out of replies.
 ``--extra-params`` adds fields to every request, such as
 ``'{"thinking": {"type": "disabled"}}'``; ``--drop-sampling`` removes temperature and
 top_p for models that reject them.
@@ -137,6 +139,8 @@ def to_anthropic(body: dict, default_max_tokens: int) -> dict:
     for key in ("temperature", "top_p"):
         if body.get(key) is not None:
             params[key] = body[key]
+    if body.get("reasoning_effort") is not None:
+        params["output_config"] = {"effort": body["reasoning_effort"]}
     if stop := body.get("stop"):
         params["stop_sequences"] = [stop] if isinstance(stop, str) else list(stop)
     tools = body.get("tools") or []
@@ -163,7 +167,11 @@ def to_openai(message: dict, model: str) -> dict:
             call["function"]["name"] = block["name"]
             call["function"]["arguments"] = json.dumps(block["input"])
             calls.append(call)
-    reply: dict = {"role": "assistant", "content": "".join(text) or None}
+    # null content only beside tool calls: a text-less reply, such as a refusal, is "".
+    reply: dict = {
+        "role": "assistant",
+        "content": "".join(text) or (None if calls else ""),
+    }
     if calls:
         reply["tool_calls"] = calls
     usage = message.get("usage") or {}
