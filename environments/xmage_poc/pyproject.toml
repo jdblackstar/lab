@@ -1,6 +1,6 @@
 [project]
 name = "xmage-poc"
-description = "Fixture-limited XMage pilot protocol and private-state recording proof of concept"
+description = "Models play Magic: The Gathering in the XMage engine, with audited private-state recordings"
 readme = "README.md"
 license = "MIT"
 tags = ["mtg", "xmage", "eval"]

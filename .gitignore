@@ -17,6 +17,7 @@ wheels/
 
 # Local Prime / Verifiers eval outputs (e.g. prime eval run default save paths)
 environments/*/outputs/
+/outputs/
 external/
 
 # Amp portal metadata is generated per orb.

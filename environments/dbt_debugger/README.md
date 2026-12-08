@@ -1,8 +1,8 @@
 # dbt-debugger
 
-`dbt-debugger` is a Verifiers environment I use to evaluate models on **data-engineering debugging tasks**: triaging ambiguous stakeholder symptoms, investigating dbt models and sources, collecting grounded evidence, and producing correct diagnoses, including the discipline to recognize false alarms.
+`dbt-debugger` is a verifiers v1 environment that evaluates models on **data-engineering debugging tasks**: triaging ambiguous stakeholder symptoms, investigating dbt models and sources, collecting grounded evidence, and producing correct diagnoses, including the discipline to recognize false alarms.
 
-## Why I Use It
+## Why
 
 Most data-quality incidents are not syntax errors. They are ambiguous stakeholder reports: "revenue doubled", "bookings are missing", "finance and ops disagree", or "historical spend moved". A useful agent has to inspect the project, reason through dbt model lineage, ground claims in source rows and run history, and know when **not** to rewrite a healthy warehouse model.
 
@@ -53,6 +53,24 @@ See [`spec/runtime_mapping.md`](spec/runtime_mapping.md) for how a scenario runs
 
 Local execution uses **`dbt-duckdb`** and bundled `sample_data` loaded into DuckDB to match `sources.yml`. No external warehouse is needed.
 
+## Results
+
+No model results are published yet. The environment, its 10 scenarios, and its scoring are ready to run; a multi-model run over all 10 scenarios is the next step.
+
+## Install
+
+Install from a clone of this repository, from its root:
+
+```bash
+git clone https://github.com/jdblackstar/lab.git
+cd lab
+uv venv --python 3.12 && source .venv/bin/activate
+uv tool install prime    # if the Prime CLI is not installed yet
+prime env install dbt-debugger
+```
+
+`prime env install` resolves the bare name `dbt-debugger` to `environments/dbt_debugger`, so run it from the repository root, and installs into the active virtual environment. To work on the environment itself, `cd environments/dbt_debugger && uv sync --extra dev` instead.
+
 ## Layout
 
 
@@ -79,6 +97,8 @@ cd environments/dbt_debugger
 uv run python validation/validate_scenarios.py
 ```
 
+It prints `OK: 10 scenario(s)` for this release's corpus.
+
 ## Unit tests
 
 ```bash
@@ -97,6 +117,8 @@ Tests run `dbt compile` per scenario with the dbt installed alongside the runnin
 cd environments/dbt_debugger
 uv run vf-validate dbt-debugger --runtime.type subprocess
 ```
+
+On this release, every scenario passes both checks (`valid_rate` 1.0 in the run's `summary.json`: 10/10 gold, 10/10 noop). Like every `vf-validate`, it exits 0 even when checks fail, so read `valid_rate`. CI runs it on every pull request through `scripts/smoke_prime_lifecycle.sh`.
 
 ## Eval
 
@@ -124,22 +146,6 @@ scripts/prime_rl_eval.sh environments/dbt_debugger dbt-debugger \
   -m deepseek/deepseek-v4-flash -n 1 -r 1 -c 1 \
   --select.include.ids '["join_fanout_exec_revenue"]' --env.agent.max-turns 25
 ```
-
-To install the package for other tooling (for example `vf-validate`), `prime env install dbt-debugger -p /path/to/environments` still works.
-
-## Current Verification Snapshot
-
-Local gates currently pass:
-
-```bash
-uv run python validation/validate_scenarios.py
-uv run --extra dev pytest tests/ -v
-uv run vf-validate dbt-debugger --runtime.type subprocess
-```
-
-Expected result: 10 scenario files validate, the test suite passes, and `vf-validate` reports 10/10 valid gold and noop checks.
-
-The most recent model smoke (`deepseek/deepseek-v4-flash`, first three scenarios) was run with verifiers 0.4.0's `vf-eval`, before evals switched to prime-rl's `uv run eval` (`scripts/prime_rl_eval.sh`). It completed with no rollout errors: two rollouts hit the 20-turn cap and one stopped on `diagnosis_accepted` after its diagnosis was stored. All three scored a strict pass of `0.0`.
 
 ## Configuration
 

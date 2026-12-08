@@ -157,7 +157,7 @@ def looks_like_header(text: str, description: str = "") -> bool:
     if all_caps or _CONTINUES.match(t):
         return True
     # Mixed-case labels ("Passed Canapés", "Late Night Snack") use only header words, so
-    # "Apricot Linzer Bar" and "Breakfast Kolaches" stay dishes.
+    # "Zorbleberry Moon Bar" and "Breakfast Zorble Buns" stay dishes.
     words = [w for w in re.split(r"[\s/&+,.!-]+", t.lower()) if w and not w.isdigit()]
     return bool(words) and all(w in MIXED_CASE_HEADER_VOCAB for w in words)
 

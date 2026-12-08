@@ -14,11 +14,17 @@ This package is MIT licensed ([`LICENSE`](LICENSE)). The XMage runtime it instal
 
 ## Install
 
+Install from a clone of this repository, from its root:
+
 ```bash
+git clone https://github.com/jdblackstar/lab.git
+cd lab
+uv venv --python 3.12 && source .venv/bin/activate
+uv tool install prime    # if the Prime CLI is not installed yet
 prime env install xmage-poc
 ```
 
-The install downloads a prebuilt XMage runtime: one shaded JAR with pinned XMage (`afab346e`), its full card module, and the bridge. You don't need Maven or the XMage source build. [`xmage_poc/runtime/release.json`](xmage_poc/runtime/release.json) names the GitHub Release and the SHA-256 of each asset. The build hook [`hatch_build.py`](hatch_build.py) verifies both checksums before it moves an asset into `xmage_poc/runtime/`, and a mismatch fails the install. The same hook runs for editable installs, wheels, and wheels built from the sdist, so `prime env push` publishes a wheel that already contains the JAR.
+`prime env install` resolves the bare name `xmage-poc` to `environments/xmage_poc`, so run it from the repository root, and installs into the active virtual environment. The install downloads a prebuilt XMage runtime: one shaded JAR with pinned XMage (`afab346e`), its full card module, and the bridge. You don't need Maven or the XMage source build. [`xmage_poc/runtime/release.json`](xmage_poc/runtime/release.json) names the GitHub Release and the SHA-256 of each asset. The build hook [`hatch_build.py`](hatch_build.py) verifies both checksums before it moves an asset into `xmage_poc/runtime/`, and a mismatch fails the install. The same hook runs for editable installs, wheels, and wheels built from the sdist, so `prime env push` publishes a wheel that already contains the JAR.
 
 ## Run
 
@@ -26,11 +32,17 @@ The install downloads a prebuilt XMage runtime: one shaded JAR with pinned XMage
 scripts/prime_rl_eval.sh environments/xmage_poc @ configs/eval/xmage-real-model-pilot.toml
 ```
 
-`configs/eval/xmage-pilot-smoke.toml` and `scripts/smoke_xmage_poc_eval.py` drive the same path with a scripted local endpoint and make no paid model calls.
+This plays 8 games with `openai/gpt-4.1-nano` on Prime Inference, so it needs `PRIME_API_KEY`, and it streams the run to your Prime Evaluations tab. Pass `-m <model>` to pilot another model. `configs/eval/xmage-pilot-smoke.toml` and `scripts/smoke_xmage_poc_eval.py` drive the same path with a scripted local endpoint and make no paid model calls.
 
 ## Results: Claude vs `scripted_v1`, 100 games each
 
 Four Claude models each piloted the same 100 games against the `scripted_v1` opponent: Haiku 4.5 and Sonnet 4.5 on 2026-11-16, and Haiku 5.5 and Sonnet 5.5 on 2026-11-20 and 21. Every game finished and passed the recording audit. [`examples/scripted-v1-100-game-results.csv`](examples/scripted-v1-100-game-results.csv) has one row per game and model, and every number below can be recomputed from it. The 5.5 runs used a few different settings, listed in [What differs for the 5.5 runs](#what-differs-for-the-55-runs).
+
+Read these results with three limits in mind:
+
+- **Older code.** All four runs used runtime `xmage-runtime-v3`, and the 5.5 runs used this environment at `bd0ea88`. `main` now pins `xmage-runtime-v5` and has since added checkpoint resume, per-seat rewards under `self_play`, and Java version checks. None of those changes is meant to alter play against `scripted_v1`, but the results have not been reproduced on `main`.
+- **Thinking off.** Neither generation used extended thinking. The 5.5 models think by default, so they ran with it turned down to its lowest setting, which is not how they ship.
+- **Small, easy sample.** 100 games per model against a weak scripted opponent, with two fixture decks. The intervals are wide, and the four models are not cleanly separated.
 
 | | Haiku 4.5 | Sonnet 4.5 | Haiku 5.5 | Sonnet 5.5 |
 | --- | --- | --- | --- | --- |
@@ -130,7 +142,7 @@ For Haiku 5.5, use `-m claude-haiku-5-5` and its own `--env.output-dir` and `--r
 
 ## Rating models against each other
 
-`scripted_v1` is too weak to separate strong models: Sonnet 5.5's 96 wins in 100 games put it anywhere from about 410 to 750 Elo above `scripted_v1` (95% bootstrap interval). Games between closer opponents carry more information, so models can also play each other. Under `self_play`, the `rival` agent plays the other seat, and it can pin its own model, settings, and endpoint, for example `--env.opponent self_play --env.rival.model claude-haiku-5-5`, with `--env.rival.sampling.*` and `--env.rival.client.*`. The run's `-m` model is the pilot. Each seat's reward is `seat_win`, its own win. With the default balanced factors, every block of eight games gives each model both decks, both seats, and both play orders.
+`scripted_v1` is too weak to separate strong models: Sonnet 5.5 won 96 of 100 games (95% interval 90–98%), so a much stronger model could not score much higher. Games between closer opponents carry more information, so the environment also lets models play each other. No model-vs-model games have been published yet. Under `self_play`, the `rival` agent plays the other seat, and it can pin its own model, settings, and endpoint, for example `--env.opponent self_play --env.rival.model claude-haiku-5-5`, with `--env.rival.sampling.*` and `--env.rival.client.*`. The run's `-m` model is the pilot. Each seat's reward is `seat_win`, its own win. With the default balanced factors, every block of eight games gives each model both decks, both seats, and both play orders.
 
 Every trace records the game in `info["match"]`, and [`lab-ratings`](../../packages/ratings) rates every player on one Elo scale from any mix of runs:
 
