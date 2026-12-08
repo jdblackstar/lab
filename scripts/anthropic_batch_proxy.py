@@ -243,11 +243,10 @@ class Batcher:
         self.queue: list[Pending] = []
         self.wake = asyncio.Event()
         self.tasks: set[asyncio.Task] = set()
-        # --cache: every result ever paid for, by request key; `used` counts how many
-        # of them this process has handed out, so N identical requests get N answers.
+        # --cache: paid results this process hasn't handed out yet, by request key;
+        # each is given out once, so N identical requests get N different answers.
         self.cache_path = cache
         self.cache: dict[str, list[dict]] = {}
-        self.used: dict[str, int] = {}
         self.harvested: set[str] = set()
         self.stored: set[str] = set()  # custom_ids already in the cache
         if cache and os.path.exists(cache):
@@ -271,10 +270,9 @@ class Batcher:
         if custom_id in self.stored:  # a batch whose read failed partway, read again
             return False
         key = custom_id.split("_")[0]
-        self.cache.setdefault(key, []).append(message)
+        if not consumed:  # one its caller got isn't available again in this process
+            self.cache.setdefault(key, []).append(message)
         self.stored.add(custom_id)
-        if consumed:
-            self.used[key] = self.used.get(key, 0) + 1
         self._remember({"key": key, "id": custom_id, "message": message})
         return True
 
@@ -328,10 +326,8 @@ class Batcher:
         """Queue one request; return its Message (as a dict) once its batch ends."""
         params = {**params, **self.extra}
         key = request_key(params)
-        used = self.used.get(key, 0)
-        if used < len(self.cache.get(key, [])):
-            self.used[key] = used + 1
-            return self.cache[key][used]
+        if self.cache.get(key):
+            return self.cache[key].pop(0)
         future = asyncio.get_running_loop().create_future()
         self.enqueue(
             Pending(params, future, custom_id=f"{key}_{uuid.uuid4().hex[:16]}")
