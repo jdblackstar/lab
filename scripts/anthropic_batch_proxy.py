@@ -266,6 +266,8 @@ class Batcher:
 
     def _store(self, custom_id: str, message: dict, consumed: bool) -> bool:
         """Cache one result; False if it was already cached."""
+        if not self.cache_path:  # without --cache, answer nothing from memory
+            return True
         if custom_id in self.stored:  # a batch whose read failed partway, read again
             return False
         key = custom_id.split("_")[0]
@@ -273,8 +275,7 @@ class Batcher:
         self.stored.add(custom_id)
         if consumed:
             self.used[key] = self.used.get(key, 0) + 1
-        if self.cache_path:
-            self._remember({"key": key, "id": custom_id, "message": message})
+        self._remember({"key": key, "id": custom_id, "message": message})
         return True
 
     async def harvest(self) -> None:
