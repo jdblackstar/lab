@@ -289,21 +289,35 @@ class Batcher:
             with open(log_file) as f:
                 pending = {json.loads(line)["batch_id"] for line in f}
         for batch_id in sorted(pending - self.harvested):
-            batch = await self.client.messages.batches.retrieve(batch_id)
-            while batch.processing_status != "ended":
-                log.info("waiting for batch %s from an earlier run", batch_id)
+            while True:
+                try:
+                    batch = await self.client.messages.batches.retrieve(batch_id)
+                except (anthropic.APIConnectionError, *THROTTLED):
+                    log.warning("checking earlier batch %s failed; retrying", batch_id)
+                else:
+                    if batch.processing_status == "ended":
+                        break
+                    log.info("waiting for batch %s from an earlier run", batch_id)
                 await asyncio.sleep(self.poll)
-                batch = await self.client.messages.batches.retrieve(batch_id)
             usage = {"input_tokens": 0, "output_tokens": 0}
             n, model = 0, None
-            async for result in await self.client.messages.batches.results(batch_id):
-                if result.result.type != "succeeded":
-                    continue
-                message = result.result.message.model_dump(mode="json")
-                if self._store(result.custom_id, message, False):
-                    for k in usage:
-                        usage[k] += message["usage"].get(k) or 0
-                    n, model = n + 1, message.get("model")
+            for delay in (5, 15, 45, None):  # a re-read skips results already cached
+                try:
+                    batches = self.client.messages.batches
+                    async for result in await batches.results(batch_id):
+                        if result.result.type != "succeeded":
+                            continue
+                        message = result.result.message.model_dump(mode="json")
+                        if self._store(result.custom_id, message, False):
+                            for k in usage:
+                                usage[k] += message["usage"].get(k) or 0
+                            n, model = n + 1, message.get("model")
+                    break
+                except Exception:  # noqa: BLE001 - also mid-stream transport errors
+                    if delay is None:
+                        raise
+                    log.warning("reading earlier batch %s failed; retrying", batch_id)
+                    await asyncio.sleep(delay)
             self._log_batch(batch, model, usage)
             self._remember({"batch_id": batch_id})
             self.harvested.add(batch_id)
@@ -405,15 +419,18 @@ class Batcher:
     async def _read_results(self, batch_id, by_id, usage) -> None:
         async for result in await self.client.messages.batches.results(batch_id):
             p = by_id.pop(result.custom_id, None)
-            if p is None or p.future.done():
+            if p is None:
                 continue
             outcome = result.result
-            if outcome.type == "succeeded":
+            if outcome.type == "succeeded":  # paid: cache it even if the caller left
                 message = outcome.message.model_dump(mode="json")
                 for k in usage:
                     usage[k] += message["usage"].get(k) or 0
-                self._store(result.custom_id, message, True)
-                p.future.set_result(message)
+                self._store(result.custom_id, message, not p.future.done())
+                if not p.future.done():
+                    p.future.set_result(message)
+            elif p.future.done():
+                continue
             elif outcome.type != "errored":  # expired or canceled
                 self._retry_or_fail(p, f"request {outcome.type}", 504)
             elif (error := outcome.error.error).type == "invalid_request_error":
@@ -490,10 +507,9 @@ def make_app(batcher: Batcher, max_tokens: int, drop_sampling: bool) -> web.Appl
         return response
 
     async def start(app: web.Application) -> None:
-        try:
-            await batcher.harvest()
-        except Exception:  # noqa: BLE001 - serving matters more; the next start retries
-            log.exception("harvesting earlier batches failed")
+        # Serving before earlier batches are cached could bill their requests again,
+        # so a harvest that fails for good stops the proxy; the next start retries.
+        await batcher.harvest()
         app["runner"] = asyncio.create_task(batcher.run())
 
     app = web.Application(client_max_size=256 * 1024**2)
