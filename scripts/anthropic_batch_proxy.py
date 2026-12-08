@@ -423,9 +423,14 @@ class Batcher:
                 message = outcome.message.model_dump(mode="json")
                 for k in usage:
                     usage[k] += message["usage"].get(k) or 0
-                self._store(result.custom_id, message, not p.future.done())
-                if not p.future.done():
+                # Answer the caller first, so a failed cache write can't hang it.
+                waiting = not p.future.done()
+                if waiting:
                     p.future.set_result(message)
+                try:
+                    self._store(result.custom_id, message, waiting)
+                except OSError:
+                    log.exception("caching result %s failed", result.custom_id)
             elif p.future.done():
                 continue
             elif outcome.type != "errored":  # expired or canceled
