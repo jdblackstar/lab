@@ -372,7 +372,7 @@ def test_dishes_under_the_wrong_header_move_to_their_course():
 def test_service_notes_are_not_dishes():
     menu, _ = parse_row(
         _row(
-            "CANAPÉS - PASSED",
+            "CANAPÉS - PASSED @ 6pm",
             "Zorble Puff",
             "FAMILY STYLE DINNER: GARDEN ROOM @ 6:30pm",
             "Grilled Glorp Chop",

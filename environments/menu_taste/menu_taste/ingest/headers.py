@@ -151,8 +151,12 @@ GUEST_COUNT = re.compile(
 )
 
 
+# "@ 6pm", "6:30 PM"
+_CLOCK = re.compile(r"\s*@?\s*\b\d{1,2}(:\d{2})?\s*[ap]m\b", re.IGNORECASE)
+
+
 def clean_header(text: str) -> str:
-    text = GUEST_COUNT.sub("", _TIME.sub("", text))
+    text = _CLOCK.sub("", GUEST_COUNT.sub("", _TIME.sub("", text)))
     return re.sub(r"\s+", " ", text).strip(" :-–!*#")
 
 
@@ -212,7 +216,7 @@ def split_inline_header(title: str) -> tuple[str | None, str]:
         m
         and looks_like_header(m.group("head"))
         and m.group("rest").strip()
-        and not _is_service_label(m.group("rest"))
+        and not _is_service_label(_CLOCK.sub("", m.group("rest")))
     ):
         return m.group("head").strip(), m.group("rest").strip()
     return None, title
