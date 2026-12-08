@@ -52,7 +52,7 @@ entrees entrée entrées vegetarian vegan veg option options menu reception
 welcome grazing board mini at on the table of choice pre-selected pre-ordered
 alfresco al fresco included with continental to go pick up delivery and cocktail
 hour active chef chef's pizza oven from cart bar platter platters plattered
-pasta
+pasta each ea
 """.split()
 )
 
@@ -97,13 +97,14 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
     ),
     (
         _rx(
-            r"\b(veg\.?|vegetarian|vegan|allergy)[\w\s/&.-]*\b(entr[eé]e|option|opt|meal)\b|\bveg(etarian)?\s*opt"
+            r"\b(veg\.?|vegetarian|vegan|allergy)[\w\s/&.-]*\b(entr[eé]e|option|opt|meal)\b|\bveg(etarian)?\s*opt|"
+            r"\bspecial entr[eé]e\b"
         ),
         {"course": Course.main, "role": ItemRole.dietary_alternate},
     ),
     (_rx(r"\blate night\b"), {"course": Course.late_night}),
     (
-        _rx(r"\b(desserts?|sweets|ice cream|gelato|sundae|cake)\b"),
+        _rx(r"\b(desserts?|sweets|ice cream|gelato|sundae|affogato|cake)\b"),
         {"course": Course.dessert},
     ),
     (
@@ -142,9 +143,24 @@ _TIME = re.compile(
 _CONTINUES = _rx(r"^(served with|included (in|with)|each box contains)\b")
 
 
+# "@ 130 guests", "(at 120 guests)", "Priced at 85 guests." are counts, not names.
+GUEST_COUNT = re.compile(
+    r"\s*\(\s*(at|for)\s+\d+\s*guests\)"
+    r"|\s*(@\s*|(priced\s+|based\s+)?(at|for)\s+)\d+\s*(guests|ppl|people)\b\.?",
+    re.IGNORECASE,
+)
+
+
 def clean_header(text: str) -> str:
-    text = _TIME.sub("", text)
+    text = GUEST_COUNT.sub("", _TIME.sub("", text))
     return re.sub(r"\s+", " ", text).strip(" :-–!*#")
+
+
+def _only_header_words(text: str) -> bool:
+    words = [
+        w for w in re.split(r"[\s/&+,.!-]+", text.lower()) if w and not w.isdigit()
+    ]
+    return bool(words) and all(w in MIXED_CASE_HEADER_VOCAB for w in words)
 
 
 def looks_like_header(text: str, description: str = "") -> bool:
@@ -152,14 +168,14 @@ def looks_like_header(text: str, description: str = "") -> bool:
     t = clean_header(text)
     if not t or not HEADER_WORDS.search(t):
         return False
-    letters = [c for c in t if c.isalpha()]
+    # Dietary tags keep their own casing: "VEGAN PLATE (GF/Soy Free)" is all caps.
+    letters = [c for c in re.sub(r"\([^()]*\)", "", t) if c.isalpha()]
     all_caps = bool(letters) and all(c.isupper() for c in letters)
     if all_caps or _CONTINUES.match(t):
         return True
     # Mixed-case labels ("Passed Canapés", "Late Night Snack") use only header words, so
     # "Zorbleberry Moon Bar" and "Breakfast Zorble Buns" stay dishes.
-    words = [w for w in re.split(r"[\s/&+,.!-]+", t.lower()) if w and not w.isdigit()]
-    return bool(words) and all(w in MIXED_CASE_HEADER_VOCAB for w in words)
+    return _only_header_words(t)
 
 
 def classify_header(text: str) -> HeaderInfo:
@@ -183,9 +199,20 @@ _INLINE = re.compile(
 )
 
 
+def _is_service_label(text: str) -> bool:
+    """'PASSED' or 'SERVED AT STATION': how a course is served, naming no dish."""
+    return _only_header_words(text) and any(p.search(text) for p, _ in _SERVICE_RULES)
+
+
 def split_inline_header(title: str) -> tuple[str | None, str]:
     """'SALAD COURSE: Frisée' -> ('SALAD COURSE', 'Frisée')."""
     m = _INLINE.match(title)
-    if m and looks_like_header(m.group("head")) and m.group("rest").strip():
+    # "CANAPÉS - PASSED" is one header, not a header and a dish.
+    if (
+        m
+        and looks_like_header(m.group("head"))
+        and m.group("rest").strip()
+        and not _is_service_label(m.group("rest"))
+    ):
         return m.group("head").strip(), m.group("rest").strip()
     return None, title

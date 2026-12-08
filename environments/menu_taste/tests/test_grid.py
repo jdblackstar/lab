@@ -325,3 +325,81 @@ def test_boards_and_platters_under_a_passed_header_are_a_display():
     assert passed.service is ServiceStyle.passed
     assert display.service is ServiceStyle.display
     assert display.items[0].dietary == [Dietary.vegetarian]
+
+
+def test_dishes_under_the_wrong_header_move_to_their_course():
+    menu, _ = parse_row(
+        _row(
+            "PASSED HORS D'OEUVRES",
+            "Zorble Fritter",
+            "Glorpberry Shortbread Cookie",
+            ("Oysters on the Half Shell Raw Bar", "mignonette"),
+            ("ACTIVE Glorp Hand Roll Station", "two kinds of hand rolls"),
+            ("Included with the Hand Roll Station", "pickled ginger"),
+            "FAMILY-STYLE ENTREES",
+            "Grilled Hanger Steak",
+            "Zorble, Leek & Comté Tart",
+            ("Glorpberry Sundae Bar", "three flavors"),
+            "PETITE SWEETS STATION",
+            "Blorp Brownies",
+            "Gluten-Free Rigatoni, Zorble Ragù",
+            ("Late Night Flatbread Station", "choice of two"),
+            "FOURTH COURSE",
+            "Rhubarb Zorble Tiramisu",
+        ),
+        menu_id="m",
+    )
+    assert _sections(menu) == [
+        (Course.hors_doeuvres, ["Zorble Fritter"]),
+        (Course.dessert, ["Glorpberry Shortbread Cookie"]),
+        (Course.raw_bar, ["Oysters on the Half Shell Raw Bar"]),
+        (Course.hors_doeuvres, ["ACTIVE Glorp Hand Roll Station"]),
+        (Course.main, ["Grilled Hanger Steak", "Zorble, Leek & Comté Tart"]),
+        (Course.dessert, ["Glorpberry Sundae Bar"]),
+        (Course.dessert, ["Blorp Brownies"]),
+        (Course.pasta, ["Gluten-Free Rigatoni, Zorble Ragù"]),
+        (Course.late_night, ["Late Night Flatbread Station"]),
+        (Course.dessert, ["Rhubarb Zorble Tiramisu"]),
+    ]
+    assert menu.sections[0].service is ServiceStyle.passed
+    assert menu.sections[3].service is ServiceStyle.stations
+
+
+def test_service_notes_are_not_dishes():
+    menu, _ = parse_row(
+        _row(
+            "CANAPÉS - PASSED",
+            "Zorble Puff",
+            "FAMILY STYLE DINNER: GARDEN ROOM @ 6:30pm",
+            "Grilled Glorp Chop",
+            "Charred Zorble Steak (AF)",
+            "Cultured Butter at each table",
+            "Zorble Flatbread at Each Table",
+            ("Glorp Noodle Station", "two noodle bowls"),
+            ("accompaniments", "chili crisp, scallions"),
+            ("VEGAN PLATE (GF/Soy Free)", "for up to 5% of guests"),
+            "Sourdough Bread",
+            "PETITE SWEETS STATION @ 80 guests",
+            "Blorp Tart",
+        ),
+        menu_id="m",
+    )
+    assert _sections(menu) == [
+        (Course.hors_doeuvres, ["Zorble Puff"]),
+        (
+            Course.main,
+            [
+                "Grilled Glorp Chop",
+                "Charred Zorble Steak",
+                "Zorble Flatbread",
+                "Glorp Noodle Station",
+            ],
+        ),
+        (Course.dessert, ["Blorp Tart"]),
+        (Course.bread, ["Sourdough Bread"]),
+    ]
+    assert menu.sections[0].service is ServiceStyle.passed
+    assert menu.sections[2].heading == "PETITE SWEETS STATION"
+    roles = {i.name: i.role for i in menu.items()}
+    assert roles["Charred Zorble Steak"] is ItemRole.dietary_alternate
+    assert roles["Grilled Glorp Chop"] is ItemRole.standard

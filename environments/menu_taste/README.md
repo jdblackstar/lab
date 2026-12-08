@@ -206,8 +206,15 @@ service, splits "SALAD COURSE: Frisée Salad" cells, reads dietary tags like "(V
 reads "*GF" tags, treats "Ramen Station" as a sub-header when its dishes are listed
 after it (and as the dish when nothing is), moves house bread and sides listed with
 entrées into their own courses, moves boards and platters listed under a "passed"
-heading to a display section, and leaves out vendor and staff meals, items the client
-provided, placeholders ("TBD", "tasting only"), and exact duplicate rows. "Choose 4"
+heading to a display section, and stations and bars there to their own stations
+section. Dishes the export filed under the wrong header move to their course: a dessert
+station after the mains, a dessert in the bites, pasta or a late-night station after
+the desserts, and the dish under a numbered course ("FOURTH COURSE"). A tart, cake, or
+pie with savory words ("Onion & Comté Tart") isn't a dessert, and an "(AF)" dish is the
+allergy-friendly alternate. Service notes stay out of the dishes: "Olive Oil on Each Table",
+"CANAPÉS - PASSED", event times, guest counts, and "accompaniments" lines. It
+leaves out vendor and staff meals, items the client provided, placeholders ("TBD",
+"tasting only"), and exact duplicate rows. "Choose 4"
 over a longer list marks a proposal (catalog). `--scrub-file` lists business, supplier,
 and venue names to remove, one per line; it identifies the caterer, so keep it in
 `private/`.
@@ -408,6 +415,11 @@ menus to Prime.
   answer; `import-grid` now moves them to a display section), and wrong options matched
   whether the answer had dietary tags, not which ones. Re-import, rebuild, and rerun
   `menu-taste-baselines` before trusting v2.
+- Frozen v2 predates the section fixes above. A four-model review of the 147 v2
+  questions where every model chose the same wrong dish found 27 wrong keys, mostly
+  from section errors; a rebuild from the corpus moves 23 of those dishes out of the
+  slot they were asked from. Rebuilding changes which questions are drawn, so results
+  on v2 don't carry over: rerun models on the rebuilt set.
 - The real corpus mostly has no stated season, so the stated-season row covers few of
   its questions; use the inferred-season row there. On the bundled sample the inferred
   season matches the stated one on 77 of the 87 questions where it makes a guess.
