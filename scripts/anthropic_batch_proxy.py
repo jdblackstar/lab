@@ -37,7 +37,7 @@ FILE, and a request identical to one already paid for (same model, messages, and
 settings) is answered from it, once per stored result, so three identical rollouts use
 three stored answers. Submitted batch IDs go to ``FILE.batches``; at start the proxy
 collects the results of any batch an earlier proxy submitted but never read, such as one
-stopped mid-batch.
+stopped mid-batch, and waits for any of them still processing before it serves.
 """
 
 import argparse
@@ -249,6 +249,7 @@ class Batcher:
         self.cache: dict[str, list[dict]] = {}
         self.used: dict[str, int] = {}
         self.harvested: set[str] = set()
+        self.stored: set[str] = set()  # custom_ids already in the cache
         if cache and os.path.exists(cache):
             with open(cache) as f:
                 for line in f:
@@ -257,21 +258,29 @@ class Batcher:
                         self.harvested.add(r["batch_id"])
                     else:
                         self.cache.setdefault(r["key"], []).append(r["message"])
+                        self.stored.add(r.get("id"))
 
     def _remember(self, record: dict) -> None:
         with open(self.cache_path, "a") as f:
             f.write(json.dumps(record) + "\n")
 
-    def _store(self, key: str, message: dict, consumed: bool) -> None:
+    def _store(self, custom_id: str, message: dict, consumed: bool) -> bool:
+        """Cache one result; False if it was already cached."""
+        if custom_id in self.stored:  # a batch whose read failed partway, read again
+            return False
+        key = custom_id.split("_")[0]
         self.cache.setdefault(key, []).append(message)
+        self.stored.add(custom_id)
         if consumed:
             self.used[key] = self.used.get(key, 0) + 1
         if self.cache_path:
-            self._remember({"key": key, "message": message})
+            self._remember({"key": key, "id": custom_id, "message": message})
+        return True
 
     async def harvest(self) -> None:
         """File the results of batches an earlier proxy submitted but never read (it
-        was stopped mid-batch), so their answers aren't paid for again."""
+        was stopped mid-batch), so their answers aren't paid for again. Waits for any
+        such batch still processing, since a request sent meanwhile would bill twice."""
         if not self.cache_path:
             return
         pending = set()
@@ -281,17 +290,19 @@ class Batcher:
                 pending = {json.loads(line)["batch_id"] for line in f}
         for batch_id in sorted(pending - self.harvested):
             batch = await self.client.messages.batches.retrieve(batch_id)
-            if batch.processing_status != "ended":
-                log.warning("batch %s from an earlier run is still running", batch_id)
-                continue
+            while batch.processing_status != "ended":
+                log.info("waiting for batch %s from an earlier run", batch_id)
+                await asyncio.sleep(self.poll)
+                batch = await self.client.messages.batches.retrieve(batch_id)
             usage = {"input_tokens": 0, "output_tokens": 0}
             n, model = 0, None
             async for result in await self.client.messages.batches.results(batch_id):
-                if result.result.type == "succeeded":
-                    message = result.result.message.model_dump(mode="json")
+                if result.result.type != "succeeded":
+                    continue
+                message = result.result.message.model_dump(mode="json")
+                if self._store(result.custom_id, message, False):
                     for k in usage:
                         usage[k] += message["usage"].get(k) or 0
-                    self._store(result.custom_id.split("_")[0], message, False)
                     n, model = n + 1, message.get("model")
             self._log_batch(batch, model, usage)
             self._remember({"batch_id": batch_id})
@@ -373,7 +384,7 @@ class Batcher:
             self._retry_or_fail(p, reason, 502, retry)
         log.info("batch %s ended: %s", batch.id, batch.request_counts.model_dump())
         self._log_batch(batch, items[0].params["model"], usage)
-        if self.cache_path:
+        if self.cache_path and retry:  # read in full; else the next start reads it
             self._remember({"batch_id": batch.id})
             self.harvested.add(batch.id)
 
@@ -401,7 +412,7 @@ class Batcher:
                 message = outcome.message.model_dump(mode="json")
                 for k in usage:
                     usage[k] += message["usage"].get(k) or 0
-                self._store(result.custom_id.split("_")[0], message, True)
+                self._store(result.custom_id, message, True)
                 p.future.set_result(message)
             elif outcome.type != "errored":  # expired or canceled
                 self._retry_or_fail(p, f"request {outcome.type}", 504)
