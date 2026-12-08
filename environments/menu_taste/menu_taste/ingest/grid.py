@@ -32,6 +32,7 @@ from ..schema import (
     SourceRef,
 )
 from .headers import (
+    GUEST_COUNT,
     classify_header,
     clean_header,
     looks_like_header,
@@ -46,7 +47,8 @@ DIET_TOKENS = {
     **dict.fromkeys(["DF", "DAIRY FREE"], Dietary.dairy_free),
     **dict.fromkeys(["NF", "NUT FREE"], Dietary.nut_free),
 }
-# Tags with no schema field ("AF" = allergy-friendly); stripped from the name.
+# Tags with no schema field; stripped from the name. "AF" marks the allergy-friendly
+# plate served in place of the menu's dish, so the item becomes a dietary alternate.
 IGNORED_DIET_TOKENS = {"AF", "GARLIC", "GARLIC FREE", "SOY FREE"}
 _PARENS = re.compile(r"\s*\(([^()]*)\)")
 _BREAD = re.compile(
@@ -67,15 +69,29 @@ _ONE_PERSON = re.compile(
     r"\s*\((bride|groom|couple|host|dj|officiant)s?\s+only\)", re.IGNORECASE
 )
 _NOT_GUEST_FOOD = re.compile(
-    r"\b(staff|vendor|crew) meals?\b|\binvoice only\b|\bgift tote\b|\braffle\b",
+    r"\b(staff|vendor|crew) (meals?|buffet)\b|\binvoice only\b|\bgift tote\b|\braffle\b",
     re.IGNORECASE,
+)
+_ALLERGY_FRIENDLY = re.compile(r"\((?:[^()]*[/,&+]\s*)?AF\s*(?:[/,&+][^()]*)?\)")
+# Service notes, not dishes: "Olive Oil on Each Table", "CANAPÉS: TERRACE 6pm",
+# "accompaniments" under a station.
+_TABLE_NOTE = re.compile(
+    r"\s*\b(to share\s+)?(on|at)\s+(the\s+|each\s+|ea\.\s*|all\s+)?(dining\s+|guest\s+)?"
+    r"tables?\b(\s+as guests are (sat|seated))?[.\s]*([-–:]\s*)?",
+    re.IGNORECASE,
+)
+_CONDIMENT = re.compile(r"^((whipped|cultured|salted) )?(butter|olive oil|evoo)$", re.I)
+_TIMING = re.compile(r"@\s*\d|\b\d{1,2}(:\d{2})?\s*[ap]m\b", re.IGNORECASE)
+_ACCOMPANIMENTS = re.compile(
+    r"^(accompaniments?|toppings?|condiments?|garnish(es)?|fixings)\b", re.IGNORECASE
 )
 _PICK_COUNT = re.compile(
     r"\b(?:choose|choice of|selection of|select|up to|pick)\s*(?:up to\s*)?(\d+)|\b(\d+)\s+included\b",
     re.IGNORECASE,
 )
 _SIDE_DISH = re.compile(
-    r"\b(potato(es)?|fingerlings?|gratin|rice pilaf|pilaf|polenta|fries|mashed|succotash)\b",
+    r"\b(potato(es)?|fingerlings?|gratin|rice pilaf|pilaf|polenta|fries|mashed|succotash|"
+    r"collard greens)\b",
     re.IGNORECASE,
 )
 _PROTEIN = re.compile(
@@ -83,7 +99,35 @@ _PROTEIN = re.compile(
     r"shrimp|duck|tofu|bass|trout|scallops?|tenderloin|brisket|porchetta|sausage|meatballs?)\b",
     re.IGNORECASE,
 )
-_MOVABLE = {Course.salad, Course.soup, Course.dessert}
+_PASTA = re.compile(
+    r"\b(pasta|penne|farfalle|rigatoni|tortellini|ravioli|gnocchi|gnocchetti|orecchiette|"
+    r"cavatelli|cavatappi|bucatini|lasagna|gemelli|fusilli|linguine|spaghetti|pappardelle|"
+    r"tagliatelle|campanelle)\b",
+    re.IGNORECASE,
+)
+# With a protein, words that make a tart, cake, or pie savory ("Onion & Comté Tart").
+_SAVORY = (
+    r"tomato|ch[eè]vre|goat cheese|blue cheese|brie|camembert|gruy[eè]re|parmesan|"
+    r"pecorino|fontina|cheddar|feta|chanterelle|mushroom|fava|onion|leek|shallot|garlic|"
+    r"pancetta|bacon|prosciutto|guanciale|chorizo|crab|polenta|risotto|lentil|edam[ae]me|"
+    r"edaname|shishito|potato|pizz|white pie|salami|soppressata|pepperoni"
+)
+_DESSERT = re.compile(
+    rf"^(?!.*(\b({_SAVORY})|{_PROTEIN.pattern})).*\b(cookies?|brownies?|blondies?|tarts?|cakes?|cupcakes?|"
+    r"pies?|crisp|cobbler|eclairs?|mousse|panna cotta|cheesecakes?|macarons?|truffles|"
+    r"pot de cr[eè]me|crumb bar|curd bar|sundae|gelato|ice cream|affogato|sorbet|"
+    r"tira ?misu|bark|rocky road)\b",
+    re.IGNORECASE,
+)
+# Desserts that stand alone as a station, wherever the export put them.
+_DESSERT_STATION = re.compile(r"\b(sundae|gelato|ice cream|affogato|sorbet)\b", re.I)
+_LATE_NIGHT = re.compile(r"^late night\b", re.IGNORECASE)
+# Stations and bars are staffed tables, not bites on a tray.
+_STATION_DISH = re.compile(r"\bstation\b|\bbar\b|^active\b", re.IGNORECASE)
+_RAW_BAR = re.compile(r"\braw bar\b|\boysters?\b", re.IGNORECASE)
+# "FOURTH COURSE" says where a dish falls, not what it is.
+_NUMBERED_COURSE = re.compile(r"\b(first|second|third|fourth|fifth) course\b", re.I)
+_MOVABLE = {Course.salad, Course.soup, Course.dessert, Course.other}
 # For sections whose header names no course ("SERVED FAMILY STYLE"), read the dish.
 _ITEM_COURSE = [
     (
@@ -94,7 +138,10 @@ _ITEM_COURSE = [
         Course.side,
     ),
     (
-        re.compile(r"\b(salad|caesar|greens|slaw|chicories)\b", re.IGNORECASE),
+        re.compile(
+            r"\b(salad|caesar|(?<!collard )greens|slaw|chicories|romaine|little gems?)\b",
+            re.IGNORECASE,
+        ),
         Course.salad,
     ),
     (re.compile(r"\b(soup|bisque|chowder|gazpacho)\b", re.IGNORECASE), Course.soup),
@@ -105,19 +152,15 @@ _ITEM_COURSE = [
         ),
         Course.display,
     ),
+    (_PASTA, Course.pasta),
+    (_DESSERT, Course.dessert),
+    # Snacks packed with a boxed lunch are not a course.
     (
         re.compile(
-            r"\b(cookies?|brownies?|blondies?|tarts?|cakes?|cupcakes?|pies?|crisp|cobbler|eclairs?|mousse|panna cotta|cheesecakes?|macarons?|truffles|pot de cr[eè]me|crumb bar|curd bar)\b",
+            r"\b(nuts|cashews|almonds|pecans|walnuts|peanuts|popcorn|chips|pretzels)$",
             re.IGNORECASE,
         ),
-        Course.dessert,
-    ),
-    (
-        re.compile(
-            r"\b(pasta|penne|farfalle|rigatoni|tortellini|ravioli|gnocchi|orecchiette|cavatelli|bucatini|lasagna)\b",
-            re.IGNORECASE,
-        ),
-        Course.pasta,
+        Course.other,
     ),
 ]
 _BOARD = re.compile(r"\b(boards?|platters?|grazing table)\b", re.IGNORECASE)
@@ -231,10 +274,33 @@ def _menu_service(sections: list[Section], drop_off: bool) -> ServiceStyle:
     return styles.most_common(1)[0][0]
 
 
+def _misplaced(
+    section: Section, name: str
+) -> tuple[Course, ServiceStyle | None] | None:
+    """The (course, service) of a dish its header got wrong, or None."""
+    if _LATE_NIGHT.match(name):
+        if section.course is Course.late_night:
+            return None
+        return Course.late_night, section.service
+    if section.course is Course.dessert:
+        if _PASTA.search(name):
+            return Course.pasta, None
+        return (Course.main, None) if _PROTEIN.search(name) else None
+    station = _STATION_ITEM.search(name) or _DESSERT_STATION.search(name)
+    if _DESSERT.search(name) and (
+        section.course is Course.hors_doeuvres or _DESSERT_STATION.search(name)
+    ):
+        return Course.dessert, ServiceStyle.stations if station else section.service
+    if section.service is ServiceStyle.passed and _STATION_DISH.search(name):
+        course = Course.raw_bar if _RAW_BAR.search(name) else section.course
+        return course, ServiceStyle.stations
+    return None
+
+
 def _dish_follows(pairs: list[tuple[str, str]], index: int) -> bool:
     for title, desc in pairs[index + 1 :]:
         title = title.strip()
-        if not title:
+        if not title or _ACCOMPANIMENTS.match(title):
             continue
         head, _ = split_inline_header(title)
         return not (
@@ -260,6 +326,7 @@ def parse_row(
     header_texts: list[str] = []
     notes: list[str] = []
     pick_counts: dict[int, int] = {}
+    marked_alternates: set[int] = set()  # "(AF)" or "(HOST ONLY)" on the dish itself
 
     def start(header: str, description: str = "", inherit_course: bool = False) -> None:
         nonlocal current, dropping, role, kind, drop_off
@@ -300,7 +367,7 @@ def parse_row(
                 pick_counts[id(current)] = int(m.group(1) or m.group(2))
 
     for index, (raw_title, raw_desc) in enumerate(pairs):
-        title, desc = raw_title.strip(), raw_desc.strip()
+        title, desc = GUEST_COUNT.sub("", raw_title).strip(), raw_desc.strip()
         if _JUNK.match(title) and _JUNK.match(desc):
             continue
         if _SAMPLE.search(title):
@@ -310,6 +377,10 @@ def parse_row(
             warnings.append(f"description without a dish: {desc[:40]!r}")
             continue
         head, rest = split_inline_header(title)
+        if head and _TIMING.search(rest):
+            start(head)
+            notes.append(rest)  # "CANAPÉS: TERRACE @ 6pm"
+            continue
         if head:
             start(head)
             title = rest
@@ -326,8 +397,14 @@ def parse_row(
             continue
         if dropping:
             continue
-        if title.startswith("*"):
-            notes.append(title.lstrip("* "))  # "*vegan option for the band"
+        if _TABLE_NOTE.search(title):  # "Olive Oil on Each Table"
+            title = _TABLE_NOTE.sub(" ", title).strip(" -–:.")
+        if (
+            title.startswith("*")  # "*vegan option for the band"
+            or _ACCOMPANIMENTS.match(title)
+            or _CONDIMENT.match(title)
+        ):
+            notes.append(" ".join(filter(None, [title.lstrip("* "), desc])))
             continue
         if _NOT_GUEST_FOOD.search(title) or _PLACEHOLDER.search(f"{title} {desc}"):
             continue
@@ -335,6 +412,9 @@ def parse_row(
             header_texts.append(title)  # "Wedding Cake provided by client" is a hint
             continue
         item_role = role
+        marked = bool(_ALLERGY_FRIENDLY.search(title) or _ONE_PERSON.search(title))
+        if _ALLERGY_FRIENDLY.search(title):
+            item_role = ItemRole.dietary_alternate
         if _ONE_PERSON.search(title):
             title, item_role = _ONE_PERSON.sub("", title), ItemRole.dietary_alternate
         name, dietary = parse_dietary(_LEADING_NOTE.sub("", title))
@@ -349,6 +429,8 @@ def parse_row(
             dietary=dietary,
             role=item_role,
         )
+        if marked:
+            marked_alternates.add(id(item))
         if current is None:
             current = Section(course=Course.other, items=[])
             sections.append(current)
@@ -386,7 +468,8 @@ def parse_row(
             )
             if course:
                 moved.setdefault(course, []).append(item)
-        if moved and sum(map(len, moved.values())) < len(section.items):
+        numbered = _NUMBERED_COURSE.search(section.heading or "")
+        if moved and (numbered or sum(map(len, moved.values())) < len(section.items)):
             at = sections.index(section) + 1
             for k, (course, items) in enumerate(moved.items()):
                 split_off(section, at + k, items, course=course)
@@ -431,6 +514,21 @@ def parse_row(
                 section.model_copy(update={"course": course, "items": items})
             )
     sections = resolved
+
+    # Dishes filed under the wrong header: a late-night station after the desserts, a
+    # dessert station after the mains, pasta in the dessert list, a bar among passed bites.
+    for section in list(sections):
+        moves: dict[tuple, list[Item]] = {}
+        for item in section.items:
+            if dest := _misplaced(section, item.name):
+                moves.setdefault(dest, []).append(item)
+        at = sections.index(section) + 1
+        for k, ((course, service), items) in enumerate(moves.items()):
+            split_off(section, at + k, items, course=course, service=service)
+            if course in (Course.dessert, Course.late_night):
+                for item in items:  # a dessert after "VEGAN OPTION" isn't its alternate
+                    if id(item) not in marked_alternates:
+                        item.role = ItemRole.standard
 
     # House bread served with a course is its own course, not a main or a salad.
     breads = []
