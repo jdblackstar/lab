@@ -108,6 +108,24 @@ def test_skips_slots_without_enough_distractors():
     assert len(build_cloze_items(menus, num_options=2, min_menu_items=1)) == 2
 
 
+def test_avoided_dishes_are_never_wrong_options():
+    menus = _sample()
+    rows = build_cloze_items(menus)
+    # Every dish that served as a wrong option somewhere, which is most of the pool.
+    used = {
+        dish_tokens(o)
+        for r in rows
+        for o in r["info"]["options"]
+        if o != r["info"]["target"]
+    }
+    avoid = frozenset(sorted(used, key=sorted)[::2])
+    kept = build_cloze_items(menus, avoid_options=avoid)
+    assert kept
+    for r in kept:
+        wrong = set(r["info"]["options"]) - {r["info"]["target"]}
+        assert not {dish_tokens(o) for o in wrong} & avoid
+
+
 def test_small_menus_are_not_asked_about_but_still_supply_wrong_options():
     big = _menu(
         "big",

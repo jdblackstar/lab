@@ -5,7 +5,7 @@
 #   uv run vf-gepa @ ../../configs/gepa/menu-taste.toml --dry-run
 #
 # GEPA reads only the train half of a family split (`menu-taste-questions build ...
-# --eval-fraction 0.2`, see the README's "Training on this"); its train and val tasks
+# --eval-fraction 0.5`, see the README's "Training on this"); its train and val tasks
 # both come from it, so the eval half stays unseen. Score the best prompt on the eval
 # half afterward with scripts/prime_rl_eval.sh and
 # `--env.taskset.system-prompt <run>/best_system_prompt.txt`, next to the seed prompt.

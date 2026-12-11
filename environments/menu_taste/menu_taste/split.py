@@ -3,11 +3,14 @@
 - Menus that are versions of each other (the relation behind ``related_menu_ids``,
   joined transitively over every menu) all go to one side.
 - Each side is built from its own menus only, and no eval option, right or wrong, is
-  a dish training showed. Wrong options are drawn from dishes no train menu serves
-  (matched by ``same_dish``, as families are) and no train question shows. A question is dropped if its answer is
-  such a dish, or if any option appears in training text (a menu or an option list),
-  matched as in ``make_batches``: lowercased, whitespace collapsed, as a substring.
-  Seen and unseen options side by side would let "pick by novelty" find the answer.
+  a dish training showed. A dish counts as shown when a train question shows it, on
+  its menu or as an option, matched by ``same_dish`` as families are. Eval wrong
+  options are drawn only from dishes not shown, and an eval question is dropped if its
+  answer was shown, or if any option appears in training text (a menu or an option
+  list), matched as in ``make_batches``: lowercased, whitespace collapsed, as a
+  substring. Seen and unseen options side by side would let "pick by novelty" find
+  the answer. A dish on a train menu that no train question shows (a catalog, a menu
+  too small to ask about, one left out by ``max_menus``) can still be an eval option.
 
 Splitting an already-built set can't give the second guarantee, since its wrong
 options are drawn from the whole corpus; building per side can.
@@ -171,8 +174,9 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         "guarantees": [
             "no menu family (versions of one menu) is on both sides; each side's "
             "wrong options come from its own menus",
-            "no option of an eval question, right or wrong, is a dish served on a "
-            "training menu or appears in any training menu or option",
+            "no option of an eval question, right or wrong, is a dish a training "
+            "question shows, on its menu or as an option, or appears by name in any "
+            "training menu or option",
         ],
     }
     written = {}
