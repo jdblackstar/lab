@@ -60,9 +60,12 @@ def validate_spec(spec: dict[str, Any]) -> list[str]:
     if errors:
         return errors
 
-    result = run_specs([spec], {"gold": spec["gold_sql"], "naive": spec["naive_sql"]})[
-        0
-    ]
+    also_wrong = {
+        f"also_wrong[{i}]": sql for i, sql in enumerate(TRAPS[spec["trap"]].also_wrong)
+    }
+    result = run_specs(
+        [spec], {"gold": spec["gold_sql"], "naive": spec["naive_sql"], **also_wrong}
+    )[0]
     gold, naive = result["gold"], result["naive"]
     for name, query in (("gold", gold), ("naive", naive)):
         if query.rows is None:
@@ -71,6 +74,11 @@ def validate_spec(spec: dict[str, Any]) -> list[str]:
         return errors
     if rows_match(gold.rows, naive.rows):
         errors.append("naive_sql gets the gold answer, so the trap is not live")
+    for name in also_wrong:
+        if result[name].rows is None:
+            errors.append(f"{name} failed: {result[name].error}")
+        elif rows_match(gold.rows, result[name].rows):
+            errors.append(f"{name} gets the gold answer")
     if is_trivial(gold.rows):
         errors.append(f"gold answer is trivial: {gold.rows!r}")
     return errors

@@ -14,6 +14,7 @@ import threading
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +33,11 @@ MAX_CHECK_SEEDS = 20
 _LOCK_DOWN = (
     "SET TimeZone = 'UTC'",
     "SET enable_external_access = false",
+    "SET memory_limit = '512MB'",
     "SET lock_configuration = true",
 )
-"""TIMESTAMPTZ casts read in UTC; then no files, extensions or settings changes.
+"""TIMESTAMPTZ casts read in UTC; then no files, extensions or settings changes, and
+at most 512 MB per query so concurrent graders can't exhaust the machine's memory.
 TimeZone is set after connecting because ICU can't autoload during connect."""
 _SQL_BLOCK = re.compile(r"```sql[^\S\n]*\n?(.*?)```", re.DOTALL | re.IGNORECASE)
 
@@ -58,7 +61,8 @@ def extract_sql(reply: str) -> str | None:
 
 def _normalize(value: Any) -> Any:
     """Numbers become floats (``1`` equals ``1.0``); dates and timestamps become ISO
-    strings, a timestamp at midnight the same as its date."""
+    strings, a timestamp at midnight the same as its date. Only naive timestamps count
+    as dates; no trap's gold query returns a TIMESTAMPTZ."""
     if value is None or isinstance(value, str):
         return value
     if isinstance(value, (bool, int, float, Decimal)):
@@ -81,6 +85,8 @@ def run_query(path: Path, sql: str) -> QueryResult:
     timer = threading.Timer(timeout_s, con.interrupt)
     timer.start()
     try:
+        if len(con.extract_statements(sql)) != 1:
+            return QueryResult(None, "the answer must be exactly one SQL statement")
         rows = con.execute(sql).fetchmany(MAX_ROWS + 1)
     except duckdb.InterruptException:
         return QueryResult(None, f"timed out after {timeout_s:g}s", timed_out=True)
@@ -143,14 +149,34 @@ def run_specs(
         return results
 
 
-def grade(sql: str | None, trap: str, seed: int) -> dict[str, Any]:
-    """Grade one answer (None when the reply had no ```sql block).
+@lru_cache(maxsize=256)
+def check_seed(trap: str, seed: int) -> int:
+    """The first seed from ``seed + CHECK_SEED_OFFSET`` on whose gold answer differs
+    from *seed*'s, so no single literal answer matches both warehouses."""
+    gold_sql = TRAPS[trap].gold_sql
 
-    The check warehouse is the first seed from ``seed + CHECK_SEED_OFFSET`` on whose
-    gold answer differs from *seed*'s, so no single literal answer matches both."""
+    def gold(s: int) -> list[Row]:
+        result = run_specs([build_spec(trap, s)], {"gold": gold_sql})[0]["gold"]
+        if result.rows is None:
+            raise RuntimeError(f"gold query failed for {trap}-{s}: {result.error}")
+        return result.rows
+
+    first = gold(seed)
+    for candidate in range(
+        seed + CHECK_SEED_OFFSET, seed + CHECK_SEED_OFFSET + MAX_CHECK_SEEDS
+    ):
+        if not rows_match(gold(candidate), first):
+            return candidate
+    raise RuntimeError(f"no check seed changes the gold answer of {trap}-{seed}")
+
+
+def grade(sql: str | None, trap: str, seed: int) -> dict[str, Any]:
+    """Grade one answer (None when the reply had no ```sql block) on the task's
+    warehouse and its ``check_seed`` warehouse."""
+    seeds = [seed, check_seed(trap, seed)]
     info: dict[str, Any] = {
         "sql": sql,
-        "seeds": [seed],
+        "seeds": seeds,
         "execution_match": 0.0,
         "sql_error": 0.0,
         "timeout": 0.0,
@@ -163,26 +189,13 @@ def grade(sql: str | None, trap: str, seed: int) -> dict[str, Any]:
         return {**info, "sql_error": 1.0, "error": "no ```sql block in the reply"}
     t = TRAPS[trap]
     queries = {"gold": t.gold_sql, "naive": t.naive_sql, "answer": sql}
-
-    def run(seed: int) -> dict[str, QueryResult]:
-        result = run_specs([build_spec(trap, seed)], queries)[0]
+    specs = [build_spec(trap, s) for s in seeds]
+    results = run_specs(specs, queries)
+    for s, result in zip(seeds, results):
         if result["gold"].rows is None:
             raise RuntimeError(
-                f"gold query failed for {trap}-{seed}: {result['gold'].error}"
+                f"gold query failed for {trap}-{s}: {result['gold'].error}"
             )
-        return result
-
-    first = run(seed)
-    for candidate in range(
-        seed + CHECK_SEED_OFFSET, seed + CHECK_SEED_OFFSET + MAX_CHECK_SEEDS
-    ):
-        check = run(candidate)
-        if not rows_match(check["gold"].rows, first["gold"].rows):
-            break
-    else:
-        raise RuntimeError(f"no check seed changes the gold answer of {trap}-{seed}")
-    results = [first, check]
-    info["seeds"] = [seed, candidate]
     failed = next((r["answer"] for r in results if r["answer"].rows is None), None)
     if failed is not None:
         key = "timeout" if failed.timed_out else "sql_error"
@@ -194,6 +207,6 @@ def grade(sql: str | None, trap: str, seed: int) -> dict[str, Any]:
         "trap_hit": float(
             all(rows_match(r["answer"].rows, r["naive"].rows) for r in results)
         ),
-        "trivial": float(is_trivial(first["answer"].rows)),
+        "trivial": float(is_trivial(results[0]["answer"].rows)),
         "matches_gold": [float(m) for m in matches],
     }

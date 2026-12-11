@@ -27,6 +27,13 @@ ORDERS_FROM, ORDER_DAYS = datetime(2026, 9, 1), 91
 """Orders are placed between 2026-09-01 and 2026-11-30 (UTC)."""
 EVENTS_FROM, EVENT_DAYS = datetime(2026, 10, 15), 47
 """Events happen between 2026-10-15 and 2026-11-30 (UTC)."""
+PINNED_ORDERS = {
+    N_ORDERS - 1: datetime(2026, 11, 1, 4, 30),
+    N_ORDERS: datetime(2026, 11, 7, 4, 30),
+}
+"""Completed orders placed at these UTC times in every warehouse. The first is 00:30
+on Nov 1 in New York (still EDT), the second 23:30 on Nov 6 (EST), so a fixed UTC-5 or
+UTC-4 offset puts one of them on the wrong New York day."""
 
 COLUMNS: dict[str, list[tuple[str, str, str]]] = {
     "customers": [
@@ -105,6 +112,8 @@ def generate_warehouse(seed: int) -> dict[str, Any]:
     for order_id in range(1, N_ORDERS + 1):
         ordered_at = ORDERS_FROM + timedelta(seconds=rng.randrange(ORDER_DAYS * 86400))
         status = "cancelled" if rng.random() < 0.1 else "completed"
+        if order_id in PINNED_ORDERS:
+            ordered_at, status = PINNED_ORDERS[order_id], "completed"
         subtotal = 0.0
         for _ in range(rng.choice((1, 1, 2, 2, 3, 4))):
             line_id += 1
@@ -221,6 +230,8 @@ class Trap:
     gold_sql: str
     naive_sql: str
     """What a careless analyst writes: it runs, and its answer is wrong."""
+    also_wrong: tuple[str, ...] = ()
+    """Other plausible wrong answers; the validator checks that each misses gold."""
 
 
 TRAPS = {
@@ -235,14 +246,14 @@ TRAPS = {
                 "hardware line item? Round to 2 decimal places."
             ),
             gold_sql=(
-                "SELECT round(sum(o.amount), 2) AS revenue\n"
+                "SELECT sum(o.amount) AS revenue\n"
                 "FROM orders AS o\n"
                 f"WHERE o.status = 'completed' AND {_october('o.')}\n"
                 "  AND EXISTS (SELECT 1 FROM line_items AS li\n"
                 "              WHERE li.order_id = o.order_id AND li.category = 'hardware')"
             ),
             naive_sql=(
-                "SELECT round(sum(o.amount), 2) AS revenue\n"
+                "SELECT sum(o.amount) AS revenue\n"
                 "FROM orders AS o JOIN line_items AS li ON li.order_id = o.order_id\n"
                 f"WHERE o.status = 'completed' AND {_october('o.')}\n"
                 "  AND li.category = 'hardware'"
@@ -256,11 +267,11 @@ TRAPS = {
                 "October 2026 (UTC)? Round to 2 decimal places."
             ),
             gold_sql=(
-                "SELECT round(avg(coalesce(discount, 0)), 2) AS avg_discount\n"
+                "SELECT avg(coalesce(discount, 0)) AS avg_discount\n"
                 f"FROM orders WHERE status = 'completed' AND {_october()}"
             ),
             naive_sql=(
-                "SELECT round(avg(discount), 2) AS avg_discount\n"
+                "SELECT avg(discount) AS avg_discount\n"
                 f"FROM orders WHERE status = 'completed' AND {_october()}"
             ),
         ),
@@ -305,6 +316,15 @@ TRAPS = {
                 "AND DATE '2026-11-07'\n"
                 "GROUP BY day"
             ),
+            also_wrong=tuple(
+                # A fixed offset ignores the DST change on Nov 1.
+                f"SELECT day, count(*) AS orders FROM (\n"
+                f"  SELECT CAST(ordered_at - INTERVAL {hours} HOUR AS DATE) AS day\n"
+                "  FROM orders WHERE status = 'completed')\n"
+                "WHERE day BETWEEN DATE '2026-11-01' AND DATE '2026-11-07'\n"
+                "GROUP BY day"
+                for hours in (4, 5)
+            ),
         ),
         Trap(
             name="late_refund",
@@ -315,17 +335,23 @@ TRAPS = {
                 "to 2 decimal places."
             ),
             gold_sql=(
-                "SELECT round(sum(o.amount) - coalesce(sum(r.amount), 0), 2) AS net\n"
+                "SELECT sum(o.amount) - coalesce(sum(r.amount), 0) AS net\n"
                 "FROM orders AS o LEFT JOIN refunds AS r ON r.order_id = o.order_id\n"
                 f"WHERE o.status = 'completed' AND {_october('o.')}"
             ),
             naive_sql=(
-                "SELECT round(\n"
-                "  (SELECT sum(amount) FROM orders\n"
-                f"   WHERE status = 'completed' AND {_october()})\n"
-                "  - (SELECT coalesce(sum(amount), 0) FROM refunds\n"
-                "     WHERE refunded_at >= TIMESTAMP '2026-10-01'"
-                " AND refunded_at < TIMESTAMP '2026-11-01'), 2) AS net"
+                "SELECT sum(o.amount) - coalesce(sum(r.amount), 0) AS net\n"
+                "FROM orders AS o LEFT JOIN refunds AS r ON r.order_id = o.order_id\n"
+                "  AND r.refunded_at < TIMESTAMP '2026-11-01'\n"
+                f"WHERE o.status = 'completed' AND {_october('o.')}"
+            ),
+            also_wrong=(
+                # Period instead of cohort: refunds issued in October, on any order.
+                "SELECT (SELECT sum(amount) FROM orders\n"
+                f"        WHERE status = 'completed' AND {_october()})\n"
+                "     - (SELECT coalesce(sum(amount), 0) FROM refunds\n"
+                "        WHERE refunded_at >= TIMESTAMP '2026-10-01'"
+                " AND refunded_at < TIMESTAMP '2026-11-01') AS net",
             ),
         ),
     )

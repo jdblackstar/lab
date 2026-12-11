@@ -10,7 +10,13 @@ import verifiers.v1 as vf
 
 from sql_traps import scoring
 from sql_traps.scoring import run_specs
-from sql_traps.taskset import SqlTrapsConfig, SqlTrapsTask, SqlTrapsTaskset
+from sql_traps.taskset import (
+    SqlTrapsConfig,
+    SqlTrapsEnv,
+    SqlTrapsEnvConfig,
+    SqlTrapsTask,
+    SqlTrapsTaskset,
+)
 from sql_traps.validate import validate_spec
 from sql_traps.warehouse import TRAPS, build_spec, generate_warehouse
 
@@ -96,6 +102,7 @@ def test_literal_gold_answer_scores_zero(task: SqlTrapsTask) -> None:
         (_reply("SELECT * FROM read_csv('/etc/passwd')"), "sql_error"),
         (_reply("SELECT count(*) FROM range(10000000000) a, range(10) b"), "timeout"),
         (_reply("SELECT NULL"), "trivial"),
+        (_reply("SELECT 1; SELECT 2"), "sql_error"),
     ],
 )
 def test_failed_or_trivial_answers_score_zero(
@@ -105,6 +112,13 @@ def test_failed_or_trivial_answers_score_zero(
     trace = _score(TASKS[0], reply)
     assert trace.reward == 0.0
     assert trace.metrics[metric] == 1.0
+
+
+def test_memory_hungry_answer_hits_the_cap() -> None:
+    sql = "SELECT max(length(s)) FROM (SELECT list(range(i)) s FROM range(200000) t(i))"
+    info = _score(TASKS[0], _reply(sql)).info["sql_traps"]
+    assert info["sql_error"] == 1.0
+    assert "Out of Memory" in info["error"]
 
 
 def test_rows_compare_as_sets_with_normalized_numbers() -> None:
@@ -144,3 +158,22 @@ def test_validator_flags_a_dead_trap_and_schema_drift() -> None:
     errors = validate_spec(spec)
     assert any("schema:" in e and "unexpected" in e for e in errors)
     assert any("schema warehouse.tables.orders.columns.0.type" in e for e in errors)
+
+
+@pytest.mark.parametrize(
+    "task", [t for t in TASKS if TRAPS[t.data.trap].also_wrong], ids=lambda t: t.key
+)
+def test_other_plausible_wrong_answers_score_zero(task: SqlTrapsTask) -> None:
+    """A fixed New York offset (ignoring DST) and a period-based refund total miss."""
+    for sql in TRAPS[task.data.trap].also_wrong:
+        assert _score(task, _reply(sql)).reward == 0.0
+
+
+def test_env_refuses_harnesses_that_run_code() -> None:
+    SqlTrapsEnv(SqlTrapsEnvConfig(taskset={"id": "sql-traps"}))
+    with pytest.raises(ValueError, match="can't run code"):
+        SqlTrapsEnv(
+            SqlTrapsEnvConfig(
+                taskset={"id": "sql-traps"}, agent={"harness": {"id": "bash"}}
+            )
+        )

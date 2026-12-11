@@ -13,8 +13,8 @@ Whether a model reads the schema and the question closely enough to avoid the qu
 | `fanout_revenue` | October revenue of completed orders with at least one hardware line | Joins `line_items` and sums `orders.amount`, so an order with two hardware lines counts twice |
 | `null_average` | Average discount per completed October order | `avg(discount)` skips the NULL rows (orders with no discount) instead of counting them as 0 |
 | `duplicate_events` | Checkout events in November | `count(*)` counts redelivered rows; `event_id` identifies an event |
-| `utc_day_boundary` | Completed orders per New York day, Nov 1–7 | Casts the UTC `ordered_at` to a date, so late-evening New York orders land on the next day (Nov 1 is also the DST change) |
-| `late_refund` | Net revenue of October orders after their refunds | Subtracts refunds *issued* in October, which drops October orders refunded in November and pulls in refunds for September orders |
+| `utc_day_boundary` | Completed orders per New York day, Nov 1–7 | Casts the UTC `ordered_at` to a date, so late-evening New York orders land on the next day. Nov 1 is also the DST change, and every warehouse has orders that put a fixed UTC−4 or UTC−5 offset on the wrong day |
+| `late_refund` | Net revenue of October orders after their refunds | Joins refunds to October orders but keeps only refunds issued by Oct 31, so a refund that lands in November is dropped |
 
 ## Warehouses
 
@@ -36,7 +36,7 @@ Metrics are logged and do not count toward the reward.
 
 The check warehouse is the first seed from `seed + 1,000,000` up whose gold answer differs from the task warehouse's. A number read off the sample rows, or the right answer hard-coded as a literal, therefore fails on one of the two. Rows compare as sets: row order and duplicate rows are ignored, column names are ignored, and column order counts. Numbers compare as floats within half a cent, so `7` equals `7.0` and a value rounded to 2 decimals matches the unrounded one. A timestamp at midnight equals its date.
 
-Each query runs on a fresh DuckDB file opened read-only. File access, extensions and settings changes are disabled, the session time zone is UTC, and a query is interrupted after 10 s.
+Each query runs on a fresh DuckDB file opened read-only. File access, extensions and settings changes are disabled, memory is capped at 512 MB, the session time zone is UTC, and a query is interrupted after 10 s. An answer must be exactly one statement.
 
 ## Results
 
@@ -68,7 +68,7 @@ uv run python -m sql_traps.validate 30                    # schema + trap checks
 uv run vf-validate sql-traps --runtime.type subprocess    # gold and noop check per task; check valid_rate in summary.json
 ```
 
-The `vf-validate` gold check runs each task's spec through the validator, then grades the gold query (it must score 1) and the naive query (it must score 0 with `trap_hit`). The noop check scores an empty reply, which must not pass.
+The validator checks that the naive query, and for two traps other plausible wrong answers (a fixed New York offset, refunds issued in October), all miss gold. The `vf-validate` gold check runs each task's spec through the validator, then grades the gold query (it must score 1) and the naive query (it must score 0 with `trap_hit`). The noop check scores an empty reply, which must not pass.
 
 For evals, use `scripts/prime_rl_eval.sh environments/sql_traps sql-traps ...` from the repo root, as described in the root `AGENTS.md`.
 
@@ -76,6 +76,8 @@ For evals, use `scripts/prime_rl_eval.sh environments/sql_traps sql-traps ...` f
 | --- | --- |
 | `--env.taskset.seeds-per-trap N` | Tasks per trap, one per seed (default 4, so 20 tasks) |
 | `--env.taskset.base-seed S` | First seed (default 0); use fresh ranges for new tasks |
+
+The 20 default tasks are 5 questions, each asked on 4 data seeds. A trap's 4 prompts differ only in their sample rows, so a model's results within a trap move together and are not 20 independent items. Report pass rates per trap (task ids are `<trap>-<seed>`), and measure variance with more rollouts per task (`-r`) rather than more seeds.
 
 ## Layout
 
