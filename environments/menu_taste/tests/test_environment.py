@@ -222,6 +222,30 @@ def test_empty_question_set_is_a_clear_error(tmp_path):
         _tasks(questions_path=str(empty))
 
 
+def test_relative_question_set_falls_back_to_the_package(tmp_path, monkeypatch):
+    """Hosted runs bundle the sets into the package, whose install path is unknown."""
+    from menu_taste.schema import sample_corpus_path
+
+    sample = _tasks()
+    bundled = sample_corpus_path().parent / "private" / "test-bundled.jsonl"
+    bundled.parent.mkdir(exist_ok=True)
+    try:
+        build(str(sample_corpus_path()), str(bundled), max_menus=2)
+        monkeypatch.chdir(tmp_path)
+        from_package = _tasks(questions_path="private/test-bundled.jsonl")
+        assert 0 < len(from_package) < len(sample)
+        # A path that exists from the working directory still wins.
+        (tmp_path / "private").mkdir()
+        local = tmp_path / "private" / "test-bundled.jsonl"
+        local.write_text(bundled.read_text().splitlines()[0] + "\n")
+        assert len(_tasks(questions_path="private/test-bundled.jsonl")) == 1
+    finally:
+        for p in bundled.parent.glob("test-bundled*"):
+            p.unlink()
+        if not any(bundled.parent.iterdir()):
+            bundled.parent.rmdir()
+
+
 def test_trace_data_round_trips(tmp_path):
     traces, _ = _run(tmp_path, lambda p: "<answer>A</answer>", limit=1)
     line = (tmp_path / "run" / "traces.jsonl").read_text().splitlines()[0]

@@ -494,7 +494,7 @@ for `menu-taste-validate`; use dashes):
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `questions_path` | `$MENU_TASTE_QUESTIONS`, then the sample | Frozen question set from `menu-taste-questions build` |
+| `questions_path` | `$MENU_TASTE_QUESTIONS`, then the sample | Frozen question set from `menu-taste-questions build`; a relative path that doesn't exist is read from the package's `data/` |
 | `rotation` | `0` | Shift each question's options by this many places (1–3); comparing rotations shows position bias |
 
 `menu-taste-score` reports accuracy with 95% intervals resampled by menu (questions from

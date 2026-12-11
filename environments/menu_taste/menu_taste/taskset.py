@@ -75,7 +75,8 @@ class MenuTasteConfig(vf.TasksetConfig):
     questions_path: str | None = None
     """Frozen question set (``menu-taste-questions build``); falls back to
     ``$MENU_TASTE_QUESTIONS``, then to questions built from the bundled synthetic
-    sample for smoke tests."""
+    sample for smoke tests. A relative path that doesn't exist is read from the
+    package's ``data/`` directory, where a hosted run's question files are bundled."""
     rotation: int = 0
     """Shift every question's options by this many places, to check position bias."""
 
@@ -85,6 +86,9 @@ class MenuTasteTaskset(vf.Taskset[MenuTasteTask, MenuTasteConfig]):
         config = self.config
         path = config.questions_path or os.environ.get("MENU_TASTE_QUESTIONS")
         if path:
+            if not os.path.isabs(path) and not os.path.exists(path):
+                # A set bundled into the package (hosted training) has no known path.
+                path = str(sample_corpus_path().parent / path)
             records = load_question_set(path)
         else:
             sample = load_menus(sample_corpus_path())
