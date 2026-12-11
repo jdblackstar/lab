@@ -2,9 +2,15 @@
 
 - Menus that are versions of each other (the relation behind ``related_menu_ids``,
   joined transitively over every menu) all go to one side.
-- Each side is built from its own menus only, and an eval question is dropped if any
-  of its options appears in training text (a menu or an option list), matched as in
-  ``make_batches``: lowercased, whitespace collapsed, as a substring.
+- Each side is built from its own menus only, and no eval option, right or wrong, is
+  a dish training showed. A dish counts as shown when a train question shows it, on
+  its menu or as an option, matched by ``same_dish`` as families are. Eval wrong
+  options are drawn only from dishes not shown, and an eval question is dropped if its
+  answer was shown, or if any option appears in training text (a menu or an option
+  list), matched as in ``make_batches``: lowercased, whitespace collapsed, as a
+  substring. Seen and unseen options side by side would let "pick by novelty" find
+  the answer. A dish on a train menu that no train question shows (a catalog, a menu
+  too small to ask about, one left out by ``max_menus``) can still be an eval option.
 
 Splitting an already-built set can't give the second guarantee, since its wrong
 options are drawn from the whole corpus; building per side can.
@@ -17,6 +23,7 @@ from pathlib import Path
 
 from .cloze import (
     ELIGIBLE_KINDS,
+    ClozeQuestion,
     _menu_families,
     _near_dishes,
     cloze_questions,
@@ -79,12 +86,41 @@ def eval_menu_ids(
     return chosen, max(count.values(), default=0)
 
 
-def unseen_in(train: list[dict], held: list[dict]) -> list[dict]:
-    """The ``held`` questions none of whose options appears in ``train``'s text."""
+def seen_dishes(
+    train: list[ClozeQuestion], held: list[Menu]
+) -> frozenset[frozenset[str]]:
+    """The dishes of eligible ``held`` menus (as ``dish_tokens``) that ``same_dish``
+    matches to a dish the ``train`` questions show: on a shown menu (its hidden dish
+    is an option) or as an option. Catalogs, menus too small to ask about, and dishes
+    never drawn as options don't reach a model, so they don't count.
+    """
+    train_sets = [
+        {dish_tokens(i.name) for i in (*q.menu.items(), *q.options)} for q in train
+    ]
+    held_sets = [
+        {dish_tokens(i.name) for i in m.items()}
+        for m in held
+        if m.kind in ELIGIBLE_KINDS
+    ]
+    train_dishes = set().union(*train_sets)
+    near = _near_dishes(train_sets + held_sets)
+    return frozenset(t for t in set().union(*held_sets) if near[t] & train_dishes)
+
+
+def unseen_in(
+    train: list[dict], held: list[dict], seen: frozenset[frozenset[str]] = frozenset()
+) -> list[dict]:
+    """The ``held`` questions none of whose options appears in ``train``'s text, and
+    whose answer isn't one of the ``seen`` dishes."""
     text = "\0".join(
         _norm(r["menu_text"] + "\n" + "\n".join(r["options"])) for r in train
     )
-    return [r for r in held if not any(_norm(o) in text for o in r["info"]["options"])]
+    return [
+        r
+        for r in held
+        if dish_tokens(r["info"]["target"]) not in seen
+        and not any(_norm(o) in text for o in r["info"]["options"])
+    ]
 
 
 def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
@@ -102,12 +138,17 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         "train": [m for m in menus if m.menu_id not in held_ids],
         "eval": [m for m in menus if m.menu_id in held_ids],
     }
-    questions = {k: cloze_questions(v, **params) for k, v in sides.items()}
+    train_questions = cloze_questions(sides["train"], **params)
+    seen = seen_dishes(train_questions, sides["eval"])
+    questions = {
+        "train": train_questions,
+        "eval": cloze_questions(sides["eval"], **params, avoid_options=seen),
+    }
     records = {k: [record(q) for q in v] for k, v in questions.items()}
     for part, recs in records.items():
         if len({r["id"] for r in recs}) != len(recs):
             raise ValueError(f"duplicate question ids in the {part} half")
-    kept = unseen_in(records["train"], records["eval"])
+    kept = unseen_in(records["train"], records["eval"], seen)
     dropped = len(records["eval"]) - len(kept)
     records["eval"] = kept
     kept_ids = {r["id"] for r in kept}
@@ -133,7 +174,9 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         "guarantees": [
             "no menu family (versions of one menu) is on both sides; each side's "
             "wrong options come from its own menus",
-            "no option of an eval question appears in any training menu or option",
+            "no option of an eval question, right or wrong, is a dish a training "
+            "question shows, on its menu or as an option, or appears by name in any "
+            "training menu or option",
         ],
     }
     written = {}

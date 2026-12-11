@@ -61,7 +61,9 @@ ELIGIBLE_KINDS = frozenset({MenuKind.event, MenuKind.sample})
 
 # Two dish names this similar count as the same dish (token Jaccard).
 SAME_DISH_THRESHOLD = 0.5
-# Two menus sharing this fraction of dishes count as versions of one menu.
+# Two menus sharing this fraction of the larger menu's dishes count as versions of one
+# menu. Measured against the smaller menu instead, a two-dish add-on matches every menu
+# that serves either dish, and its versions chain most of a corpus into one family.
 SAME_MENU_THRESHOLD = 0.5
 # With surface matching, how many next-best wrong options may replace the best ones to
 # avoid leaving one option alone with its dietary tags.
@@ -205,7 +207,7 @@ def _menu_families(
 ) -> list[set[int]]:
     """For each menu, the indices of menus that are versions of it (including itself):
     menus ``i < j`` where the dishes of ``i`` that match some dish of ``j`` number at
-    least ``SAME_MENU_THRESHOLD`` of the smaller menu's dishes."""
+    least ``SAME_MENU_THRESHOLD`` of the larger menu's dishes."""
     families = [{i} for i in range(len(token_sets))]
     menus_with: defaultdict[frozenset[str], set[int]] = defaultdict(set)
     for j, b in enumerate(token_sets):
@@ -219,7 +221,7 @@ def _menu_families(
         for t in a:
             shared.update(menus_near[t])
         for j, n in shared.items():
-            if j > i and n / min(len(a), len(token_sets[j])) >= SAME_MENU_THRESHOLD:
+            if j > i and n / max(len(a), len(token_sets[j])) >= SAME_MENU_THRESHOLD:
                 families[i].add(j)
                 families[j].add(i)
     return families
@@ -290,6 +292,7 @@ def cloze_questions(
     max_per_dish: int | None = 2,
     match_surface: bool = True,
     seed: int = 0,
+    avoid_options: frozenset[frozenset[str]] = frozenset(),
 ) -> list[ClozeQuestion]:
     """Pick hidden dishes and wrong options.
 
@@ -301,6 +304,8 @@ def cloze_questions(
     ``match_surface``: draw wrong options that look like the answer on the surface (has
     a description, has dietary tags, about as common in the corpus), so formatting
     habits and popularity don't give the answer away.
+    ``avoid_options``: dishes (as ``dish_tokens``) never to use as wrong options; a
+    question that can't get enough others is skipped.
     """
     if num_options < 2 or num_options > len(LETTERS):
         raise ValueError("num_options must be between 2 and 26")
@@ -381,6 +386,7 @@ def cloze_questions(
             # from the same caterer, so they must.
             and eligible[s.menu_idx].caterer == menu.caterer
             and s.tokens not in near_menu[target.menu_idx]
+            and s.tokens not in avoid_options
         ]
         rng.shuffle(pool)
         if match_surface:

@@ -5,7 +5,10 @@
 #
 #   cd environments/menu_taste
 #   uv run menu-taste-questions build private/menus.jsonl -o private/questions-v2.jsonl \
-#     --eval-fraction 0.2
+#     --eval-fraction 0.5
+#
+# The fraction applies before seen-dish drops, so eval ends up smaller; the README
+# explains, and each .meta.json records the real split.
 #
 # Check this config without GPUs from the pinned prime-rl checkout that
 # scripts/prime_rl_eval.sh sets up, with menu-taste installed into its venv:

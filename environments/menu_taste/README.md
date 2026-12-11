@@ -161,7 +161,7 @@ The rules:
   corpus, questions about one caterer's menus never show another's dishes. Unlabeled
   questions say the options come from "the same caterer"; labeled ones say "this
   menu's caterer". They never come from the target menu, from a near-identical
-  version of it (half its dishes shared), or from dishes that resemble anything
+  version of it (half of the larger menu's dishes shared), or from dishes that resemble anything
   already on the menu.
 - Wrong options match the answer's surface: whether it has a description, which dietary
   tags it carries, and how many menus serve it. When too few share its tags, the draw
@@ -281,7 +281,8 @@ with the menu, description length, writing style, how common a dish is, ingredie
 to the menu's stated season, the one option whose dietary tags differ, and how often the
 corpus serves each option with the dishes shown) and with a model trained to combine
 them, scored on held-out menus. Co-occurrence counts leave out the question's own menu
-and its versions. The season rule only answers menus with a stated season and the
+and its versions. A small menu wholly contained in one more than twice its size isn't a
+version of it, so those counts can include the larger menu. The season rule only answers menus with a stated season and the
 dietary-tag rule only questions with one odd tag set; the report says how many each
 covered. It runs locally and sends nothing anywhere.
 
@@ -362,19 +363,30 @@ the two apart, so training on the whole corpus and scoring on it measures memory
 
 ```bash
 uv run menu-taste-questions build private/menus.jsonl -o private/questions-v2.jsonl \
-  --eval-fraction 0.2
+  --eval-fraction 0.5
 # -> private/questions-v2-train.jsonl, private/questions-v2-eval.jsonl (+ .meta.json)
 ```
+
+`--eval-fraction` is the share of questions whose families go to eval *before* eval
+questions that show a seen dish are dropped. On a corpus where many dishes recur, the
+drops can remove most of them, so the eval share that results is much smaller. Read
+`eval_questions` and `eval_dropped_dish_seen_in_train` in the `.meta.json` for the real
+split, and raise the fraction until eval holds enough questions.
 
 - Whole menu families (a menu and its versions, the relation behind
   `related_menu_ids`, joined transitively over every menu, including ones too small
   to ask about) go to one side, so no eval menu or version of it is trained on.
 - Each side's questions, wrong options included, are built from that side's menus only.
-  An eval question is dropped if any of its options appears in a training menu or
-  option list. Every eval answer, and every wrong option next to it, is a dish the
-  model never saw in training. Matching is by name (case and spacing ignored, a longer
-  name containing it counts), so a renamed dish ("Plum Galette" for "Plum Tart") gets
-  through.
+  Every eval option, right or wrong, is a dish the model never saw in training, so
+  "pick the dish training never showed" can't find the answer. Eval wrong options are
+  drawn only from dishes no training question shows, on its menu or as an option,
+  matched as menu families match dishes (shared words, so "Tart of Quince" is "Quince
+  Tart"). A dish on a training menu that no training question shows (a catalog, a
+  menu too small to ask about or left out by `--max-menus`) doesn't count as seen and
+  can be an eval option. An eval question is dropped if its answer is a seen dish, or if any option
+  appears by name in a training menu or option list (case and spacing ignored, a
+  longer name containing it counts). A dish renamed with new words ("Plum Galette"
+  for "Plum Tart") still gets through.
 
 Each `.meta.json` has a `split` block with the seed, menus and questions per side, how
 many eval questions were dropped, and the largest family's question count. Versions
