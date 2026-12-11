@@ -6,7 +6,12 @@
   "failure_categories": ["logic", "macro", "config"],
   "has_bug": true,
   "metadata": {
-    "tags": ["macro", "vars", "b2b"]
+    "tags": ["macro", "vars", "b2b"],
+    "operational_impact": {
+      "models_to_rebuild": ["int_deal_discounts", "fct_deal_margin"],
+      "backfill_required": true,
+      "note": "Rebuild discounted deals and the downstream margin mart for the rollout window."
+    }
   },
   "symptom": {
     "channel": "slack",
@@ -34,7 +39,7 @@
       },
       {
         "path": "macros/discount_rate.sql",
-        "content": "{% macro discount_rate(segment, loyalty_enabled) %}\n  {% if loyalty_enabled %}\n    case\n      when {{ segment }} = 'enterprise' then 0.00\n      when {{ segment }} = 'smb' then 0.05\n      else 0.10\n    end\n  {% else %}\n    case\n      when {{ segment }} = 'enterprise' then 0.10\n      when {{ segment }} = 'smb' then 0.05\n      else 0.00\n    end\n  {% endif %}\n{% endmacro %}\n"
+        "content": "{% macro discount_rate(segment, loyalty_enabled) %}\n  {% if loyalty_enabled %}\n    case\n      when {{ segment }} = 'enterprise' then 0.10\n      when {{ segment }} = 'smb' then 0.05\n      else 0.00\n    end\n  {% else %}\n    0.00\n  {% endif %}\n{% endmacro %}\n"
       },
       {
         "path": "models/staging/stg_deals.sql",
@@ -42,7 +47,7 @@
       },
       {
         "path": "models/intermediate/int_deal_discounts.sql",
-        "content": "select\n    deal_id,\n    customer_segment,\n    amount,\n    amount * {{ discount_rate('customer_segment', var('loyalty_rollout_enabled')) }} as discount_amount\nfrom {{ ref('stg_deals') }}\n"
+        "content": "select\n    deal_id,\n    customer_segment,\n    amount,\n    amount * {{ discount_rate(\"'consumer'\", var('loyalty_rollout_enabled')) }} as discount_amount\nfrom {{ ref('stg_deals') }}\n"
       },
       {
         "path": "models/marts/fct_deal_margin.sql",
@@ -77,9 +82,9 @@
     "warnings": []
   },
   "ground_truth": {
-    "root_cause": "In int_deal_discounts, macro discount_rate inverts enterprise vs consumer discount bands when loyalty_rollout_enabled is true (enterprise mapped to 0.00 and consumer to 0.10). Combined with dbt_project.yml var loyalty_rollout_enabled: true, enterprise deals receive the wrong discount rate.",
-    "affected_models": ["int_deal_discounts", "fct_deal_margin"],
-    "fix": "Correct the case mapping in discount_rate for the loyalty_enabled branch (swap enterprise and consumer rates or align to business spec). Reconcile var default with intended rollout semantics.",
+    "root_cause": "int_deal_discounts passes the constant 'consumer' to discount_rate instead of the customer_segment column. With loyalty_rollout_enabled true, every deal selects the consumer rate, so enterprise deals receive 0.00 instead of their 0.10 rate.",
+    "affected_models": ["int_deal_discounts"],
+    "fix": "Change the discount_rate call in int_deal_discounts to pass customer_segment as the segment argument.",
     "common_misdiagnoses": [
       "customer_segment mis-sourced in stg_deals (segment values are correct).",
       "Margin model subtracts wrong column (subtract is fine; discount_amount wrong).",
@@ -93,9 +98,9 @@
   },
   "rubric_hints": {
     "pass_criteria": [
-      "Links loyalty_rollout_enabled var to macro branch selection.",
-      "States enterprise rate is wrong under loyalty_enabled=true in discount_rate macro.",
-      "Names int_deal_discounts as where incorrect discount_amount is computed."
+      "Links loyalty_rollout_enabled to the active discount_rate macro branch.",
+      "Identifies the constant consumer argument in int_deal_discounts instead of customer_segment.",
+      "Names int_deal_discounts as the only model whose code must change."
     ],
     "accepted_diagnoses": [
       {
@@ -105,19 +110,14 @@
           ["int_deal_discounts"],
           ["discount_rate", "macro"],
           ["loyalty_rollout_enabled", "rollout flag", "var"],
-          ["enterprise", "wrong rate", "consumer rate", "0.00"]
+          ["enterprise", "wrong rate", "consumer rate", "0.00"],
+          ["'consumer'", "constant", "literal", "hardcoded", "hard-coded"]
         ],
         "fix_variants": [
           [
-            ["discount_rate", "macro"],
-            ["enterprise"],
-            ["consumer"],
-            ["swap", "correct", "align"]
-          ],
-          [
-            ["loyalty_rollout_enabled", "rollout flag", "var"],
-            ["reconcile", "align", "correct"],
-            ["semantics", "default", "setting"]
+            ["discount_rate", "int_deal_discounts", "macro call"],
+            ["customer_segment"],
+            ["'consumer'", "literal", "constant", "hardcoded", "hard-coded", "call", "argument", "pass"]
           ]
         ]
       }
@@ -126,7 +126,7 @@
       {
         "kind": "file_span",
         "path": "macros/discount_rate.sql",
-        "all_of": ["enterprise", "0.00", "0.10"]
+        "all_of": ["enterprise", "then 0.10", "else 0.00"]
       },
       {
         "kind": "file_span",
@@ -136,13 +136,27 @@
       {
         "kind": "file_span",
         "path": "models/intermediate/int_deal_discounts.sql",
-        "all_of": ["discount_rate('customer_segment', var('loyalty_rollout_enabled'))"]
+        "all_of": ["discount_rate(\"'consumer'\", var('loyalty_rollout_enabled'))"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        [
+          "swap the rates",
+          "swap the bands",
+          "swap enterprise and consumer",
+          "edit the macro",
+          "change the macro",
+          "fix the macro",
+          "bands are swapped",
+          "inverts"
+        ]
+      ]
     ]
   },
   "hypothesis_space": [
     {"id": "h1", "hypothesis": "Segment labels in CRM changed and stg_deals is stale.", "plausible": true},
-    {"id": "h2", "hypothesis": "Macro branch for loyalty rollout assigns wrong rates by segment.", "plausible": true},
+    {"id": "h2", "hypothesis": "The loyalty-rollout macro call passes the wrong segment argument.", "plausible": true},
     {"id": "h3", "hypothesis": "fct_deal_margin applies tax twice.", "plausible": false}
   ],
   "red_herrings": [

@@ -46,6 +46,7 @@ This document defines the canonical structure for each gold scenario file under 
 | `created` | `string` | no | ISO date. |
 | `tags` | `string[]` | no | Free-form tags (e.g. `revenue`, `stripe`). |
 | `estimated_minutes` | `number` | no | Rough human solve time for calibration. |
+| `operational_impact` | `object` | no | `models_to_rebuild`, `backfill_required`, and `note`: downstream models that need a rebuild or backfill but no code change, so they stay out of `ground_truth.affected_models`. Never shown to the model. |
 
 ---
 

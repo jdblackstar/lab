@@ -6,7 +6,12 @@
   "failure_categories": ["incremental"],
   "has_bug": true,
   "metadata": {
-    "tags": ["incremental", "late_arriving", "warehouse"]
+    "tags": ["incremental", "late_arriving", "warehouse"],
+    "operational_impact": {
+      "models_to_rebuild": ["int_orders_incremental", "fct_orders_daily"],
+      "backfill_required": true,
+      "note": "Reload the missed historical orders, then rebuild the downstream daily mart."
+    }
   },
   "symptom": {
     "channel": "jira",
@@ -17,7 +22,11 @@
     "notation": "source('landing','orders_snapshot') → stg_orders_snapshot\nstg_orders_snapshot → int_orders_incremental (incremental)\nint_orders_incremental → fct_orders_daily",
     "models": [
       {"name": "stg_orders_snapshot", "path": "models/staging/stg_orders_snapshot.sql", "role": "staging"},
-      {"name": "int_orders_incremental", "path": "models/intermediate/int_orders_incremental.sql", "role": "intermediate"},
+      {
+        "name": "int_orders_incremental",
+        "path": "models/intermediate/int_orders_incremental.sql",
+        "role": "intermediate"
+      },
       {"name": "fct_orders_daily", "path": "models/marts/fct_orders_daily.sql", "role": "mart"}
     ]
   },
@@ -38,7 +47,7 @@
       },
       {
         "path": "models/intermediate/int_orders_incremental.sql",
-        "content": "{{ config(materialized='incremental', unique_key='order_id') }}\n\nselect\n    order_id,\n    order_date,\n    amount,\n    ingested_at\nfrom {{ ref('stg_orders_snapshot') }}\n{% if is_incremental() %}\nwhere ingested_at > (select max(ingested_at) from {{ this }})\n{% endif %}\n"
+        "content": "{{ config(materialized='incremental', unique_key='order_id', incremental_strategy='delete+insert') }}\n\nselect\n    order_id,\n    order_date,\n    amount,\n    ingested_at\nfrom {{ ref('stg_orders_snapshot') }}\n{% if is_incremental() %}\nwhere ingested_at > (select max(ingested_at) from {{ this }})\n{% endif %}\n"
       },
       {
         "path": "models/marts/fct_orders_daily.sql",
@@ -62,27 +71,70 @@
     }
   },
   "run_history": {
-    "summary": "Incremental model int_orders_incremental ran successfully; 12 rows inserted on first backfill day; subsequent run inserted 0 rows.",
+    "summary": "Representative three-order incident: the initial run at 2026-03-30T03:00:00Z inserted 1 row (5003). A historical restore at 2026-03-31T01:00:00Z added 5001 and 5002 to the source while preserving their original ingested_at values. The subsequent run inserted 0 rows; the target still contains only 5003.",
     "model_results": [
-      {"model": "stg_orders_snapshot", "status": "success"},
-      {"model": "int_orders_incremental", "status": "success"},
-      {"model": "fct_orders_daily", "status": "success"}
+      {
+        "model": "stg_orders_snapshot",
+        "status": "success",
+        "source_order_ids": [5001, 5002, 5003],
+        "source_rows": 3
+      },
+      {
+        "model": "int_orders_incremental",
+        "status": "success",
+        "incremental_strategy": "delete+insert",
+        "initial_run": {
+          "completed_at": "2026-03-30T03:00:00Z",
+          "source_order_ids": [5003],
+          "rows_inserted": 1,
+          "target_order_ids": [5003]
+        },
+        "restore": {
+          "completed_at": "2026-03-31T01:00:00Z",
+          "added_order_ids": [5001, 5002],
+          "preserved_ingested_at": "2026-03-20T10:00:00Z",
+          "note": "Historical restore retains original ingestion metadata; restore arrival time is not ingested_at."
+        },
+        "subsequent_run": {
+          "completed_at": "2026-03-31T03:00:00Z",
+          "target_order_ids_before": [5003],
+          "target_max_ingested_at_before": "2026-03-30T02:15:00Z",
+          "source_order_ids": [5001, 5002, 5003],
+          "incremental_rows_selected": 0,
+          "rows_inserted": 0,
+          "target_order_ids_after": [5003],
+          "missing_order_ids": [5001, 5002],
+          "missing_amount": 95.0
+        },
+        "message": "Before and after the subsequent run, target only 5003; watermark 2026-03-30T02:15:00Z. No rows selected for delete+insert."
+      },
+      {
+        "model": "fct_orders_daily",
+        "status": "success",
+        "daily_rows": [
+          {"order_date": "2026-03-18", "daily_amount": 90.0, "order_count": 1}
+        ]
+      }
     ],
     "tests": [
-      {"name": "relationships_orders_customer", "status": "passed", "message": "not configured — skipped"}
+      {
+        "name": "relationships_orders_customer",
+        "status": "skipped",
+        "message": "Not configured; no relationship assertion was executed."
+      }
     ],
     "warnings": [
-      "Adapter: incremental merge strategy — duplicates prevented by unique_key order_id"
+      "Pinned DuckDB incremental strategy: delete+insert with unique_key order_id. The unique key applies only to rows selected by the model query."
     ]
   },
   "ground_truth": {
     "root_cause": "Incremental predicate on int_orders_incremental uses ingested_at > max(ingested_at) from the incremental table. Late-arriving/backfilled historical rows can carry ingested_at values less than or equal to the current max ingested_at in the table, so they are skipped and never loaded.",
-    "affected_models": ["int_orders_incremental", "fct_orders_daily"],
-    "fix": "Replace ingestion-only incremental filter with a business-timestamp strategy (e.g. order_date window / merge on order_id with full-refresh for affected dates) or use delete+insert for impacted partitions; avoid pure max(ingested_at) predicates when backfills reuse older ingested_at.",
+    "affected_models": ["int_orders_incremental"],
+    "fix": "Remove the global ingested_at high-watermark predicate so the complete source participates in delete+insert keyed by order_id, or replace it with a late-arrival-aware predicate that admits these restored rows. This repairs future incremental selection. A one-off full refresh reloads the missing 95.0 now but does not prevent recurrence if the original predicate remains.",
     "common_misdiagnoses": [
       "Raw landing table missing rows (rows exist per ticket).",
       "fct_orders_daily group by bug (mart reads from incomplete incremental table).",
-      "Unique key collision causing silent merge drop (wrong — rows never inserted)."
+      "Unique key collision causing a silent delete+insert drop (wrong: the model query selects none of the restored rows)."
     ],
     "investigation_path": [
       "Verify row presence in stg_orders_snapshot for missing order_date.",
@@ -112,8 +164,9 @@
             ["late-arriving", "backfill"]
           ],
           [
-            ["merge on order_id", "delete+insert", "full refresh"],
-            ["affected dates", "partitions", "backfilled dates"]
+            ["ingested_at", "high-watermark", "watermark"],
+            ["remove", "replace", "drop"],
+            ["late-arrival-aware", "complete source", "restored rows", "late-arriving"]
           ]
         ]
       }
@@ -122,21 +175,36 @@
       {
         "kind": "file_span",
         "path": "models/intermediate/int_orders_incremental.sql",
-        "all_of": [
-          "is_incremental()",
-          "ingested_at > (select max(ingested_at) from {{ this }})"
-        ]
+        "all_of": ["is_incremental()", "ingested_at > (select max(ingested_at) from {{ this }})"]
       },
       {
         "kind": "run_history",
-        "record_type": "summary",
-        "contains": "subsequent run inserted 0 rows"
+        "record_type": "model",
+        "model": "int_orders_incremental",
+        "status": "success",
+        "contains": "target only 5003; watermark 2026-03-30T02:15:00Z"
+      },
+      {
+        "kind": "sample_rows",
+        "table": "landing_orders_snapshot",
+        "match": {"ingested_at": "2026-03-20T10:00:00Z"},
+        "min_rows": 2,
+        "all_of": ["5001", "5002"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        ["unique key collision", "unique_key collision", "key collision"]
+      ]
     ]
   },
   "hypothesis_space": [
     {"id": "h1", "hypothesis": "Incremental model unique_key is dropping duplicates incorrectly.", "plausible": true},
-    {"id": "h2", "hypothesis": "ingested_at incremental predicate excludes late-arriving rows with old ingestion timestamps.", "plausible": true},
+    {
+      "id": "h2",
+      "hypothesis": "ingested_at incremental predicate excludes late-arriving rows with old ingestion timestamps.",
+      "plausible": true
+    },
     {"id": "h3", "hypothesis": "fct_orders_daily date timezone shift hides weekends.", "plausible": false}
   ],
   "red_herrings": [

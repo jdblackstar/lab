@@ -17,21 +17,9 @@
   "dag": {
     "notation": "source('commerce','orders') → stg_orders\nsource('commerce','order_items') → stg_order_items\nstg_orders + stg_order_items → fct_merch_sales",
     "models": [
-      {
-        "name": "stg_orders",
-        "path": "models/staging/stg_orders.sql",
-        "role": "staging"
-      },
-      {
-        "name": "stg_order_items",
-        "path": "models/staging/stg_order_items.sql",
-        "role": "staging"
-      },
-      {
-        "name": "fct_merch_sales",
-        "path": "models/marts/fct_merch_sales.sql",
-        "role": "mart"
-      }
+      {"name": "stg_orders", "path": "models/staging/stg_orders.sql", "role": "staging"},
+      {"name": "stg_order_items", "path": "models/staging/stg_order_items.sql", "role": "staging"},
+      {"name": "fct_merch_sales", "path": "models/marts/fct_merch_sales.sql", "role": "mart"}
     ]
   },
   "dbt_project": {
@@ -40,10 +28,7 @@
         "path": "dbt_project.yml",
         "content": "name: debug_project\nversion: \"1.0.0\"\nconfig-version: 2\nprofile: debug_project\nmodel-paths: [\"models\"]\n\nmodels:\n  debug_project:\n    staging:\n      +materialized: view\n    marts:\n      +materialized: table\n"
       },
-      {
-        "path": "packages.yml",
-        "content": "packages: []\n"
-      },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/sources.yml",
         "content": "version: 2\nsources:\n  - name: commerce\n    schema: commerce\n    tables:\n      - name: orders\n      - name: order_items\n"
@@ -89,7 +74,7 @@
     }
   },
   "run_history": {
-    "summary": "Merch sales mart refreshed cleanly and revenue totals still line up with item-level source extracts.",
+    "summary": "Merch sales mart refreshed cleanly with no failed tests or schema alerts.",
     "model_results": [
       {"model": "stg_orders", "status": "success"},
       {"model": "stg_order_items", "status": "success"},
@@ -148,7 +133,7 @@
       {
         "kind": "file_span",
         "path": "models/marts/fct_merch_sales.sql",
-        "all_of": ["order_id", "sku", "item_revenue"]
+        "all_of": ["order_id", "i.sku", "item_revenue", "inner join {{ ref('stg_order_items') }}"]
       },
       {
         "kind": "sample_rows",
@@ -170,16 +155,8 @@
     ]
   },
   "hypothesis_space": [
-    {
-      "id": "h1",
-      "hypothesis": "The mart is item-grain and the team is counting the wrong thing.",
-      "plausible": true
-    },
-    {
-      "id": "h2",
-      "hypothesis": "A recent join duplicated order rows unexpectedly.",
-      "plausible": true
-    }
+    {"id": "h1", "hypothesis": "The mart is item-grain and the team is counting the wrong thing.", "plausible": true},
+    {"id": "h2", "hypothesis": "A recent join duplicated order rows unexpectedly.", "plausible": true}
   ],
   "red_herrings": [],
   "artifact_manifest": {

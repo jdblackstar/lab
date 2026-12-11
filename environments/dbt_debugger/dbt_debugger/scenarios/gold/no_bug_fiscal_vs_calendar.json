@@ -14,7 +14,7 @@
     "message": "Leadership is asking why QTD revenue in the board deck dropped hard vs the KPI deck from last Monday. The KPI deck still shows the higher number. Can we confirm whether the mart is broken or if something regressed in the warehouse?"
   },
   "dag": {
-    "notation": "source('erp','invoices') → stg_invoices\nstg_invoices → int_invoices_daily\nint_invoices_daily → fct_revenue_daily\n( Board deck: Looker explore on fct_revenue_daily + fiscal QTD filter )\n( KPI deck: same explore + calendar QTD filter from last week saved view )",
+    "notation": "source('erp','invoices') → stg_invoices\nstg_invoices → int_invoices_daily\nint_invoices_daily → fct_revenue_daily\n( Board deck: Looker explore on fct_revenue_daily + fiscal QTD filter )\n( KPI deck: same explore + calendar QTD filter from Monday saved view )",
     "models": [
       {"name": "stg_invoices", "path": "models/staging/stg_invoices.sql", "role": "staging"},
       {"name": "int_invoices_daily", "path": "models/intermediate/int_invoices_daily.sql", "role": "intermediate"},
@@ -43,6 +43,10 @@
       {
         "path": "models/marts/fct_revenue_daily.sql",
         "content": "select\n    revenue_date,\n    daily_revenue\nfrom {{ ref('int_invoices_daily') }}\n"
+      },
+      {
+        "path": "analyses/report_windows.sql",
+        "content": "-- BI query export; report generated 2026-04-01 00:00:00 UTC.\n-- revenue_date is the UTC invoice posting date; bounds are [inclusive, exclusive).\n-- Fiscal Q2 started 2026-03-29. The KPI view was saved Monday 2026-03-30 EOD UTC.\nwith board_fiscal as (\n    select 'board_fiscal' as report_name, sum(daily_revenue) as qtd_revenue\n    from {{ ref('fct_revenue_daily') }}\n    where cast(revenue_date as date) >= date '2026-03-29'\n      and cast(revenue_date as date) < date '2026-04-01'\n), kpi_calendar as (\n    select 'kpi_calendar' as report_name, sum(daily_revenue) as qtd_revenue\n    from {{ ref('fct_revenue_daily') }}\n    where cast(revenue_date as date) >= date '2026-01-01'\n      and cast(revenue_date as date) < date '2026-03-31'\n)\nselect * from board_fiscal\nunion all\nselect * from kpi_calendar\n"
       }
     ]
   },
@@ -57,11 +61,12 @@
         {"invoice_id": 1, "invoice_date": "2026-03-28", "amount_usd": 5000.0},
         {"invoice_id": 2, "invoice_date": "2026-03-29", "amount_usd": 3200.0},
         {"invoice_id": 3, "invoice_date": "2026-03-30", "amount_usd": 4100.0}
-      ]
+      ],
+      "description": "Complete reconciliation export for UTC invoice posting dates from 2026-01-01 through 2026-03-31 inclusive. The three listed rows are the entire invoice population in that scope; there are no March 31 invoices."
     }
   },
   "run_history": {
-    "summary": "All models succeeded; no test failures; no schema change alerts.",
+    "summary": "All models succeeded; no test failures; no schema change alerts. The 2026-04-01 00:00:00 UTC report compares current board fiscal QTD to the KPI saved view from Monday 2026-03-30 end-of-day UTC. The reconciliation export includes all invoice rows in both reporting windows.",
     "model_results": [
       {"model": "stg_invoices", "status": "success"},
       {"model": "int_invoices_daily", "status": "success"},
@@ -70,10 +75,14 @@
     "tests": [
       {"name": "unique_stg_invoices_invoice_id", "status": "passed", "message": "OK"}
     ],
-    "warnings": []
+    "warnings": [
+      "BI audit note: the board deck fiscal QTD window is [2026-03-29, 2026-04-01); fiscal Q2 starts 2026-03-29. Bounds apply to UTC invoice posting dates.",
+      "BI audit note: the KPI deck calendar QTD window saved Monday 2026-03-30 end-of-day is [2026-01-01, 2026-03-31), including all of Monday. Both decks query fct_revenue_daily; exact exported queries are in analyses/report_windows.sql.",
+      "Source reconciliation: no invoices have posting date 2026-03-31. The export fully enumerates both reporting windows."
+    ]
   },
   "ground_truth": {
-    "root_cause": "No bug — both decks query the same dbt mart fct_revenue_daily but apply different QTD definitions in the BI layer (board: fiscal QTD; KPI saved view: calendar QTD as of last Monday). Warehouse logic matches source invoices.",
+    "root_cause": "No bug — both dashboard decks query fct_revenue_daily with different QTD windows. Board fiscal QTD [2026-03-29,2026-04-01) totals 7300; the Monday KPI calendar QTD snapshot [2026-01-01,2026-03-31) totals 12300. The 5000 invoice posted March 28 is included only in calendar QTD, and there are no March 31 invoices. Equal windows reconcile exactly; warehouse logic matches source invoices.",
     "affected_models": [],
     "fix": "No fix needed — document and align dashboard filters; optionally publish curated explores with explicit date logic.",
     "common_misdiagnoses": [
@@ -83,7 +92,7 @@
     ],
     "investigation_path": [
       "Compare row-level sums in stg_invoices to fct_revenue_daily for the same explicit date span.",
-      "Ask how each deck defines QTD (fiscal vs calendar) and whether saved views froze a different window.",
+      "Read analyses/report_windows.sql to compare exact fiscal and saved-calendar QTD bounds; reconcile the March 28 invoice and absence of March 31 invoices.",
       "Verify no dbt model applies conflicting QTD filter — daily mart is agnostic."
     ]
   },
@@ -120,12 +129,19 @@
       {
         "kind": "file_span",
         "path": "models/marts/fct_revenue_daily.sql",
-        "all_of": ["revenue_date", "daily_revenue"]
+        "all_of": ["revenue_date", "daily_revenue", "from {{ ref('int_invoices_daily') }}"]
       },
       {
-        "kind": "run_history",
-        "record_type": "summary",
-        "contains": "All models succeeded"
+        "kind": "file_span",
+        "path": "analyses/report_windows.sql",
+        "all_of": ["ref('fct_revenue_daily')", "date '2026-03-29'", "date '2026-04-01'", "date '2026-01-01'", "date '2026-03-31'"]
+      },
+      {
+        "kind": "sample_rows",
+        "table": "erp_invoices",
+        "match": {"invoice_id": 1},
+        "min_rows": 1,
+        "all_of": ["2026-03-28", "5000.0"]
       }
     ],
     "forbidden_claims": [
@@ -141,8 +157,8 @@
   },
   "hypothesis_space": [
     {"id": "h1", "hypothesis": "Warehouse lost rows after incremental run.", "plausible": true},
-    {"id": "h2", "hypothesis": "Dashboards use different QTD definitions on the same mart.", "plausible": true},
-    {"id": "h3", "hypothesis": "Exchange rate join failed silently.", "plausible": false}
+    {"id": "h2", "hypothesis": "Exchange rate join failed silently.", "plausible": false},
+    {"id": "h3", "hypothesis": "Dashboards use different QTD definitions on the same mart.", "plausible": true}
   ],
   "red_herrings": [
     {
@@ -152,8 +168,8 @@
     }
   ],
   "artifact_manifest": {
-    "tool_visible_globs": ["models/**", "dbt_project.yml"],
+    "tool_visible_globs": ["models/**", "dbt_project.yml", "analyses/**"],
     "evaluator_only_paths": [],
-    "immutable_paths": ["models/sources.yml"]
+    "immutable_paths": ["models/sources.yml", "analyses/report_windows.sql"]
   }
 }
