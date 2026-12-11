@@ -15,13 +15,30 @@
 #
 #   uv run --project ~/.cache/prime-rl/<ref> --no-sync rl @ configs/rl/menu-taste.toml --dry-run
 #
+# --dry-run checks the schema only; it does not open the question files. Check those
+# with `uv run menu-taste-validate --taskset.questions-path <file>`.
+#
 # Run locally with prime-rl's `uv run rl @ configs/rl/menu-taste.toml` from the repo
 # root (the questions paths are relative to it; make them absolute if you launch from
-# elsewhere). For Hosted Training (`prime train configs/rl/menu-taste.toml`), first push
-# the environment to the Hub as PRIVATE with the two question files bundled into the
-# package, set both `env.taskset.id`s to "<owner>/menu-taste", and point the
-# `questions_path`s at the bundled files. Pushing them sends the menus to Prime; check
-# that the agreement covering the menus allows it.
+# elsewhere). It needs two GPUs, one for inference and one for the trainer.
+#
+# Hosted Training (`prime train configs/rl/menu-taste.toml`) is not private. Prime
+# stores the pushed package, its GPUs serve every prompt, and the run dashboard keeps
+# sample rollouts with whole menus; no setting turns those off. The private question
+# sets therefore never go hosted (AGENTS.md: never upload private data); train them
+# locally. Run hosted only on sets cleared for Prime, such as ones built from the
+# synthetic sample. Push the package as the menu-taste README's "Hosted training"
+# section says, then edit a copy of this config:
+#   1. Set both `env.taskset.id`s to "<owner>/menu-taste" and the `questions_path`s to
+#      "package:private/train.jsonl" and "package:private/eval.jsonl" (read from the
+#      installed package).
+#   2. Add `mode = "rl"` at the top. The pinned prime-rl rejects it; hosted runs build
+#      prime-rl main, which accepts it, and Prime's CLI warns without it.
+#   3. Delete [trainer.model.lora] and set `lr = 1e-6`: hosted runs train every
+#      parameter, and Prime's Qwen3-4B example uses that rate.
+#   4. In the Prime workspace, turn off Billing > Usage Limits > "Upload runs to Prime
+#      Traces" before dispatch.
+# [ckpt] saves to Prime's cloud storage without a volume; no --volume is needed.
 #
 # The eval runs before step 0 as well (`skip_first_step` is false), so the first eval
 # point is the untrained model on the held-out families: the baseline to beat.
@@ -76,4 +93,14 @@ env.agent.runtime.type = "subprocess"
 
 [ckpt] # Checkpoint at the end of training
 
-# Traces contain whole menus: keep monitors local (no [monitors.prime]).
+# One GPU serves rollouts, one trains. Hosted Training bills both per GPU-hour.
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[inference]
+
+# Traces contain whole menus: keep monitors local (no [monitors.prime], no [monitors.wandb]).
+# Hosted runs also upload traces to Prime Traces unless the workspace setting "Upload
+# runs to Prime Traces" (Billing > Usage Limits) is off. That only removes one copy:
+# the run dashboard keeps sample rollouts regardless.

@@ -410,9 +410,48 @@ whatever general rules exist may be too weak in one caterer's data to learn from
 binary rewards. A trained score that doesn't clear the eval set's best shortcut
 baseline, or a gain that vanishes when the options are rotated, doesn't count either.
 
-For hosted runs (`prime train`), the config needs the environment on the Hub with the
-question files bundled; the steps are in the config's comments. Doing that sends the
-menus to Prime.
+### Hosted training
+
+A hosted run (`prime train`) sends the menus to Prime three ways: the package on the
+Hub, the prompts its GPUs serve, and the rollouts its dashboard and Prime Traces keep.
+Turning off Prime Traces removes only the last of these. So a hosted run on the private
+sets uploads private data, which this workspace never does: train those on your own
+GPUs, which sends nothing. The steps below are only for question sets cleared for
+Prime, such as ones built from the synthetic sample.
+
+`prime env push` uploads a wheel and a source archive of this folder. Both honor only
+this folder's [`.gitignore`](.gitignore), not the repository's, which is why that file
+excludes `private/` and `outputs/`. A hosted run installs the wheel, so the question
+sets go into the wheel alone, and only for one push:
+
+```bash
+cd environments/menu_taste
+# 1. Bundle two cleared sets into the wheel. Don't commit the pyproject change.
+TRAIN=<cleared train set>.jsonl EVAL=<cleared eval set>.jsonl
+mkdir -p menu_taste/data/private
+cp "$TRAIN" menu_taste/data/private/train.jsonl
+cp "$EVAL" menu_taste/data/private/eval.jsonl
+cp pyproject.toml /tmp/menu-taste-pyproject.toml
+sed -i 's#^packages = \["menu_taste"\]#&\nartifacts = ["menu_taste/data/private/*.jsonl"]#' pyproject.toml
+
+# 2. List what the push would upload. The wheel should hold sample_menus.jsonl and the
+#    two sets; the source archive only sample_menus.jsonl. Stop if anything else shows.
+uv build -q --wheel -o /tmp/menu-taste-push && unzip -Z1 /tmp/menu-taste-push/*.whl | grep jsonl
+uvx -q --from prime python -I -c 'import tarfile, tempfile; from pathlib import Path; from prime_cli.utils.package_archive import write_source_archive as w; print(*tarfile.open(w(Path("."), Path(tempfile.mkdtemp()) / "s.tar.gz")).getnames(), sep="\n")' | grep -E 'jsonl|private|outputs'
+
+# 3. Push as PRIVATE. The CLI warns that the wheel has files the source archive lacks
+#    and that hosted runs disable editable code; that is expected.
+prime env push --visibility PRIVATE
+
+# 4. Remove the bundled copies, the change, and the built wheels. The push itself
+#    empties dist/ and builds the bundled wheel there, so dist/ must go too.
+rm -rf menu_taste/data/private dist /tmp/menu-taste-push
+mv /tmp/menu-taste-pyproject.toml pyproject.toml
+```
+
+Then edit a copy of the RL config as its comments say: point `questions_path` at
+`package:private/train.jsonl` and `package:private/eval.jsonl`,
+which read from the installed package's `data/` folder.
 
 ## Known gaps
 
@@ -494,7 +533,7 @@ for `menu-taste-validate`; use dashes):
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `questions_path` | `$MENU_TASTE_QUESTIONS`, then the sample | Frozen question set from `menu-taste-questions build` |
+| `questions_path` | `$MENU_TASTE_QUESTIONS`, then the sample | Frozen question set from `menu-taste-questions build`; `package:<path>` reads it from the package's `data/` (see [Hosted training](#hosted-training)) |
 | `rotation` | `0` | Shift each question's options by this many places (1–3); comparing rotations shows position bias |
 
 `menu-taste-score` reports accuracy with 95% intervals resampled by menu (questions from

@@ -222,6 +222,28 @@ def test_empty_question_set_is_a_clear_error(tmp_path):
         _tasks(questions_path=str(empty))
 
 
+def test_package_prefix_reads_a_bundled_question_set(tmp_path, monkeypatch):
+    """Hosted runs bundle the sets into the package, whose install path is unknown."""
+    from menu_taste import taskset
+    from menu_taste.schema import sample_corpus_path
+
+    sample = len(_tasks())
+    data = tmp_path / "package-data"
+    (data / "private").mkdir(parents=True)
+    build(str(sample_corpus_path()), str(data / "private" / "q.jsonl"), max_menus=2)
+    monkeypatch.setattr(
+        taskset, "sample_corpus_path", lambda: data / "sample_menus.jsonl"
+    )
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+
+    assert 0 < len(_tasks(questions_path="package:private/q.jsonl")) < sample
+    # Without the prefix, a missing relative path is an error, not a package lookup.
+    with pytest.raises(FileNotFoundError, match="private/q.jsonl"):
+        _tasks(questions_path="private/q.jsonl")
+
+
 def test_trace_data_round_trips(tmp_path):
     traces, _ = _run(tmp_path, lambda p: "<answer>A</answer>", limit=1)
     line = (tmp_path / "run" / "traces.jsonl").read_text().splitlines()[0]
