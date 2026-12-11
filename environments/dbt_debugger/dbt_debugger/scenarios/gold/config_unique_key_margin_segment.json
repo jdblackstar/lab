@@ -7,7 +7,12 @@
   "has_bug": true,
   "metadata": {
     "author": "benchmark",
-    "tags": ["incremental", "unique_key", "config"]
+    "tags": ["incremental", "unique_key", "config"],
+    "operational_impact": {
+      "models_to_rebuild": ["fct_margin_by_segment"],
+      "backfill_required": true,
+      "note": "Rebuild the incremental table after correcting its grain key."
+    }
   },
   "symptom": {
     "channel": "jira",
@@ -17,39 +22,28 @@
   "dag": {
     "notation": "source('erp','order_margin') → stg_order_margin\nstg_order_margin → fct_margin_by_segment",
     "models": [
-      {
-        "name": "stg_order_margin",
-        "path": "models/staging/stg_order_margin.sql",
-        "role": "staging"
-      },
-      {
-        "name": "fct_margin_by_segment",
-        "path": "models/marts/fct_margin_by_segment.sql",
-        "role": "mart"
-      }
+      {"name": "stg_order_margin", "path": "models/staging/stg_order_margin.sql", "role": "staging"},
+      {"name": "fct_margin_by_segment", "path": "models/marts/fct_margin_by_segment.sql", "role": "mart"}
     ]
   },
   "dbt_project": {
     "files": [
       {
         "path": "dbt_project.yml",
-        "content": "name: debug_project\nversion: \"1.0.0\"\nconfig-version: 2\nprofile: debug_project\nmodel-paths: [\"models\"]\n\nmodels:\n  debug_project:\n    staging:\n      +materialized: view\n    marts:\n      +materialized: incremental\n      +unique_key: margin_date\n"
+        "content": "name: debug_project\nversion: \"1.0.0\"\nconfig-version: 2\nprofile: debug_project\nmodel-paths: [\"models\"]\n\nmodels:\n  debug_project:\n    staging:\n      +materialized: view\n    marts:\n      +materialized: incremental\n      +unique_key: margin_date\n      +incremental_strategy: delete+insert\n"
       },
-      {
-        "path": "packages.yml",
-        "content": "packages: []\n"
-      },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/sources.yml",
         "content": "version: 2\nsources:\n  - name: erp\n    schema: erp\n    tables:\n      - name: order_margin\n"
       },
       {
         "path": "models/staging/stg_order_margin.sql",
-        "content": "select\n    order_id,\n    margin_date,\n    customer_segment,\n    margin_amount\nfrom {{ source('erp', 'order_margin') }}\n"
+        "content": "select\n    order_id,\n    margin_date,\n    customer_segment,\n    margin_amount,\n    updated_at\nfrom {{ source('erp', 'order_margin') }}\n"
       },
       {
         "path": "models/marts/fct_margin_by_segment.sql",
-        "content": "{{ config(materialized='incremental') }}\n\nselect\n    margin_date,\n    customer_segment,\n    sum(margin_amount) as margin_amount\nfrom {{ ref('stg_order_margin') }}\ngroup by 1, 2\n"
+        "content": "{{ config(materialized='incremental') }}\n\nselect\n    margin_date,\n    customer_segment,\n    sum(margin_amount) as margin_amount,\n    max(updated_at) as updated_at\nfrom {{ ref('stg_order_margin') }}\ngroup by 1, 2\n{% if is_incremental() %}\nhaving max(updated_at) > (select max(updated_at) from {{ this }})\n{% endif %}\n"
       }
     ]
   },
@@ -59,17 +53,37 @@
         {"name": "order_id", "type": "integer"},
         {"name": "margin_date", "type": "string"},
         {"name": "customer_segment", "type": "string"},
-        {"name": "margin_amount", "type": "numeric"}
+        {"name": "margin_amount", "type": "numeric"},
+        {"name": "updated_at", "type": "timestamp"}
       ],
       "rows": [
-        {"order_id": 7001, "margin_date": "2026-03-30", "customer_segment": "enterprise", "margin_amount": 400.0},
-        {"order_id": 7002, "margin_date": "2026-03-30", "customer_segment": "smb", "margin_amount": 150.0},
-        {"order_id": 7003, "margin_date": "2026-03-31", "customer_segment": "enterprise", "margin_amount": 300.0}
-      ]
+        {
+          "order_id": 7001,
+          "margin_date": "2026-03-30",
+          "customer_segment": "enterprise",
+          "margin_amount": 400.0,
+          "updated_at": "2026-04-01 01:00:00"
+        },
+        {
+          "order_id": 7002,
+          "margin_date": "2026-03-30",
+          "customer_segment": "smb",
+          "margin_amount": 150.0,
+          "updated_at": "2026-03-31 01:00:00"
+        },
+        {
+          "order_id": 7003,
+          "margin_date": "2026-03-31",
+          "customer_segment": "enterprise",
+          "margin_amount": 300.0,
+          "updated_at": "2026-03-31 01:00:00"
+        }
+      ],
+      "description": "Current complete order-margin source after the scheduled update. updated_at is a monotonic source change timestamp; unchanged rows remain available for complete segment aggregation."
     }
   },
   "run_history": {
-    "summary": "Nightly incremental mart refresh finished without hard failures, but downstream reporting only retained one segment for at least one impacted date.",
+    "summary": "Nightly incremental delete+insert refresh finished without hard failures. Only the 2026-03-30 enterprise segment changed after the prior watermark; afterward the unchanged smb segment for that date was missing.",
     "model_results": [
       {"model": "stg_order_margin", "status": "success"},
       {"model": "fct_margin_by_segment", "status": "success"}
@@ -78,13 +92,15 @@
       {"name": "not_null_fct_margin_by_segment_margin_amount", "status": "passed", "message": "OK"}
     ],
     "warnings": [
-      "Project-level marts config was recently standardized during cleanup."
+      "Project-level marts config was recently standardized during cleanup.",
+      "Before the incremental run, fct_margin_by_segment held (2026-03-30, enterprise, 350), (2026-03-30, smb, 150), and (2026-03-31, enterprise, 300), all with updated_at 2026-03-31 01:00:00.",
+      "The source then updated order_id 7001 from margin_amount 350 to 400 at 2026-04-01 01:00:00. Other source rows did not change. The HAVING watermark selects complete changed segment groups, not individual changed orders."
     ]
   },
   "ground_truth": {
-    "root_cause": "Project-level config sets marts +unique_key: margin_date, but fct_margin_by_segment is actually keyed by (margin_date, customer_segment). During incremental merges, sibling segment rows for the same date overwrite each other because the configured unique_key does not match the model grain.",
+    "root_cause": "Project-level config sets marts +unique_key: margin_date, but fct_margin_by_segment is keyed by (margin_date, customer_segment). The incremental HAVING predicate emits only complete changed segment groups. With delete+insert, the date-only key deletes all stored segments for an emitted date, then inserts only changed segments. Thus the enterprise update removes the unchanged smb sibling.",
     "affected_models": ["fct_margin_by_segment"],
-    "fix": "Override fct_margin_by_segment to use a composite unique key matching the grain, or materialize it as a full table if incremental behavior is not required.",
+    "fix": "Override fct_margin_by_segment to use a composite unique key matching the grain, then full-refresh to restore lost sibling rows. Alternatively materialize it as a full table if incremental behavior is not required.",
     "common_misdiagnoses": [
       "The source extract only delivered one segment for the date (sample data shows multiple segments).",
       "The mart SQL forgot to group by customer_segment (the group by is correct in the model).",
@@ -93,7 +109,7 @@
     "investigation_path": [
       "Inspect the mart grain in SQL and compare it to the project-level marts config.",
       "Verify multiple segments exist in source data for the same margin_date.",
-      "Reason about how incremental merge behavior uses the configured unique_key."
+      "Compare prior target rows and source update timestamps; trace which complete segment groups enter delete+insert and which stored rows its date-only key deletes."
     ]
   },
   "rubric_hints": {
@@ -128,12 +144,12 @@
       {
         "kind": "file_span",
         "path": "dbt_project.yml",
-        "all_of": ["+unique_key: margin_date"]
+        "all_of": ["+unique_key: margin_date", "+incremental_strategy: delete+insert"]
       },
       {
         "kind": "file_span",
         "path": "models/marts/fct_margin_by_segment.sql",
-        "all_of": ["margin_date", "customer_segment", "group by 1, 2"]
+        "all_of": ["margin_date", "customer_segment", "group by 1, 2", "having max(updated_at) >"]
       },
       {
         "kind": "sample_rows",
@@ -145,20 +161,12 @@
     ]
   },
   "hypothesis_space": [
-    {
-      "id": "h1",
-      "hypothesis": "The source only provided one segment for the affected date.",
-      "plausible": true
-    },
-    {
-      "id": "h2",
-      "hypothesis": "Incremental config is collapsing sibling segment rows because unique_key does not match the grain.",
-      "plausible": true
-    },
+    {"id": "h1", "hypothesis": "The source only provided one segment for the affected date.", "plausible": true},
+    {"id": "h2", "hypothesis": "The SELECT forgot to include customer_segment in the group by.", "plausible": false},
     {
       "id": "h3",
-      "hypothesis": "The SELECT forgot to include customer_segment in the group by.",
-      "plausible": false
+      "hypothesis": "Incremental delete+insert removes unchanged sibling segments because unique_key does not match the grain.",
+      "plausible": true
     }
   ],
   "red_herrings": [],

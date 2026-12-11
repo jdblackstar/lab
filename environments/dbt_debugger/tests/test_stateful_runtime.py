@@ -93,7 +93,8 @@ def _fiscal_no_bug_evidence() -> list[dict[str, Any]]:
     """Return the canonical evidence set for fiscal-vs-calendar tests."""
     return [
         _file_span_evidence("models/marts/fct_revenue_daily.sql", 1, 4),
-        _run_history_summary_evidence("All models succeeded"),
+        _file_span_evidence("analyses/report_windows.sql", 1, 17),
+        _sample_rows_evidence("erp_invoices", json.dumps({"invoice_id": 1}), 1),
     ]
 
 
@@ -497,6 +498,39 @@ def test_negated_forbidden_fix_does_not_fail_strict_pass() -> None:
     assert audit.fix_ok is True
     assert audit.forbidden_ok is True
     assert audit.strict_pass == 1.0
+
+
+def test_macro_scenario_rejects_editing_the_macro_bands() -> None:
+    """The defect is the constant argument at the call site; swapping the macro's
+    segment rates would break a correct macro, so that fix must not pass."""
+    spec = _spec("macro_var_discount_bug")
+    root_cause = (
+        "int_deal_discounts calls the discount_rate macro with the constant 'consumer' "
+        "instead of customer_segment; with loyalty_rollout_enabled every deal gets the "
+        "consumer rate, so enterprise deals get 0.00."
+    )
+    base = {
+        "has_bug": True,
+        "root_cause": root_cause,
+        "buggy_models": ["int_deal_discounts"],
+    }
+    wrong = score_diagnosis(
+        {
+            **base,
+            "fix": "Swap the enterprise and consumer rates in the discount_rate macro.",
+        },
+        spec,
+    )
+    right = score_diagnosis(
+        {
+            **base,
+            "fix": "Pass customer_segment to discount_rate in int_deal_discounts.",
+        },
+        spec,
+    )
+    assert wrong.root_cause_ok is right.root_cause_ok is True
+    assert wrong.fix_ok is False
+    assert right.fix_ok is True
 
 
 def test_finalized_bookings_no_bug_passes_without_dashboard_naming() -> None:

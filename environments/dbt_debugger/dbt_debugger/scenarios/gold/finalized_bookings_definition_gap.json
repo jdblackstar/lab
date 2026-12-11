@@ -17,16 +17,8 @@
   "dag": {
     "notation": "source('crm','bookings') → stg_bookings\nstg_bookings → fct_daily_bookings",
     "models": [
-      {
-        "name": "stg_bookings",
-        "path": "models/staging/stg_bookings.sql",
-        "role": "staging"
-      },
-      {
-        "name": "fct_daily_bookings",
-        "path": "models/marts/fct_daily_bookings.sql",
-        "role": "mart"
-      }
+      {"name": "stg_bookings", "path": "models/staging/stg_bookings.sql", "role": "staging"},
+      {"name": "fct_daily_bookings", "path": "models/marts/fct_daily_bookings.sql", "role": "mart"}
     ]
   },
   "dbt_project": {
@@ -35,10 +27,7 @@
         "path": "dbt_project.yml",
         "content": "name: debug_project\nversion: \"1.0.0\"\nconfig-version: 2\nprofile: debug_project\nmodel-paths: [\"models\"]\n\nmodels:\n  debug_project:\n    staging:\n      +materialized: view\n    marts:\n      +materialized: table\n"
       },
-      {
-        "path": "packages.yml",
-        "content": "packages: []\n"
-      },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/sources.yml",
         "content": "version: 2\nsources:\n  - name: crm\n    schema: crm\n    tables:\n      - name: bookings\n"
@@ -69,7 +58,7 @@
     }
   },
   "run_history": {
-    "summary": "Daily bookings mart refreshed successfully and finance totals still tie to the committed-bookings definition.",
+    "summary": "Daily bookings mart refreshed successfully with no failed tests or schema alerts.",
     "model_results": [
       {"model": "stg_bookings", "status": "success"},
       {"model": "fct_daily_bookings", "status": "success"}
@@ -149,16 +138,8 @@
     ]
   },
   "hypothesis_space": [
-    {
-      "id": "h1",
-      "hypothesis": "The finance mart intentionally excludes provisional bookings.",
-      "plausible": true
-    },
-    {
-      "id": "h2",
-      "hypothesis": "dbt is dropping rows during the nightly refresh.",
-      "plausible": true
-    }
+    {"id": "h1", "hypothesis": "The finance mart intentionally excludes provisional bookings.", "plausible": true},
+    {"id": "h2", "hypothesis": "dbt is dropping rows during the nightly refresh.", "plausible": true}
   ],
   "red_herrings": [],
   "artifact_manifest": {

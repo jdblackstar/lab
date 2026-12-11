@@ -7,7 +7,12 @@
   "has_bug": true,
   "metadata": {
     "author": "benchmark",
-    "tags": ["revenue", "promo", "fanout"]
+    "tags": ["revenue", "promo", "fanout"],
+    "operational_impact": {
+      "models_to_rebuild": ["int_order_lines", "fct_daily_revenue"],
+      "backfill_required": true,
+      "note": "Recompute impacted revenue periods after correcting the fanout."
+    }
   },
   "symptom": {
     "channel": "slack",
@@ -35,14 +40,8 @@
         "path": "models/staging/stg_orders.sql",
         "content": "with src as (\n    select * from {{ source('raw', 'orders') }}\n)\nselect\n    order_id,\n    customer_id,\n    order_date,\n    amount\nfrom src\n"
       },
-      {
-        "path": "models/staging/stg_customers.sql",
-        "content": "select * from {{ source('raw', 'customers') }}\n"
-      },
-      {
-        "path": "models/staging/stg_order_promos.sql",
-        "content": "select * from {{ source('raw', 'order_promos') }}\n"
-      },
+      {"path": "models/staging/stg_customers.sql", "content": "select * from {{ source('raw', 'customers') }}\n"},
+      {"path": "models/staging/stg_order_promos.sql", "content": "select * from {{ source('raw', 'order_promos') }}\n"},
       {
         "path": "models/intermediate/int_order_lines.sql",
         "content": "with o as (\n    select * from {{ ref('stg_orders') }}\n),\np as (\n    select * from {{ ref('stg_order_promos') }}\n)\nselect\n    o.order_id,\n    o.customer_id,\n    o.order_date,\n    o.amount,\n    p.promo_code\nfrom o\ninner join p on o.order_id = p.order_id\n"
@@ -50,6 +49,10 @@
       {
         "path": "models/marts/fct_daily_revenue.sql",
         "content": "select\n    order_date as revenue_date,\n    sum(amount) as daily_revenue\nfrom {{ ref('int_order_lines') }}\ngroup by 1\n"
+      },
+      {
+        "path": "models/intermediate/schema.yml",
+        "content": "version: 2\nmodels:\n  - name: int_order_lines\n    description: >-\n      Shared order-grain relation used by downstream revenue consumers.\n      Despite the legacy name, this relation contains exactly one row per source\n      order, including orders without promotions. Promotion enrichment must not\n      drop or duplicate orders. Downstream consumers rely on order_id uniqueness\n      and unchanged order amounts.\n      Multiple promotions belong in a deterministic order-level summary here;\n      full promotion-grain detail remains available in stg_order_promos.\n    columns:\n      - name: order_id\n        description: One row per source order, shared across downstream consumers.\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              arguments:\n                to: ref('stg_orders')\n                field: order_id\n      - name: promo_code\n        description: >-\n          Deterministic order-level promotion summary; nullable for orders with\n          no promotions. This field must not change the relation's order grain.\n  - name: stg_orders\n    description: Source orders whose identities must all survive order enrichment.\n    columns:\n      - name: order_id\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              arguments:\n                to: ref('int_order_lines')\n                field: order_id\n"
       },
       {
         "path": "models/sources.yml",
@@ -104,13 +107,11 @@
       {"name": "unique_stg_orders_order_id", "status": "passed", "message": "OK"},
       {"name": "not_null_fct_daily_revenue_daily_revenue", "status": "passed", "message": "OK"}
     ],
-    "warnings": [
-      "Row count for int_order_lines increased 85% vs prior run — within SLA threshold, no alert fired."
-    ]
+    "warnings": ["Row count for int_order_lines increased 85% vs prior run — within SLA threshold, no alert fired."]
   },
   "ground_truth": {
     "root_cause": "Join fanout in int_order_lines: inner join from stg_orders to stg_order_promos on order_id duplicates orders with multiple promo rows, inflating sums in fct_daily_revenue.",
-    "affected_models": ["int_order_lines", "fct_daily_revenue"],
+    "affected_models": ["int_order_lines"],
     "fix": "Enforce grain: dedupe promos per order (e.g. qualify row_number() over (partition by order_id order by promo_code) = 1), aggregate promos before join, or move promo logic to a bridge with explicit cardinality rules.",
     "common_misdiagnoses": [
       "Stripe ingestion double-loaded payments (no evidence in raw_orders).",
@@ -173,8 +174,8 @@
   },
   "hypothesis_space": [
     {"id": "h1", "hypothesis": "Double extract from payments API duplicated raw orders.", "plausible": true},
-    {"id": "h2", "hypothesis": "Join fanout between orders and promos duplicated revenue rows.", "plausible": true},
-    {"id": "h3", "hypothesis": "Looker blended metric accidentally sums gross and net.", "plausible": false}
+    {"id": "h2", "hypothesis": "Looker blended metric accidentally sums gross and net.", "plausible": false},
+    {"id": "h3", "hypothesis": "Join fanout between orders and promos duplicated revenue rows.", "plausible": true}
   ],
   "red_herrings": [
     {

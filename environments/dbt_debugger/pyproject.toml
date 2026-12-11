@@ -1,7 +1,7 @@
 [project]
 name = "dbt-debugger"
 description = "dbt-native pipeline debugging benchmark (scenario corpus + verifiers v1 taskset)"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
