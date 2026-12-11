@@ -164,10 +164,6 @@
             ["late-arriving", "backfill"]
           ],
           [
-            ["merge on order_id", "delete+insert", "full refresh"],
-            ["affected dates", "partitions", "backfilled dates"]
-          ],
-          [
             ["ingested_at", "high-watermark", "watermark"],
             ["remove", "replace", "drop"],
             ["late-arrival-aware", "complete source", "restored rows", "late-arriving"]
@@ -195,6 +191,11 @@
         "min_rows": 2,
         "all_of": ["5001", "5002"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        ["unique key collision", "unique_key collision", "key collision"]
+      ]
     ]
   },
   "hypothesis_space": [

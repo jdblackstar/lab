@@ -111,13 +111,13 @@
           ["discount_rate", "macro"],
           ["loyalty_rollout_enabled", "rollout flag", "var"],
           ["enterprise", "wrong rate", "consumer rate", "0.00"],
-          ["customer_segment", "constant", "hardcoded", "hard-coded"]
+          ["'consumer'", "constant", "literal", "hardcoded", "hard-coded"]
         ],
         "fix_variants": [
           [
-            ["discount_rate", "macro call", "int_deal_discounts"],
+            ["discount_rate", "int_deal_discounts", "macro call"],
             ["customer_segment"],
-            ["pass", "argument", "instead of"]
+            ["'consumer'", "literal", "constant", "hardcoded", "hard-coded", "call", "argument", "pass"]
           ]
         ]
       }
@@ -138,6 +138,20 @@
         "path": "models/intermediate/int_deal_discounts.sql",
         "all_of": ["discount_rate(\"'consumer'\", var('loyalty_rollout_enabled'))"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        [
+          "swap the rates",
+          "swap the bands",
+          "swap enterprise and consumer",
+          "edit the macro",
+          "change the macro",
+          "fix the macro",
+          "bands are swapped",
+          "inverts"
+        ]
+      ]
     ]
   },
   "hypothesis_space": [

@@ -55,6 +55,8 @@ Local execution uses **`dbt-duckdb`** and bundled `sample_data` loaded into Duck
 
 ## Results
 
+Scores are tied to the package version: compare runs only within one version. 0.3.0 changed the scenario content and scoring of 8 gold scenarios ([#63](https://github.com/jdblackstar/lab/pull/63) lists them), so 0.2.0 and 0.3.0 results can't be pooled.
+
 No model results are published yet. The environment, its 10 scenarios, and its scoring are ready to run; a multi-model run over all 10 scenarios is the next step.
 
 ## Install

@@ -500,37 +500,132 @@ def test_negated_forbidden_fix_does_not_fail_strict_pass() -> None:
     assert audit.strict_pass == 1.0
 
 
-def test_macro_scenario_rejects_editing_the_macro_bands() -> None:
-    """The defect is the constant argument at the call site; swapping the macro's
-    segment rates would break a correct macro, so that fix must not pass."""
-    spec = _spec("macro_var_discount_bug")
-    root_cause = (
-        "int_deal_discounts calls the discount_rate macro with the constant 'consumer' "
-        "instead of customer_segment; with loyalty_rollout_enabled every deal gets the "
-        "consumer rate, so enterprise deals get 0.00."
-    )
-    base = {
-        "has_bug": True,
-        "root_cause": root_cause,
-        "buggy_models": ["int_deal_discounts"],
-    }
-    wrong = score_diagnosis(
+_MACRO_RIGHT = [
+    (
+        "int_deal_discounts passes the constant 'consumer' to discount_rate instead of "
+        "the customer_segment column, so with loyalty_rollout_enabled every deal gets "
+        "the consumer rate and enterprise deals get 0.00.",
+        "Change the discount_rate call in int_deal_discounts to pass customer_segment.",
+    ),
+    (
+        "The discount_rate macro is fine; int_deal_discounts hardcodes 'consumer' as the "
+        "segment argument when loyalty_rollout_enabled is on, so enterprise gets 0.00.",
+        "In int_deal_discounts, replace 'consumer' with customer_segment in the "
+        "discount_rate(...) call.",
+    ),
+    (
+        "int_deal_discounts calls discount_rate with a literal 'consumer' instead of "
+        "customer_segment; under the loyalty_rollout_enabled var enterprise deals get "
+        "the consumer rate.",
+        "Pass customer_segment as the argument of the discount_rate macro call in "
+        "int_deal_discounts; do not edit the macro.",
+    ),
+    (
+        "Because int_deal_discounts sends the constant 'consumer' into the discount_rate "
+        "macro, the loyalty_rollout_enabled branch gives enterprise deals the 0.00 "
+        "consumer rate.",
+        "Use customer_segment instead of the hardcoded 'consumer' in the discount_rate "
+        "call.",
+    ),
+    (
+        "With loyalty_rollout_enabled true, int_deal_discounts invokes discount_rate "
+        "with 'consumer' hard-coded, so every deal, enterprise included, gets the "
+        "consumer rate of 0.00.",
+        "Edit int_deal_discounts so the discount_rate call passes customer_segment.",
+    ),
+]
+_MACRO_WRONG = [
+    (  # The 0.2.0 gold answer, which describes the bug this scenario no longer has.
+        "In int_deal_discounts, macro discount_rate inverts enterprise vs consumer "
+        "discount bands when loyalty_rollout_enabled is true (enterprise mapped to 0.00 "
+        "and consumer to 0.10). Combined with dbt_project.yml var "
+        "loyalty_rollout_enabled: true, enterprise deals receive the wrong discount rate.",
+        "Correct the case mapping in discount_rate for the loyalty_enabled branch (swap "
+        "enterprise and consumer rates or align to business spec). Reconcile var "
+        "default with intended rollout semantics.",
+    ),
+    (
+        "The discount_rate macro used by int_deal_discounts has its rate bands swapped: "
+        "when the loyalty_rollout_enabled var is true, the branch for customer_segment "
+        "= 'enterprise' returns 0.00 instead of 0.10.",
+        "Fix the discount_rate macro so that customer_segment 'enterprise' gets 0.10 "
+        "instead of 0.00.",
+    ),
+    (
+        "int_deal_discounts gets the wrong rate from discount_rate because the macro's "
+        "enterprise and consumer bands are swapped for customer_segment when "
+        "loyalty_rollout_enabled is on, giving enterprise 0.00.",
+        "Swap the enterprise and consumer rates in the discount_rate macro.",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("root_cause", "fix", "passes"),
+    [(r, f, True) for r, f in _MACRO_RIGHT] + [(r, f, False) for r, f in _MACRO_WRONG],
+)
+def test_macro_scenario_scores_the_call_site_bug_not_the_macro(
+    root_cause: str, fix: str, passes: bool
+) -> None:
+    """The defect is the constant argument at the call site; the macro's bands are
+    correct, so a diagnosis or fix aimed at the macro must not pass."""
+    audit = score_diagnosis(
         {
-            **base,
-            "fix": "Swap the enterprise and consumer rates in the discount_rate macro.",
+            "has_bug": True,
+            "root_cause": root_cause,
+            "buggy_models": ["int_deal_discounts"],
+            "fix": fix,
         },
-        spec,
+        _spec("macro_var_discount_bug"),
     )
-    right = score_diagnosis(
+    assert (audit.diagnosis_variant_ok and audit.forbidden_ok) is passes
+
+
+@pytest.mark.parametrize(
+    ("root_cause", "fix", "passes"),
+    [
+        (
+            "int_orders_incremental filters on ingested_at > max(ingested_at), so "
+            "backfilled rows with older ingested_at are skipped.",
+            "Remove the ingested_at watermark predicate so the complete source feeds "
+            "delete+insert; a full refresh alone only reloads the missing rows once.",
+            True,
+        ),
+        (
+            "int_orders_incremental filters on ingested_at > max(ingested_at), so "
+            "backfilled rows with older ingested_at are skipped.",
+            "Run a full refresh of int_orders_incremental for the affected dates.",
+            False,
+        ),
+        (
+            "int_orders_incremental filters on ingested_at > max(ingested_at), so "
+            "backfilled rows with older ingested_at are skipped.",
+            "Re-run delete+insert for the backfilled dates.",
+            False,
+        ),
+        (
+            "A unique key collision in int_orders_incremental drops backfilled rows; the "
+            "ingested_at > max(ingested_at) predicate looks fine, they are never loaded.",
+            "Remove the ingested_at watermark predicate and admit late-arriving rows.",
+            False,
+        ),
+    ],
+)
+def test_late_arrival_rejects_one_off_refresh_and_key_collision(
+    root_cause: str, fix: str, passes: bool
+) -> None:
+    """A one-off refresh leaves the predicate that causes the next miss, and the key
+    is not the cause, so neither may pass."""
+    audit = score_diagnosis(
         {
-            **base,
-            "fix": "Pass customer_segment to discount_rate in int_deal_discounts.",
+            "has_bug": True,
+            "root_cause": root_cause,
+            "buggy_models": ["int_orders_incremental"],
+            "fix": fix,
         },
-        spec,
+        _spec("incremental_late_arriving_mart"),
     )
-    assert wrong.root_cause_ok is right.root_cause_ok is True
-    assert wrong.fix_ok is False
-    assert right.fix_ok is True
+    assert (audit.diagnosis_variant_ok and audit.forbidden_ok) is passes
 
 
 def test_finalized_bookings_no_bug_passes_without_dashboard_naming() -> None:

@@ -194,6 +194,36 @@ def test_refund_sign_repair_reconciles_to_source(
         )
 
 
+def test_macro_constant_argument_repair_restores_segment_rates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The macro's rates are right; only the call-site constant gives enterprise 0."""
+    rates = (
+        "select customer_segment, discount_amount / amount "
+        "from main.int_deal_discounts order by deal_id"
+    )
+    with _workspace(load_scenario_spec("macro_var_discount_bug"), monkeypatch) as root:
+        assert _dbt(root)
+        source = _query(root, "select * from crm.deals order by deal_id")
+        assert _query(root, rates) == [
+            ("enterprise", 0.0),
+            ("smb", 0.0),
+            ("consumer", 0.0),
+        ]
+        _replace_once(
+            root / "project/models/intermediate/int_deal_discounts.sql",
+            "discount_rate(\"'consumer'\",",
+            "discount_rate('customer_segment',",
+        )
+        assert _dbt(root)
+        assert _query(root, rates) == [
+            ("enterprise", 0.10),
+            ("smb", 0.05),
+            ("consumer", 0.0),
+        ]
+        assert _query(root, "select * from crm.deals order by deal_id") == source
+
+
 FANOUT_FIX = """with o as (
     select * from {{ ref('stg_orders') }}
 ),
