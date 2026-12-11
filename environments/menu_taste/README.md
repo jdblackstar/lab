@@ -428,6 +428,7 @@ cd environments/menu_taste
 # 1. Bundle the two sets into the wheel. Don't commit the pyproject change.
 mkdir -p menu_taste/data/private
 cp private/questions-v2-train.jsonl private/questions-v2-eval.jsonl menu_taste/data/private/
+cp pyproject.toml /tmp/menu-taste-pyproject.toml
 sed -i 's#^packages = \["menu_taste"\]#&\nartifacts = ["menu_taste/data/private/*.jsonl"]#' pyproject.toml
 
 # 2. List what the push would upload. The wheel should hold sample_menus.jsonl and the
@@ -440,7 +441,8 @@ uvx -q --from prime python -I -c 'import tarfile, tempfile; from pathlib import 
 prime env push --visibility PRIVATE
 
 # 4. Remove the bundled copies, the change, and the built wheel.
-rm -rf menu_taste/data/private dist /tmp/menu-taste-push && git checkout pyproject.toml
+rm -rf menu_taste/data/private dist /tmp/menu-taste-push
+mv /tmp/menu-taste-pyproject.toml pyproject.toml
 ```
 
 Then edit a copy of the RL config as its comments say: point `questions_path` at
