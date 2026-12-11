@@ -75,6 +75,7 @@ PY
 }
 
 smoke_artifact dbt_debugger dbt_debugger dbt-debugger --runtime.type subprocess -n 1
+smoke_artifact sql_traps sql_traps sql-traps --runtime.type subprocess -n 1
 # The bundled synthetic sample, even if MENU_TASTE_QUESTIONS points at a private set.
 (
   unset MENU_TASTE_QUESTIONS

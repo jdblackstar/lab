@@ -84,6 +84,7 @@ PY
 }
 
 smoke_env dbt-debugger dbt_debugger --runtime.type subprocess
+smoke_env sql-traps sql_traps --runtime.type subprocess
 # Traces hold whole menus: run the bundled synthetic sample even if MENU_TASTE_QUESTIONS
 # points at a private set, and don't upload anything.
 (

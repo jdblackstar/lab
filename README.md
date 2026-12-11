@@ -7,6 +7,7 @@ Evals for language models, built as [verifiers](https://github.com/PrimeIntellec
 | [`xmage-poc`](environments/xmage_poc) | Playing one seat of a two-player Magic: The Gathering game in the [XMage](https://github.com/magefree/mage) engine, seeing only its own hand and public information | Multi-turn game, one model call per decision | Four Claude models, 100 games each, against a scripted opponent (below) |
 | [`dbt-debugger`](environments/dbt_debugger) | Debugging a dbt + DuckDB project from an ambiguous stakeholder report: investigate, cite evidence, diagnose, and recognize false alarms | Multi-turn tool use | None yet |
 | [`menu-taste`](environments/menu_taste) | Picking which of four dishes was removed from a caterer's menu, judged on balance, pacing, season, and service | Single-turn multiple choice | None yet; the real menus are private (see below) |
+| [`sql-traps`](environments/sql_traps) | Answering an analytics question with one DuckDB query that avoids a classic trap: join fan-out, NULLs in an average, duplicate events, a UTC vs local day, or a late refund | Single-turn text-to-SQL | None yet |
 
 ## Results: xmage-poc against `scripted_v1`
 
@@ -29,6 +30,7 @@ Every number can be recomputed from the per-game [`results CSV`](environments/xm
 ## Data and status of the other evals
 
 - **dbt-debugger** ships 10 reviewed incident scenarios, including false-alarm cases, with deterministic rubric scoring and no LLM judge. Gold and noop checks pass on every scenario. No model results are published yet.
+- **sql-traps** generates its warehouses from seeds, so it ships no data. Each of its 5 traps has a gold query and the naive query a careless analyst writes, and the reward requires matching gold on two warehouses, so a hard-coded number fails. Gold and noop checks pass on every task. No model results are published yet.
 - **menu-taste** is built for a corpus of real catering menus that is private, shared under an NDA, and not in this repository. Only a sample of 13 synthetic menus (93 questions) is public, so the eval and its tooling run end to end, but scores on that sample mean nothing, and no scores on the real corpus are published.
 
 ## Quickstart
@@ -41,7 +43,7 @@ cd lab
 uv venv --python 3.12 && source .venv/bin/activate
 uv tool install prime    # the Prime CLI, if not installed yet
 
-prime env install menu-taste       # or dbt-debugger, xmage-poc
+prime env install menu-taste       # or dbt-debugger, sql-traps, xmage-poc
 menu-taste-validate                # model-free check of the bundled answer keys
 ```
 
