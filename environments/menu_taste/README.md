@@ -410,9 +410,13 @@ whatever general rules exist may be too weak in one caterer's data to learn from
 binary rewards. A trained score that doesn't clear the eval set's best shortcut
 baseline, or a gain that vanishes when the options are rotated, doesn't count either.
 
-For hosted runs (`prime train`), the config needs the environment on the Hub with the
-question files bundled; the steps are in the config's comments. Doing that sends the
-menus to Prime.
+For hosted runs (`prime train`), the config needs the environment on the Hub as
+PRIVATE with the question files bundled into the package under
+`menu_taste/data/private/`; the steps are in the config's comments. That folder is
+git-ignored, so a build includes it only after listing it as a hatch `artifact`; don't
+commit that change, or a later push could ship whatever sits there. Doing this sends
+the menus to Prime three ways: the package on the Hub, the prompts its GPUs serve, and
+the rollouts its dashboard and Prime Traces keep. A run on your own GPUs sends nothing.
 
 ## Known gaps
 

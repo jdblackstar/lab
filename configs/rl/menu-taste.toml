@@ -15,13 +15,27 @@
 #
 #   uv run --project ~/.cache/prime-rl/<ref> --no-sync rl @ configs/rl/menu-taste.toml --dry-run
 #
+# --dry-run checks the schema only; it does not open the question files. Check those
+# with `uv run menu-taste-validate --taskset.questions-path <file>`.
+#
 # Run locally with prime-rl's `uv run rl @ configs/rl/menu-taste.toml` from the repo
 # root (the questions paths are relative to it; make them absolute if you launch from
-# elsewhere). For Hosted Training (`prime train configs/rl/menu-taste.toml`), first push
-# the environment to the Hub as PRIVATE with the two question files bundled into the
-# package, set both `env.taskset.id`s to "<owner>/menu-taste", and point the
-# `questions_path`s at the bundled files. Pushing them sends the menus to Prime; check
-# that the agreement covering the menus allows it.
+# elsewhere). It needs two GPUs, one for inference and one for the trainer.
+#
+# For Hosted Training (`prime train configs/rl/menu-taste.toml`), which sends the menus
+# to Prime (check that the agreement covering them allows it):
+#   1. Copy both question files into environments/menu_taste/menu_taste/data/private/
+#      and list `menu_taste/data/private/*.jsonl` under `artifacts` for both hatch build
+#      targets (and in the sdist `include`); the folder is git-ignored, so builds skip
+#      it otherwise. Don't commit that change.
+#   2. `prime env push --path environments/menu_taste --visibility PRIVATE`.
+#   3. Set both `env.taskset.id`s to "<owner>/menu-taste" and the `questions_path`s to
+#      "private/questions-v2-train.jsonl" and "private/questions-v2-eval.jsonl": a
+#      relative path that doesn't exist is read from the installed package's data.
+#   4. Add `mode = "rl"` at the top (the pinned prime-rl rejects it; prime-rl main and
+#      Prime's CLI expect it) and turn off trace uploads (see the end of this file).
+# Hosted runs train every parameter; whether they honor [trainer.model.lora] is
+# unverified, so read the dispatch output before the run starts.
 #
 # The eval runs before step 0 as well (`skip_first_step` is false), so the first eval
 # point is the untrained model on the held-out families: the baseline to beat.
@@ -76,4 +90,14 @@ env.agent.runtime.type = "subprocess"
 
 [ckpt] # Checkpoint at the end of training
 
-# Traces contain whole menus: keep monitors local (no [monitors.prime]).
+# One GPU serves rollouts, one trains. Hosted Training bills both per GPU-hour.
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[inference]
+
+# Traces contain whole menus: keep monitors local (no [monitors.prime], no [monitors.wandb]).
+# Hosted runs upload traces to Prime Traces unless the workspace turns off "Upload
+# runs to Prime Traces" (Billing > Usage Limits) or PRIME_TRACES_OPT_OUT=true is set;
+# the run dashboard keeps sample rollouts either way.
