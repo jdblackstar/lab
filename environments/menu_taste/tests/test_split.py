@@ -9,7 +9,7 @@ from menu_taste.cloze import dish_tokens, same_dish
 from menu_taste.batches import _norm
 from menu_taste.questions import load_question_set, main
 from menu_taste.schema import Menu, load_menus
-from menu_taste.split import build_split, menu_families
+from menu_taste.split import build_split, menu_families, seen_dishes
 from menu_taste.taskset import MenuTasteConfig, MenuTasteTaskset
 
 # Two-letter codes that survive dish_tokens (not stopwords, no trailing s to stem),
@@ -60,6 +60,11 @@ def _corpus(path):
     # version of either, so it doesn't join them.
     first_main = {m["menu_id"]: m["sections"][0]["items"][0]["name"] for m in menus}
     menus.append(_menu("addon", [first_main["m01"], first_main["m02"]], []))
+    # A catalog serving the reworded dessert: no question shows a catalog, so it
+    # doesn't make that dish seen in training.
+    menus.append(
+        {**_menu("catalog", [f"Roast {next(codes)}"], [REWORDED]), "kind": "catalog"}
+    )
     for m in menus:
         Menu.model_validate(m)
     path.write_text("".join(json.dumps(m) + "\n" for m in menus))
@@ -122,6 +127,13 @@ def test_eval_drops_seen_answers_and_draws_only_unseen_wrong_options(corpus, tmp
     # The shared dessert (and the add-on's mains) land on both sides for some seeds;
     # as an eval answer such a dish costs the question.
     assert any(dropped)
+
+
+def test_only_menus_questions_show_make_a_dish_seen(corpus):
+    menus = {m.menu_id: m for m in load_menus(corpus)}
+    reworded = dish_tokens(REWORDED)
+    assert reworded not in seen_dishes([menus["catalog"]], [menus["m01"]])
+    assert reworded in seen_dishes([menus["m00"]], [menus["m01"]])
 
 
 def test_build_with_eval_fraction_writes_halves_the_taskset_loads(corpus, tmp_path):

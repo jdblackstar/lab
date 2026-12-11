@@ -83,11 +83,19 @@ def eval_menu_ids(
 
 
 def seen_dishes(train: list[Menu], held: list[Menu]) -> frozenset[frozenset[str]]:
-    """The dishes of ``held`` (as ``dish_tokens``) that ``same_dish`` matches to a dish
-    on any ``train`` menu. Train questions show only train dishes, so this covers them.
+    """The dishes of eligible ``held`` menus (as ``dish_tokens``) that ``same_dish``
+    matches to a dish on an eligible ``train`` menu. Train questions show only those
+    dishes, so this covers them; catalogs and packages never reach a model.
     """
-    train_sets = [{dish_tokens(i.name) for i in m.items()} for m in train]
-    held_sets = [{dish_tokens(i.name) for i in m.items()} for m in held]
+
+    def sets(menus: list[Menu]) -> list[set[frozenset[str]]]:
+        return [
+            {dish_tokens(i.name) for i in m.items()}
+            for m in menus
+            if m.kind in ELIGIBLE_KINDS
+        ]
+
+    train_sets, held_sets = sets(train), sets(held)
     train_dishes = set().union(*train_sets)
     near = _near_dishes(train_sets + held_sets)
     return frozenset(t for t in set().union(*held_sets) if near[t] & train_dishes)
