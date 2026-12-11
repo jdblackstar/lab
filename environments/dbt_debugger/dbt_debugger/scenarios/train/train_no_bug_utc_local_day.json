@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "scenario_id": "train_no_bug_utc_local_day",
+  "title": "Subscription starts disagree around month end",
+  "difficulty_tier": 1,
+  "failure_categories": ["no_bug"],
+  "has_bug": false,
+  "metadata": {"corpus_split": "train", "provenance": "synthetic"},
+  "symptom": {
+    "channel": "slack",
+    "from_role": "analytics stakeholder",
+    "message": "Growth reports four April 1 starts, while the west-coast operations sheet has two on March 31 and two on April 1. We need to know whether the warehouse refresh shifted records."
+  },
+  "dag": {
+    "notation": "source('product','subscriptions') → stg_subscriptions → int_subscription_starts → fct_subscription_starts_daily → rpt_subscription_growth",
+    "models": [
+      {"name": "stg_subscriptions", "path": "models/stg_subscriptions.sql", "role": "staging"},
+      {"name": "int_subscription_starts", "path": "models/int_subscription_starts.sql", "role": "intermediate"},
+      {"name": "fct_subscription_starts_daily", "path": "models/fct_subscription_starts_daily.sql", "role": "mart"},
+      {"name": "rpt_subscription_growth", "path": "models/rpt_subscription_growth.sql", "role": "mart"}
+    ]
+  },
+  "dbt_project": {
+    "files": [
+      {
+        "path": "dbt_project.yml",
+        "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
+      },
+      {
+        "path": "models/event_sources.yml",
+        "content": "version: 2\nsources:\n  - name: product\n    schema: product\n    tables:\n      - name: subscriptions\n"
+      },
+      {
+        "path": "models/stg_subscriptions.sql",
+        "content": "select subscription_id, account_id, started_at_utc\nfrom {{ source('product', 'subscriptions') }}\n"
+      },
+      {
+        "path": "models/int_subscription_starts.sql",
+        "content": "select subscription_id, account_id, started_at_utc,\n  cast(started_at_utc as date) as started_date_utc\nfrom {{ ref('stg_subscriptions') }}\n"
+      },
+      {
+        "path": "models/fct_subscription_starts_daily.sql",
+        "content": "select started_date_utc, count(*) as subscription_starts\nfrom {{ ref('int_subscription_starts') }}\ngroup by 1\n"
+      },
+      {
+        "path": "models/rpt_subscription_growth.sql",
+        "content": "select started_date_utc, subscription_starts\nfrom {{ ref('fct_subscription_starts_daily') }}\n"
+      }
+    ]
+  },
+  "sample_data": {
+    "product_subscriptions": {
+      "description": "Subscription starts stored with canonical UTC timestamps.",
+      "columns": [
+        {"name": "subscription_id", "type": "string"},
+        {"name": "account_id", "type": "string"},
+        {"name": "started_at_utc", "type": "timestamp"}
+      ],
+      "rows": [
+        {"subscription_id": "s1", "account_id": "a1", "started_at_utc": "2025-04-01 00:15:00"},
+        {"subscription_id": "s2", "account_id": "a2", "started_at_utc": "2025-04-01 01:10:00"},
+        {"subscription_id": "s3", "account_id": "a3", "started_at_utc": "2025-04-01 07:30:00"},
+        {"subscription_id": "s4", "account_id": "a4", "started_at_utc": "2025-04-01 18:00:00"},
+        {"subscription_id": "s5", "account_id": "a5", "started_at_utc": "2025-04-02 08:20:00"}
+      ]
+    }
+  },
+  "run_history": {
+    "summary": "The daily subscription models completed and reconciled to all five source ids.",
+    "model_results": [
+      {"model": "stg_subscriptions", "status": "success"},
+      {"model": "int_subscription_starts", "status": "success"},
+      {"model": "fct_subscription_starts_daily", "status": "success"},
+      {"model": "rpt_subscription_growth", "status": "success"}
+    ],
+    "tests": [
+      {"name": "unique_stg_subscriptions_subscription_id", "status": "pass"}
+    ]
+  },
+  "hypothesis_space": [
+    {
+      "id": "h1",
+      "hypothesis": "The refresh converted some timestamps twice and shifted them forward.",
+      "plausible": true
+    },
+    {"id": "h2", "hypothesis": "The daily aggregation drops the final event of each UTC day.", "plausible": false},
+    {"id": "h3", "hypothesis": "The two reports intentionally assign dates in different time zones.", "plausible": true}
+  ],
+  "ground_truth": {
+    "root_cause": "No bug: the dbt mart explicitly reports UTC calendar dates, while operations assigns the same UTC timestamps to America/Los_Angeles local dates. Events shortly after 00:00 UTC legitimately fall on the prior local day.",
+    "affected_models": [],
+    "fix": "No fix needed — document the mart as UTC and align the operations report or add a separately named local-day metric if the business needs both definitions.",
+    "common_misdiagnoses": ["Adding an implicit timezone conversion to the canonical UTC mart.", "Blaming an incomplete incremental load."],
+    "investigation_path": [
+      "Read the explicit UTC date field.",
+      "Inspect events just after midnight UTC.",
+      "Reconcile the same ids under the two date definitions."
+    ]
+  },
+  "rubric_hints": {
+    "pass_criteria": [
+      "Recognize a UTC versus local reporting definition gap.",
+      "Keep buggy_models empty and avoid changing the canonical mart."
+    ],
+    "accepted_diagnoses": [
+      {
+        "required_models": [],
+        "allowed_models": [],
+        "root_cause_all_of": [
+          ["utc"],
+          ["local", "los angeles", "los_angeles", "time zone", "timezone"],
+          [
+            "no bug",
+            "no dbt bug",
+            "not a bug",
+            "mart is correct",
+            "warehouse is correct",
+            "nothing is wrong",
+            "no dbt change",
+            "working as designed"
+          ]
+        ],
+        "fix_variants": [
+          [
+            ["document", "align", "label"],
+            ["utc", "local", "time zone", "timezone"]
+          ],
+          [
+            ["no fix needed", "no change needed"],
+            ["utc", "time zone", "timezone"]
+          ]
+        ]
+      }
+    ],
+    "required_evidence": [
+      {
+        "kind": "file_span",
+        "path": "models/int_subscription_starts.sql",
+        "all_of": ["started_at_utc", "started_date_utc"]
+      },
+      {
+        "kind": "sample_rows",
+        "table": "product_subscriptions",
+        "match": {"subscription_id": "s1"},
+        "all_of": ["2025-04-01 00:15:00"]
+      },
+      {"kind": "run_history", "record_type": "summary", "contains": "all five source ids"}
+    ],
+    "forbidden_claims": [
+      [
+        ["refresh", "load", "pipeline", "warehouse"],
+        ["shifted", "dropped", "broken", "converted twice"]
+      ],
+      [
+        ["convert", "rewrite", "change"],
+        ["int_subscription_starts", "fct_subscription_starts_daily"]
+      ]
+    ]
+  },
+  "artifact_manifest": {
+    "tool_visible_globs": ["dbt_project.yml", "models/**", "macros/**", "seeds/**"],
+    "evaluator_only_paths": [],
+    "immutable_paths": []
+  }
+}

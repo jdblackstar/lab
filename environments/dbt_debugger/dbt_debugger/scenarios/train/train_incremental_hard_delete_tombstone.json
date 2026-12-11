@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "scenario_id": "train_incremental_hard_delete_tombstone",
+  "title": "Available inventory stayed high after a warehouse removal",
+  "difficulty_tier": 4,
+  "failure_categories": ["incremental", "logic"],
+  "has_bug": true,
+  "metadata": {"corpus_split": "train", "provenance": "synthetic"},
+  "symptom": {
+    "channel": "slack",
+    "from_role": "analytics stakeholder",
+    "message": "Warehouse w1 removed a product yesterday, but this morning's available inventory still includes it. The event feed shows the removal was delivered and the refresh was green."
+  },
+  "dag": {
+    "notation": "source('ops','inventory_events') → stg_inventory_events → int_current_inventory (incremental) → fct_inventory_available → rpt_low_stock",
+    "models": [
+      {"name": "stg_inventory_events", "path": "models/stg_inventory_events.sql", "role": "staging"},
+      {"name": "int_current_inventory", "path": "models/int_current_inventory.sql", "role": "intermediate"},
+      {"name": "fct_inventory_available", "path": "models/fct_inventory_available.sql", "role": "mart"},
+      {"name": "rpt_low_stock", "path": "models/rpt_low_stock.sql", "role": "mart"}
+    ]
+  },
+  "dbt_project": {
+    "files": [
+      {
+        "path": "dbt_project.yml",
+        "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
+      },
+      {
+        "path": "models/vendor_sources.yaml",
+        "content": "version: 2\nsources:\n  - name: ops\n    schema: \"Raw Ops\"\n    quoting:\n      schema: true\n      identifier: true\n    tables:\n      - name: inventory_events\n        identifier: \"Inventory Events\"\n"
+      },
+      {
+        "path": "models/stg_inventory_events.sql",
+        "content": "select\n  product_id,\n  warehouse_id,\n  quantity,\n  is_deleted,\n  event_at\nfrom {{ source('ops', 'inventory_events') }}\n"
+      },
+      {
+        "path": "models/int_current_inventory.sql",
+        "content": "{{ config(materialized='incremental', unique_key=['product_id', 'warehouse_id']) }}\n\nwith ranked as (\n  select *,\n    row_number() over (\n      partition by product_id, warehouse_id order by event_at desc\n    ) as event_rank\n  from {{ ref('stg_inventory_events') }}\n  {% if is_incremental() %}\n  where event_at >= (select max(event_at) from {{ this }})\n  {% endif %}\n)\nselect product_id, warehouse_id, quantity, event_at\nfrom ranked\nwhere event_rank = 1\n  and is_deleted = false\n"
+      },
+      {
+        "path": "models/fct_inventory_available.sql",
+        "content": "select warehouse_id, sum(quantity) as available_quantity\nfrom {{ ref('int_current_inventory') }}\ngroup by 1\n"
+      },
+      {
+        "path": "models/rpt_low_stock.sql",
+        "content": "select warehouse_id, available_quantity\nfrom {{ ref('fct_inventory_available') }}\nwhere available_quantity < 20\n"
+      }
+    ]
+  },
+  "sample_data": {
+    "ops_inventory_events": {
+      "description": "Recent inventory event stream for two warehouses.",
+      "columns": [
+        {"name": "product_id", "type": "string"},
+        {"name": "warehouse_id", "type": "string"},
+        {"name": "quantity", "type": "integer"},
+        {"name": "is_deleted", "type": "boolean"},
+        {"name": "event_at", "type": "timestamp"}
+      ],
+      "rows": [
+        {
+          "product_id": "p1",
+          "warehouse_id": "w1",
+          "quantity": 12,
+          "is_deleted": false,
+          "event_at": "2025-02-01 08:00:00"
+        },
+        {
+          "product_id": "p2",
+          "warehouse_id": "w1",
+          "quantity": 9,
+          "is_deleted": false,
+          "event_at": "2025-02-01 08:02:00"
+        },
+        {"product_id": "p1", "warehouse_id": "w1", "quantity": 0, "is_deleted": true, "event_at": "2025-02-02 09:00:00"},
+        {
+          "product_id": "p3",
+          "warehouse_id": "w2",
+          "quantity": 30,
+          "is_deleted": false,
+          "event_at": "2025-02-02 09:05:00"
+        },
+        {
+          "product_id": "p2",
+          "warehouse_id": "w1",
+          "quantity": 7,
+          "is_deleted": false,
+          "event_at": "2025-02-02 09:10:00"
+        }
+      ]
+    }
+  },
+  "run_history": {
+    "summary": "The scheduled inventory refresh completed successfully after five new events arrived.",
+    "model_results": [
+      {"model": "stg_inventory_events", "status": "success"},
+      {"model": "int_current_inventory", "status": "success"},
+      {"model": "fct_inventory_available", "status": "success"},
+      {"model": "rpt_low_stock", "status": "success"}
+    ],
+    "tests": [
+      {"name": "not_null_int_current_inventory_product_id", "status": "pass"}
+    ]
+  },
+  "hypothesis_space": [
+    {"id": "h1", "hypothesis": "The warehouse event feed omitted the removal record.", "plausible": true},
+    {
+      "id": "h2",
+      "hypothesis": "The incremental current-state model cannot remove an existing row when the newest event is a tombstone.",
+      "plausible": true
+    },
+    {"id": "h3", "hypothesis": "The low-stock report filters the wrong warehouse.", "plausible": false}
+  ],
+  "ground_truth": {
+    "root_cause": "int_current_inventory excludes the newest tombstone from its merge output, so no row reaches the incremental merge to delete or zero the existing product-warehouse record. This is a dbt model bug.",
+    "affected_models": ["int_current_inventory"],
+    "fix": "Change int_current_inventory to propagate tombstones into the merge and either retain an is_deleted state for downstream filtering or implement an explicit post-merge delete for tombstoned keys.",
+    "common_misdiagnoses": [
+      "Blaming a missing source event even though the tombstone is present.",
+      "Changing the downstream low-stock threshold."
+    ],
+    "investigation_path": [
+      "Inspect the incremental model filter order.",
+      "Find the p1/w1 tombstone in sample rows.",
+      "Connect the absent merge row to the stale stored key."
+    ]
+  },
+  "rubric_hints": {
+    "pass_criteria": ["Identify the tombstone/merge mechanism.", "Name only int_current_inventory as the model to change."],
+    "accepted_diagnoses": [
+      {
+        "required_models": ["int_current_inventory"],
+        "allowed_models": ["int_current_inventory"],
+        "root_cause_all_of": [
+          ["int_current_inventory"],
+          ["tombstone", "is_deleted", "deletion", "delete event"],
+          ["merge", "incremental", "unique_key"],
+          ["exclude", "filtered out", "never reaches", "dropped", "remove", "filter", "where clause", "never sees"]
+        ],
+        "fix_variants": [
+          [
+            ["int_current_inventory"],
+            ["tombstone", "is_deleted"],
+            [
+              "propagate",
+              "retain",
+              "post-merge delete",
+              "post_hook",
+              "soft delete",
+              "soft-delete",
+              "keep",
+              "carry",
+              "stop filtering"
+            ]
+          ]
+        ]
+      }
+    ],
+    "required_evidence": [
+      {
+        "kind": "file_span",
+        "path": "models/int_current_inventory.sql",
+        "all_of": ["event_rank = 1", "is_deleted = false", "unique_key"]
+      },
+      {
+        "kind": "sample_rows",
+        "table": "ops_inventory_events",
+        "match": {"product_id": "p1", "warehouse_id": "w1"},
+        "min_rows": 2,
+        "all_of": ["true", "2025-02-02 09:00:00"]
+      }
+    ],
+    "forbidden_claims": [
+      [
+        [
+          "change the unique_key",
+          "unique_key is wrong",
+          "wrong unique_key",
+          "event_id to the unique_key",
+          "include event_id"
+        ]
+      ]
+    ]
+  },
+  "artifact_manifest": {
+    "tool_visible_globs": ["dbt_project.yml", "models/**", "macros/**", "seeds/**"],
+    "evaluator_only_paths": [],
+    "immutable_paths": []
+  }
+}

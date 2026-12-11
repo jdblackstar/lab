@@ -37,11 +37,12 @@ This environment is intentionally opinionated about what a good agentic eval sho
 
 `dbt-debugger` is a native verifiers v1 package (`verifiers>=0.4.0`). The important implementation pieces are:
 
-- `dbt_debugger/taskset.py`: `DbtDebuggerTaskset` (one task per gold scenario), the task's stop condition, deterministic reward/metrics, the `vf-validate` gold check, and `DbtDebuggerEnv`, which pins the run defaults.
+- `dbt_debugger/taskset.py`: `DbtDebuggerTaskset` (one task per scenario in the selected split), the task's stop condition, deterministic reward/metrics, the `vf-validate` gold check, and `DbtDebuggerEnv`, which pins the run defaults.
 - `dbt_debugger/toolset.py`: `DbtDebuggerToolset`, the per-rollout MCP tool server that materializes the dbt workspace and implements the scoped filesystem/dbt tools and interactive evidence collection, plus the shared `DbtDebuggerState`, gold scenario loading, and manifest glob matching.
 - `dbt_debugger/scoring.py`: deterministic root-cause/fix/model/evidence scoring and no-bug guardrails, producing an `Audit`; its claim matching, `variant_scores`, `evidence_matches` resolver, run-history filter, and `match_json` parser are shared with the tool server and the validator.
 - `validation/validate_scenarios.py`: schema validation plus custom checks that catch impossible evidence and gold/rubric drift.
 - `dbt_debugger/scenarios/gold/*.json`: compact incident corpus spanning joins, incremental drift, source schema issues, macros/config, business-definition gaps, and no-bug cases.
+- `dbt_debugger/scenarios/train/*.json`: four more public scenarios kept apart from gold for practice or training (`--env.taskset.split train`).
 
 See [`spec/runtime_mapping.md`](spec/runtime_mapping.md) for how a scenario runs: which object owns each piece of it, what the model can see, and how the diagnosis is scored.
 
@@ -84,6 +85,7 @@ prime env install dbt-debugger
 | `dbt_debugger/toolset.py`             | Per-rollout MCP tool server: workspace, tools, and shared rollout state    |
 | `dbt_debugger/scoring.py`             | Audit of a submission; claim matching; shared evidence resolver            |
 | `dbt_debugger/scenarios/gold/*.json`  | Reviewed scenarios (shipped in the wheel)                                  |
+| `dbt_debugger/scenarios/train/*.json` | Train split, kept apart from gold (shipped in the wheel)                   |
 | `spec/scenario_schema.md`             | Canonical JSON field definitions                                           |
 | `spec/authoring_guide.md`             | How to write new scenarios                                                 |
 | `spec/runtime_mapping.md`             | How a scenario runs: taskset, tool server, evidence, scoring               |
@@ -118,9 +120,10 @@ Tests run `dbt compile` per scenario with the dbt installed alongside the runnin
 ```bash
 cd environments/dbt_debugger
 uv run vf-validate dbt-debugger --runtime.type subprocess
+uv run vf-validate dbt-debugger --runtime.type subprocess --taskset.split train
 ```
 
-On this release, every scenario passes both checks (`valid_rate` 1.0 in the run's `summary.json`: 10/10 gold, 10/10 noop). Like every `vf-validate`, it exits 0 even when checks fail, so read `valid_rate`. CI runs it on every pull request through `scripts/smoke_prime_lifecycle.sh`.
+On this release, every scenario passes both checks (`valid_rate` 1.0 in the run's `summary.json`: 10/10 gold, 10/10 noop; on the train split, 4/4 and 4/4). Like every `vf-validate`, it exits 0 even when checks fail, so read `valid_rate`. CI runs it on every pull request through `scripts/smoke_prime_lifecycle.sh`.
 
 ## Eval
 
@@ -154,7 +157,8 @@ scripts/prime_rl_eval.sh environments/dbt_debugger dbt-debugger \
 
 | Knob                               | Description                                                       |
 | ---------------------------------- | ----------------------------------------------------------------- |
-| `--select.include.ids <id>`        | Keep only the named scenario(s) (stems under `scenarios/gold/`)   |
+| `--env.taskset.split train`        | Load the 4 train scenarios instead of the 10 gold ones            |
+| `--select.include.ids <id>`        | Keep only the named scenario(s) (file stems under `scenarios/`)   |
 | `--env.taskset.difficulty-tier N`  | Keep scenarios of difficulty tier `1`–`4`                         |
 | `-n N`                             | Cap the number of tasks                                           |
 | `--env.agent.max-turns N`          | Max model turns per rollout (default `20`); tools in the last reply run |

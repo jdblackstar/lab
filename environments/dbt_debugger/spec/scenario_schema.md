@@ -1,10 +1,10 @@
 # DBT Debugger — Scenario JSON Schema (Authoritative Spec)
 
-This document defines the canonical structure for each gold scenario file under `dbt_debugger/scenarios/gold/`. All fields map onto a verifiers v1 rollout: materialized dbt workspace, server-side tool context, structured `submit_diagnosis`, and deterministic scoring.
+This document defines the canonical structure for each scenario file under `dbt_debugger/scenarios/gold/` and `dbt_debugger/scenarios/train/`. All fields map onto a verifiers v1 rollout: materialized dbt workspace, server-side tool context, structured `submit_diagnosis`, and deterministic scoring.
 
 ## File conventions
 
-- One scenario per file: `dbt_debugger/scenarios/gold/<scenario_id>.json`.
+- One scenario per file: `dbt_debugger/scenarios/<split>/<scenario_id>.json`, with `scenario_id` unique across splits.
 - `scenario_id` MUST match the filename stem (without `.json`).
 - UTF-8, valid JSON. No Markdown code fences inside string values—use plain multiline strings for SQL.
 - Version the schema with `schema_version` (currently `1`).
@@ -82,7 +82,7 @@ Materialization rules:
 
 ## Sample data (`sample_data`)
 
-Keyed by logical name (e.g. `source_stripe__payments`). Each value:
+Each key names the dbt source table it fills, by its dbt names as `{source}_{table}` or `source_{source}__{table}` (e.g. `source_stripe__payments`), or else by `{schema}_{table}`. Sources may be declared in any project YAML file; the table is created at the source's `schema` and `identifier`. Each value:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

@@ -29,7 +29,7 @@ Every number can be recomputed from the per-game [`results CSV`](environments/xm
 
 ## Data and status of the other evals
 
-- **dbt-debugger** ships 10 reviewed incident scenarios, including false-alarm cases, with deterministic rubric scoring and no LLM judge. Gold and noop checks pass on every scenario. No model results are published yet.
+- **dbt-debugger** ships 10 reviewed incident scenarios, including false-alarm cases, plus 4 training scenarios kept apart from them, with deterministic rubric scoring and no LLM judge. Gold and noop checks pass on every scenario. No model results are published yet.
 - **sql-traps** generates its warehouses from seeds, so it ships no data. Each of its 5 traps has a gold query and the naive query a careless analyst writes, and the reward requires matching gold on two warehouses, so a hard-coded number fails. Gold and noop checks pass on every task. No model results are published yet.
 - **menu-taste** is built for a corpus of real catering menus that is private, shared under an NDA, and not in this repository. Only a sample of 13 synthetic menus (93 questions) is public, so the eval and its tooling run end to end, but scores on that sample mean nothing, and no scores on the real corpus are published.
 

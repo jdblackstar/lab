@@ -1,21 +1,21 @@
 """dbt-debugger taskset: diagnose seeded dbt incidents with scoped tools and cited evidence.
 
-Each task is one bundled gold scenario. Its rollout gets a fresh dbt + DuckDB workspace
-behind ``DbtDebuggerToolset``; the agent investigates, stores evidence, and submits a
-structured diagnosis, which is scored deterministically against the scenario's
-``rubric_hints`` (no LLM judge).
+Each task is one bundled scenario from the gold split (default) or the train split. Its
+rollout gets a fresh dbt + DuckDB workspace behind ``DbtDebuggerToolset``; the agent
+investigates, stores evidence, and submits a structured diagnosis, which is scored
+deterministically against the scenario's ``rubric_hints`` (no LLM judge).
 """
 
 from __future__ import annotations
 
 import dataclasses
 import json
-from typing import Any
+from typing import Any, Literal
 
 import verifiers.v1 as vf
 from dbt_debugger.scoring import Audit, project_files, score_diagnosis
 from dbt_debugger.toolset import (
-    GOLD_DIR,
+    SPLIT_DIRS,
     DbtDebuggerState,
     DbtDebuggerToolset,
     load_scenario_spec,
@@ -56,7 +56,7 @@ PROMPT = (
 
 class DbtDebuggerData(vf.TaskData):
     scenario_id: str
-    """Stem of the scenario JSON under ``scenarios/gold/``."""
+    """Stem of the scenario JSON under ``scenarios/<split>/``."""
     difficulty_tier: int
     """Scenario difficulty, 1 (easiest) to 4."""
 
@@ -163,6 +163,9 @@ async def _collect_gold_evidence(
 
 
 class DbtDebuggerConfig(vf.TasksetConfig):
+    split: Literal["gold", "train"] = "gold"
+    """Scenario split to load: the 10 gold scenarios, or the 4 train scenarios (kept
+    separate from gold so they can be used for practice or training)."""
     difficulty_tier: int | None = None
     """Keep only scenarios of this difficulty tier (1-4). Pick single scenarios with
     ``--select.include.ids <scenario_id>``."""
@@ -172,7 +175,7 @@ class DbtDebuggerConfig(vf.TasksetConfig):
 class DbtDebuggerTaskset(vf.Taskset[DbtDebuggerTask, DbtDebuggerConfig]):
     def load(self) -> list[DbtDebuggerTask]:
         tasks = []
-        for path in sorted(GOLD_DIR.glob("*.json")):
+        for path in sorted(SPLIT_DIRS[self.config.split].glob("*.json")):
             spec = load_scenario_spec(path.stem)
             tier = int(spec["difficulty_tier"])
             if self.config.difficulty_tier not in (None, tier):
@@ -204,7 +207,7 @@ class DbtDebuggerEnv(vf.SingleAgentEnv, vf.Env[DbtDebuggerEnvConfig]):
     """The single-agent env with dbt-debugger's defaults pinned.
 
     Harnesses that execute code are refused: a shell on the evaluator host could read the
-    bundled answer keys under ``scenarios/gold/`` instead of debugging the project.
+    bundled answer keys under ``scenarios/`` instead of debugging the project.
     """
 
     def __init__(self, config: DbtDebuggerEnvConfig) -> None:
