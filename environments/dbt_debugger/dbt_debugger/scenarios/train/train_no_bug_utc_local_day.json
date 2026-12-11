@@ -109,7 +109,16 @@
         "root_cause_all_of": [
           ["utc"],
           ["local", "los angeles", "los_angeles", "time zone", "timezone"],
-          ["no bug", "no dbt bug", "not a bug", "mart is correct", "warehouse is correct"]
+          [
+            "no bug",
+            "no dbt bug",
+            "not a bug",
+            "mart is correct",
+            "warehouse is correct",
+            "nothing is wrong",
+            "no dbt change",
+            "working as designed"
+          ]
         ],
         "fix_variants": [
           [

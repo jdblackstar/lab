@@ -115,8 +115,18 @@
         ],
         "fix_variants": [
           [
-            ["tie-breaker", "tiebreaker", "tie breaker", "event_id"],
-            ["int_latest_ticket_status", "order by", "window"]
+            ["event_id", "unique column", "unique key", "primary key"],
+            ["int_latest_ticket_status", "order by", "window"],
+            [
+              "tie-breaker",
+              "tiebreaker",
+              "tie breaker",
+              "stable",
+              "stably",
+              "deterministic",
+              "after updated_at",
+              "second sort"
+            ]
           ]
         ]
       }
@@ -134,6 +144,11 @@
         "min_rows": 2,
         "all_of": ["pending", "resolved"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        ["duplicate delivery", "duplicate api", "extra api delivery", "duplicated event", "dedupe", "deduplicate"]
+      ]
     ]
   },
   "artifact_manifest": {

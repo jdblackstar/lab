@@ -136,13 +136,23 @@
           ["int_current_inventory"],
           ["tombstone", "is_deleted", "deletion", "delete event"],
           ["merge", "incremental", "unique_key"],
-          ["exclude", "filtered out", "never reaches", "dropped"]
+          ["exclude", "filtered out", "never reaches", "dropped", "remove", "filter", "where clause", "never sees"]
         ],
         "fix_variants": [
           [
             ["int_current_inventory"],
-            ["tombstone", "is_deleted", "delete"],
-            ["propagate", "retain", "post-merge delete", "post_hook", "soft delete", "soft-delete"]
+            ["tombstone", "is_deleted"],
+            [
+              "propagate",
+              "retain",
+              "post-merge delete",
+              "post_hook",
+              "soft delete",
+              "soft-delete",
+              "keep",
+              "carry",
+              "stop filtering"
+            ]
           ]
         ]
       }
@@ -160,6 +170,17 @@
         "min_rows": 2,
         "all_of": ["true", "2025-02-02 09:00:00"]
       }
+    ],
+    "forbidden_claims": [
+      [
+        [
+          "change the unique_key",
+          "unique_key is wrong",
+          "wrong unique_key",
+          "event_id to the unique_key",
+          "include event_id"
+        ]
+      ]
     ]
   },
   "artifact_manifest": {

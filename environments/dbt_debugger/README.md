@@ -120,9 +120,10 @@ Tests run `dbt compile` per scenario with the dbt installed alongside the runnin
 ```bash
 cd environments/dbt_debugger
 uv run vf-validate dbt-debugger --runtime.type subprocess
+uv run vf-validate dbt-debugger --runtime.type subprocess --taskset.split train
 ```
 
-On this release, every scenario passes both checks (`valid_rate` 1.0 in the run's `summary.json`: 10/10 gold, 10/10 noop). Like every `vf-validate`, it exits 0 even when checks fail, so read `valid_rate`. CI runs it on every pull request through `scripts/smoke_prime_lifecycle.sh`.
+On this release, every scenario passes both checks (`valid_rate` 1.0 in the run's `summary.json`: 10/10 gold, 10/10 noop; on the train split, 4/4 and 4/4). Like every `vf-validate`, it exits 0 even when checks fail, so read `valid_rate`. CI runs it on every pull request through `scripts/smoke_prime_lifecycle.sh`.
 
 ## Eval
 

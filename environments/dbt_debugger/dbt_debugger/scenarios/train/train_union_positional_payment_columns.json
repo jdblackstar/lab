@@ -133,7 +133,15 @@
         "fix_variants": [
           [
             ["int_all_payments"],
-            ["explicit column list", "explicit ordered column list", "explicit columns", "by name"]
+            [
+              "explicit column list",
+              "explicit ordered column list",
+              "explicit columns",
+              "by name",
+              "explicitly",
+              "same order",
+              "list the columns"
+            ]
           ]
         ]
       }
