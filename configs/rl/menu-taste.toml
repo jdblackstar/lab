@@ -24,15 +24,14 @@
 #
 # Hosted Training (`prime train configs/rl/menu-taste.toml`) is not private. Prime
 # stores the pushed package, its GPUs serve every prompt, and the run dashboard keeps
-# sample rollouts with whole menus; no setting turns those off. With the private
-# question sets, that breaks this workspace's rule against uploading private data
-# (AGENTS.md), so train those locally. Run hosted only on data cleared for Prime,
-# such as the synthetic sample, or after the owner confirms that the agreement
-# covering the menus allows it. Push the package as the menu-taste README's "Hosted
-# training" section says, then edit a copy of this config:
+# sample rollouts with whole menus; no setting turns those off. The private question
+# sets therefore never go hosted (AGENTS.md: never upload private data); train them
+# locally. Run hosted only on sets cleared for Prime, such as ones built from the
+# synthetic sample. Push the package as the menu-taste README's "Hosted training"
+# section says, then edit a copy of this config:
 #   1. Set both `env.taskset.id`s to "<owner>/menu-taste" and the `questions_path`s to
-#      "package:private/questions-v2-train.jsonl" and
-#      "package:private/questions-v2-eval.jsonl" (read from the installed package).
+#      "package:private/train.jsonl" and "package:private/eval.jsonl" (read from the
+#      installed package).
 #   2. Add `mode = "rl"` at the top. The pinned prime-rl rejects it; hosted runs build
 #      prime-rl main, which accepts it, and Prime's CLI warns without it.
 #   3. Delete [trainer.model.lora] and set `lr = 1e-6`: hosted runs train every

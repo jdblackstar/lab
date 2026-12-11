@@ -415,8 +415,9 @@ baseline, or a gain that vanishes when the options are rotated, doesn't count ei
 A hosted run (`prime train`) sends the menus to Prime three ways: the package on the
 Hub, the prompts its GPUs serve, and the rollouts its dashboard and Prime Traces keep.
 Turning off Prime Traces removes only the last of these. So a hosted run on the private
-sets uploads private data: train those on your own GPUs, which sends nothing, unless
-the agreement allows Prime to hold them.
+sets uploads private data, which this workspace never does: train those on your own
+GPUs, which sends nothing. The steps below are only for question sets cleared for
+Prime, such as ones built from the synthetic sample.
 
 `prime env push` uploads a wheel and a source archive of this folder. Both honor only
 this folder's [`.gitignore`](.gitignore), not the repository's, which is why that file
@@ -425,9 +426,11 @@ sets go into the wheel alone, and only for one push:
 
 ```bash
 cd environments/menu_taste
-# 1. Bundle the two sets into the wheel. Don't commit the pyproject change.
+# 1. Bundle two cleared sets into the wheel. Don't commit the pyproject change.
+TRAIN=<cleared train set>.jsonl EVAL=<cleared eval set>.jsonl
 mkdir -p menu_taste/data/private
-cp private/questions-v2-train.jsonl private/questions-v2-eval.jsonl menu_taste/data/private/
+cp "$TRAIN" menu_taste/data/private/train.jsonl
+cp "$EVAL" menu_taste/data/private/eval.jsonl
 cp pyproject.toml /tmp/menu-taste-pyproject.toml
 sed -i 's#^packages = \["menu_taste"\]#&\nartifacts = ["menu_taste/data/private/*.jsonl"]#' pyproject.toml
 
@@ -440,13 +443,14 @@ uvx -q --from prime python -I -c 'import tarfile, tempfile; from pathlib import 
 #    and that hosted runs disable editable code; that is expected.
 prime env push --visibility PRIVATE
 
-# 4. Remove the bundled copies, the change, and the built wheel.
+# 4. Remove the bundled copies, the change, and the built wheels. The push itself
+#    empties dist/ and builds the bundled wheel there, so dist/ must go too.
 rm -rf menu_taste/data/private dist /tmp/menu-taste-push
 mv /tmp/menu-taste-pyproject.toml pyproject.toml
 ```
 
 Then edit a copy of the RL config as its comments say: point `questions_path` at
-`package:private/questions-v2-train.jsonl` and `package:private/questions-v2-eval.jsonl`,
+`package:private/train.jsonl` and `package:private/eval.jsonl`,
 which read from the installed package's `data/` folder.
 
 ## Known gaps
