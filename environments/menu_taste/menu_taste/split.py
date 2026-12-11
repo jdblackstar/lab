@@ -4,7 +4,7 @@
   joined transitively over every menu) all go to one side.
 - Each side is built from its own menus only, and no eval option, right or wrong, is
   a dish training showed. Wrong options are drawn from dishes no train menu serves
-  (matched by ``same_dish``, as families are). A question is dropped if its answer is
+  (matched by ``same_dish``, as families are) and no train question shows. A question is dropped if its answer is
   such a dish, or if any option appears in training text (a menu or an option list),
   matched as in ``make_batches``: lowercased, whitespace collapsed, as a substring.
   Seen and unseen options side by side would let "pick by novelty" find the answer.
@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .cloze import (
     ELIGIBLE_KINDS,
+    ClozeQuestion,
     _menu_families,
     _near_dishes,
     cloze_questions,
@@ -82,20 +83,22 @@ def eval_menu_ids(
     return chosen, max(count.values(), default=0)
 
 
-def seen_dishes(train: list[Menu], held: list[Menu]) -> frozenset[frozenset[str]]:
+def seen_dishes(
+    train: list[ClozeQuestion], held: list[Menu]
+) -> frozenset[frozenset[str]]:
     """The dishes of eligible ``held`` menus (as ``dish_tokens``) that ``same_dish``
-    matches to a dish on an eligible ``train`` menu. Train questions show only those
-    dishes, so this covers them; catalogs and packages never reach a model.
+    matches to a dish the ``train`` questions show: on a shown menu (its hidden dish
+    is an option) or as an option. Catalogs, menus too small to ask about, and dishes
+    never drawn as options don't reach a model, so they don't count.
     """
-
-    def sets(menus: list[Menu]) -> list[set[frozenset[str]]]:
-        return [
-            {dish_tokens(i.name) for i in m.items()}
-            for m in menus
-            if m.kind in ELIGIBLE_KINDS
-        ]
-
-    train_sets, held_sets = sets(train), sets(held)
+    train_sets = [
+        {dish_tokens(i.name) for i in (*q.menu.items(), *q.options)} for q in train
+    ]
+    held_sets = [
+        {dish_tokens(i.name) for i in m.items()}
+        for m in held
+        if m.kind in ELIGIBLE_KINDS
+    ]
     train_dishes = set().union(*train_sets)
     near = _near_dishes(train_sets + held_sets)
     return frozenset(t for t in set().union(*held_sets) if near[t] & train_dishes)
@@ -132,9 +135,10 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         "train": [m for m in menus if m.menu_id not in held_ids],
         "eval": [m for m in menus if m.menu_id in held_ids],
     }
-    seen = seen_dishes(sides["train"], sides["eval"])
+    train_questions = cloze_questions(sides["train"], **params)
+    seen = seen_dishes(train_questions, sides["eval"])
     questions = {
-        "train": cloze_questions(sides["train"], **params),
+        "train": train_questions,
         "eval": cloze_questions(sides["eval"], **params, avoid_options=seen),
     }
     records = {k: [record(q) for q in v] for k, v in questions.items()}

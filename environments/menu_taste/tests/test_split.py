@@ -5,10 +5,10 @@ import string
 from itertools import product
 
 import pytest
-from menu_taste.cloze import dish_tokens, same_dish
+from menu_taste.cloze import cloze_questions, dish_tokens, same_dish
 from menu_taste.batches import _norm
 from menu_taste.questions import load_question_set, main
-from menu_taste.schema import Menu, load_menus
+from menu_taste.schema import Course, Menu, load_menus
 from menu_taste.split import build_split, menu_families, seen_dishes
 from menu_taste.taskset import MenuTasteConfig, MenuTasteTaskset
 
@@ -129,11 +129,23 @@ def test_eval_drops_seen_answers_and_draws_only_unseen_wrong_options(corpus, tmp
     assert any(dropped)
 
 
-def test_only_menus_questions_show_make_a_dish_seen(corpus):
-    menus = {m.menu_id: m for m in load_menus(corpus)}
+def test_only_dishes_train_questions_show_count_as_seen(corpus):
+    menus = load_menus(corpus)
+    held = [m for m in menus if m.menu_id == "m01"]
+    rest = [m for m in menus if m.menu_id != "m01"]
+    # The reworded dessert's twin, on a menu too small to ask about.
+    tiny = Menu.model_validate(_menu("tiny", ["Roast zz"], [SHARED]))
+    mains = {"courses": frozenset({Course.main})}  # desserts are never options
+
+    def seen(train):
+        return seen_dishes(cloze_questions(train, **mains), held)
+
     reworded = dish_tokens(REWORDED)
-    assert reworded not in seen_dishes([menus["catalog"]], [menus["m01"]])
-    assert reworded in seen_dishes([menus["m00"]], [menus["m01"]])
+    unserved = [m for m in rest if SHARED not in {i.name for i in m.items()}]
+    # On the catalog and the tiny menu only, no question shows it.
+    assert reworded not in seen([*unserved, tiny])
+    # A shown menu serves it, so it was seen.
+    assert reworded in seen(rest)
 
 
 def test_build_with_eval_fraction_writes_halves_the_taskset_loads(corpus, tmp_path):
