@@ -372,11 +372,13 @@ uv run menu-taste-questions build private/menus.jsonl -o private/questions-v2.js
 - Each side's questions, wrong options included, are built from that side's menus only.
   Every eval option, right or wrong, is a dish the model never saw in training, so
   "pick the dish training never showed" can't find the answer. Eval wrong options are
-  drawn only from dishes no training menu serves, matched as menu families match
-  dishes (shared words, so "Tart of Quince" is "Quince Tart"). An eval question is
-  dropped if its answer is such a dish, or if any option appears by name in a training
-  menu or option list (case and spacing ignored, a longer name containing it counts).
-  A dish renamed with new words ("Plum Galette" for "Plum Tart") still gets through.
+  drawn only from dishes no training question shows, on its menu or as an option,
+  matched as menu families match dishes (shared words, so "Tart of Quince" is "Quince
+  Tart"). Dishes only on catalogs or on menus too small to ask about don't count as
+  seen. An eval question is dropped if its answer is a seen dish, or if any option
+  appears by name in a training menu or option list (case and spacing ignored, a
+  longer name containing it counts). A dish renamed with new words ("Plum Galette"
+  for "Plum Tart") still gets through.
 
 Each `.meta.json` has a `split` block with the seed, menus and questions per side, how
 many eval questions were dropped, and the largest family's question count. Versions
