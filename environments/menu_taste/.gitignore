@@ -1,0 +1,5 @@
+# Private corpora, question sets, and traces (shared under NDA). `prime env push` and
+# hatch read only this file, not the repository's, so these rules keep them out of the
+# source archive and the wheel it uploads.
+private/
+outputs/

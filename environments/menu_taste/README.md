@@ -410,16 +410,42 @@ whatever general rules exist may be too weak in one caterer's data to learn from
 binary rewards. A trained score that doesn't clear the eval set's best shortcut
 baseline, or a gain that vanishes when the options are rotated, doesn't count either.
 
-For hosted runs (`prime train`), the config needs the environment on the Hub as
-PRIVATE with the question files bundled into the package under
-`menu_taste/data/private/`; the steps are in the config's comments. That folder is
-git-ignored, so a build includes it only after listing it as a hatch `artifact`; don't
-commit that change, or a later push could ship whatever sits there. Doing this sends
-the menus to Prime three ways: the package on the Hub, the prompts its GPUs serve, and
-the rollouts its dashboard and Prime Traces keep. Turning off Prime Traces removes
-only the last of these, so a hosted run on the private sets uploads private data; train
-those on your own GPUs, which sends nothing, unless the agreement allows Prime to hold
-them.
+### Hosted training
+
+A hosted run (`prime train`) sends the menus to Prime three ways: the package on the
+Hub, the prompts its GPUs serve, and the rollouts its dashboard and Prime Traces keep.
+Turning off Prime Traces removes only the last of these. So a hosted run on the private
+sets uploads private data: train those on your own GPUs, which sends nothing, unless
+the agreement allows Prime to hold them.
+
+`prime env push` uploads a wheel and a source archive of this folder. Both honor only
+this folder's [`.gitignore`](.gitignore), not the repository's, which is why that file
+excludes `private/` and `outputs/`. A hosted run installs the wheel, so the question
+sets go into the wheel alone, and only for one push:
+
+```bash
+cd environments/menu_taste
+# 1. Bundle the two sets into the wheel. Don't commit the pyproject change.
+mkdir -p menu_taste/data/private
+cp private/questions-v2-train.jsonl private/questions-v2-eval.jsonl menu_taste/data/private/
+sed -i 's#^packages = \["menu_taste"\]#&\nartifacts = ["menu_taste/data/private/*.jsonl"]#' pyproject.toml
+
+# 2. List what the push would upload. The wheel should hold sample_menus.jsonl and the
+#    two sets; the source archive only sample_menus.jsonl. Stop if anything else shows.
+uv build -q --wheel -o /tmp/menu-taste-push && unzip -Z1 /tmp/menu-taste-push/*.whl | grep jsonl
+uvx -q --from prime python -I -c 'import tarfile, tempfile; from pathlib import Path; from prime_cli.utils.package_archive import write_source_archive as w; print(*tarfile.open(w(Path("."), Path(tempfile.mkdtemp()) / "s.tar.gz")).getnames(), sep="\n")' | grep -E 'jsonl|private|outputs'
+
+# 3. Push as PRIVATE. The CLI warns that the wheel has files the source archive lacks
+#    and that hosted runs disable editable code; that is expected.
+prime env push --visibility PRIVATE
+
+# 4. Remove the bundled copies, the change, and the built wheel.
+rm -rf menu_taste/data/private dist /tmp/menu-taste-push && git checkout pyproject.toml
+```
+
+Then edit a copy of the RL config as its comments say: point `questions_path` at
+`package:private/questions-v2-train.jsonl` and `package:private/questions-v2-eval.jsonl`,
+which read from the installed package's `data/` folder.
 
 ## Known gaps
 

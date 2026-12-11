@@ -28,19 +28,18 @@
 # question sets, that breaks this workspace's rule against uploading private data
 # (AGENTS.md), so train those locally. Run hosted only on data cleared for Prime,
 # such as the synthetic sample, or after the owner confirms that the agreement
-# covering the menus allows it. The steps:
-#   1. Copy both question files into environments/menu_taste/menu_taste/data/private/
-#      and list `menu_taste/data/private/*.jsonl` under `artifacts` for both hatch build
-#      targets (and in the sdist `include`); the folder is git-ignored, so builds skip
-#      it otherwise. Don't commit that change.
-#   2. `prime env push --path environments/menu_taste --visibility PRIVATE`.
-#   3. Set both `env.taskset.id`s to "<owner>/menu-taste" and the `questions_path`s to
-#      "private/questions-v2-train.jsonl" and "private/questions-v2-eval.jsonl": a
-#      relative path that doesn't exist is read from the installed package's data.
-#   4. Add `mode = "rl"` at the top (the pinned prime-rl rejects it; prime-rl main and
-#      Prime's CLI expect it) and turn off trace uploads (see the end of this file).
-# Hosted runs train every parameter; whether they honor [trainer.model.lora] is
-# unverified, so read the dispatch output before the run starts.
+# covering the menus allows it. Push the package as the menu-taste README's "Hosted
+# training" section says, then edit a copy of this config:
+#   1. Set both `env.taskset.id`s to "<owner>/menu-taste" and the `questions_path`s to
+#      "package:private/questions-v2-train.jsonl" and
+#      "package:private/questions-v2-eval.jsonl" (read from the installed package).
+#   2. Add `mode = "rl"` at the top. The pinned prime-rl rejects it; hosted runs build
+#      prime-rl main, which accepts it, and Prime's CLI warns without it.
+#   3. Delete [trainer.model.lora] and set `lr = 1e-6`: hosted runs train every
+#      parameter, and Prime's Qwen3-4B example uses that rate.
+#   4. In the Prime workspace, turn off Billing > Usage Limits > "Upload runs to Prime
+#      Traces" before dispatch.
+# [ckpt] saves to Prime's cloud storage without a volume; no --volume is needed.
 #
 # The eval runs before step 0 as well (`skip_first_step` is false), so the first eval
 # point is the untrained model on the held-out families: the baseline to beat.
@@ -103,6 +102,6 @@ num_infer_gpus = 1
 [inference]
 
 # Traces contain whole menus: keep monitors local (no [monitors.prime], no [monitors.wandb]).
-# Hosted runs also upload traces to Prime Traces unless the workspace turns off "Upload
-# runs to Prime Traces" (Billing > Usage Limits) or PRIME_TRACES_OPT_OUT=true is set.
-# That only removes one copy: the run dashboard keeps sample rollouts regardless.
+# Hosted runs also upload traces to Prime Traces unless the workspace setting "Upload
+# runs to Prime Traces" (Billing > Usage Limits) is off. That only removes one copy:
+# the run dashboard keeps sample rollouts regardless.
