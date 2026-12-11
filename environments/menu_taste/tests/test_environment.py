@@ -222,28 +222,26 @@ def test_empty_question_set_is_a_clear_error(tmp_path):
         _tasks(questions_path=str(empty))
 
 
-def test_relative_question_set_falls_back_to_the_package(tmp_path, monkeypatch):
+def test_package_prefix_reads_a_bundled_question_set(tmp_path, monkeypatch):
     """Hosted runs bundle the sets into the package, whose install path is unknown."""
+    from menu_taste import taskset
     from menu_taste.schema import sample_corpus_path
 
-    sample = _tasks()
-    bundled = sample_corpus_path().parent / "private" / "test-bundled.jsonl"
-    bundled.parent.mkdir(exist_ok=True)
-    try:
-        build(str(sample_corpus_path()), str(bundled), max_menus=2)
-        monkeypatch.chdir(tmp_path)
-        from_package = _tasks(questions_path="private/test-bundled.jsonl")
-        assert 0 < len(from_package) < len(sample)
-        # A path that exists from the working directory still wins.
-        (tmp_path / "private").mkdir()
-        local = tmp_path / "private" / "test-bundled.jsonl"
-        local.write_text(bundled.read_text().splitlines()[0] + "\n")
-        assert len(_tasks(questions_path="private/test-bundled.jsonl")) == 1
-    finally:
-        for p in bundled.parent.glob("test-bundled*"):
-            p.unlink()
-        if not any(bundled.parent.iterdir()):
-            bundled.parent.rmdir()
+    sample = len(_tasks())
+    data = tmp_path / "package-data"
+    (data / "private").mkdir(parents=True)
+    build(str(sample_corpus_path()), str(data / "private" / "q.jsonl"), max_menus=2)
+    monkeypatch.setattr(
+        taskset, "sample_corpus_path", lambda: data / "sample_menus.jsonl"
+    )
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+
+    assert 0 < len(_tasks(questions_path="package:private/q.jsonl")) < sample
+    # Without the prefix, a missing relative path is an error, not a package lookup.
+    with pytest.raises(FileNotFoundError, match="private/q.jsonl"):
+        _tasks(questions_path="private/q.jsonl")
 
 
 def test_trace_data_round_trips(tmp_path):
