@@ -416,7 +416,10 @@ PRIVATE with the question files bundled into the package under
 git-ignored, so a build includes it only after listing it as a hatch `artifact`; don't
 commit that change, or a later push could ship whatever sits there. Doing this sends
 the menus to Prime three ways: the package on the Hub, the prompts its GPUs serve, and
-the rollouts its dashboard and Prime Traces keep. A run on your own GPUs sends nothing.
+the rollouts its dashboard and Prime Traces keep. Turning off Prime Traces removes
+only the last of these, so a hosted run on the private sets uploads private data; train
+those on your own GPUs, which sends nothing, unless the agreement allows Prime to hold
+them.
 
 ## Known gaps
 

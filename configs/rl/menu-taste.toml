@@ -22,8 +22,13 @@
 # root (the questions paths are relative to it; make them absolute if you launch from
 # elsewhere). It needs two GPUs, one for inference and one for the trainer.
 #
-# For Hosted Training (`prime train configs/rl/menu-taste.toml`), which sends the menus
-# to Prime (check that the agreement covering them allows it):
+# Hosted Training (`prime train configs/rl/menu-taste.toml`) is not private. Prime
+# stores the pushed package, its GPUs serve every prompt, and the run dashboard keeps
+# sample rollouts with whole menus; no setting turns those off. With the private
+# question sets, that breaks this workspace's rule against uploading private data
+# (AGENTS.md), so train those locally. Run hosted only on data cleared for Prime,
+# such as the synthetic sample, or after the owner confirms that the agreement
+# covering the menus allows it. The steps:
 #   1. Copy both question files into environments/menu_taste/menu_taste/data/private/
 #      and list `menu_taste/data/private/*.jsonl` under `artifacts` for both hatch build
 #      targets (and in the sdist `include`); the folder is git-ignored, so builds skip
@@ -98,6 +103,6 @@ num_infer_gpus = 1
 [inference]
 
 # Traces contain whole menus: keep monitors local (no [monitors.prime], no [monitors.wandb]).
-# Hosted runs upload traces to Prime Traces unless the workspace turns off "Upload
-# runs to Prime Traces" (Billing > Usage Limits) or PRIME_TRACES_OPT_OUT=true is set;
-# the run dashboard keeps sample rollouts either way.
+# Hosted runs also upload traces to Prime Traces unless the workspace turns off "Upload
+# runs to Prime Traces" (Billing > Usage Limits) or PRIME_TRACES_OPT_OUT=true is set.
+# That only removes one copy: the run dashboard keeps sample rollouts regardless.
