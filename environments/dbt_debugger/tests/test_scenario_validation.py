@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from dbt_debugger.toolset import GOLD_DIR
+from dbt_debugger.toolset import GOLD_DIR, TRAIN_DIR
 from validation.validate_scenarios import _validate_one
 
 
@@ -29,8 +29,12 @@ def _validation_errors(name: str, spec: dict[str, Any] | None = None) -> list[st
     return _validate_one(_scenario_path(name), scenario_spec)
 
 
-@pytest.mark.parametrize("path", sorted(GOLD_DIR.glob("*.json")), ids=lambda p: p.stem)
-def test_every_gold_scenario_passes_validation(path: Path) -> None:
+@pytest.mark.parametrize(
+    "path",
+    sorted([*GOLD_DIR.glob("*.json"), *TRAIN_DIR.glob("*.json")]),
+    ids=lambda p: p.stem,
+)
+def test_every_bundled_scenario_passes_validation(path: Path) -> None:
     """Scoring indexes the spec directly and trusts the schema, so a shipped scenario
     that drifts off-schema would fail rollouts instead of scoring them."""
     spec = json.loads(path.read_text(encoding="utf-8"))

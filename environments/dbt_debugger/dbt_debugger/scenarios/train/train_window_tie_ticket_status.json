@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "scenario_id": "train_window_tie_ticket_status",
+  "title": "Support backlog changes between identical rebuilds",
+  "difficulty_tier": 2,
+  "failure_categories": ["logic"],
+  "has_bug": true,
+  "metadata": {"corpus_split": "train", "provenance": "synthetic"},
+  "symptom": {
+    "channel": "slack",
+    "from_role": "analytics stakeholder",
+    "message": "The support backlog moved by one ticket when we rebuilt the same unchanged data. Both jobs succeeded, and no new support events arrived between them."
+  },
+  "dag": {
+    "notation": "source('support','ticket_status_events') → stg_ticket_status_events → int_latest_ticket_status → fct_open_ticket_snapshot → rpt_support_backlog",
+    "models": [
+      {"name": "stg_ticket_status_events", "path": "models/stg_ticket_status_events.sql", "role": "staging"},
+      {"name": "int_latest_ticket_status", "path": "models/int_latest_ticket_status.sql", "role": "intermediate"},
+      {"name": "fct_open_ticket_snapshot", "path": "models/fct_open_ticket_snapshot.sql", "role": "mart"},
+      {"name": "rpt_support_backlog", "path": "models/rpt_support_backlog.sql", "role": "mart"}
+    ]
+  },
+  "dbt_project": {
+    "files": [
+      {
+        "path": "dbt_project.yml",
+        "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
+      },
+      {
+        "path": "models/support_sources.yml",
+        "content": "version: 2\nsources:\n  - name: support\n    schema: support_raw\n    tables:\n      - name: ticket_status_events\n"
+      },
+      {
+        "path": "models/stg_ticket_status_events.sql",
+        "content": "select ticket_id, status, updated_at, event_id\nfrom {{ source('support', 'ticket_status_events') }}\n"
+      },
+      {
+        "path": "models/int_latest_ticket_status.sql",
+        "content": "with ranked as (\n  select *, row_number() over (\n    partition by ticket_id order by updated_at desc\n  ) as status_rank\n  from {{ ref('stg_ticket_status_events') }}\n)\nselect ticket_id, status, updated_at, event_id\nfrom ranked where status_rank = 1\n"
+      },
+      {
+        "path": "models/fct_open_ticket_snapshot.sql",
+        "content": "select status, count(*) as ticket_count\nfrom {{ ref('int_latest_ticket_status') }}\ngroup by 1\n"
+      },
+      {
+        "path": "models/rpt_support_backlog.sql",
+        "content": "select sum(ticket_count) as backlog\nfrom {{ ref('fct_open_ticket_snapshot') }}\nwhere status not in ('resolved', 'closed')\n"
+      }
+    ]
+  },
+  "sample_data": {
+    "support_ticket_status_events": {
+      "description": "Recent ticket status transitions as emitted by the support platform.",
+      "columns": [
+        {"name": "ticket_id", "type": "string"},
+        {"name": "status", "type": "string"},
+        {"name": "updated_at", "type": "timestamp"},
+        {"name": "event_id", "type": "integer"}
+      ],
+      "rows": [
+        {"ticket_id": "T100", "status": "pending", "updated_at": "2025-03-04 10:00:00", "event_id": 40},
+        {"ticket_id": "T100", "status": "resolved", "updated_at": "2025-03-04 10:00:00", "event_id": 41},
+        {"ticket_id": "T101", "status": "open", "updated_at": "2025-03-04 10:05:00", "event_id": 42},
+        {"ticket_id": "T102", "status": "resolved", "updated_at": "2025-03-04 10:06:00", "event_id": 43},
+        {"ticket_id": "T103", "status": "pending", "updated_at": "2025-03-04 10:07:00", "event_id": 44}
+      ]
+    }
+  },
+  "run_history": {
+    "summary": "Two rebuilds over the same five source events both completed successfully.",
+    "model_results": [
+      {"model": "stg_ticket_status_events", "status": "success"},
+      {"model": "int_latest_ticket_status", "status": "success"},
+      {"model": "fct_open_ticket_snapshot", "status": "success"},
+      {"model": "rpt_support_backlog", "status": "success"}
+    ],
+    "tests": [
+      {"name": "unique_int_latest_ticket_status_ticket_id", "status": "pass"}
+    ]
+  },
+  "hypothesis_space": [
+    {
+      "id": "h1",
+      "hypothesis": "The latest-status window has no deterministic tie-breaker for events sharing a timestamp.",
+      "plausible": true
+    },
+    {
+      "id": "h2",
+      "hypothesis": "The support API delivered a duplicate ticket event between rebuilds.",
+      "plausible": true
+    },
+    {"id": "h3", "hypothesis": "The report counts resolved tickets as backlog.", "plausible": false}
+  ],
+  "ground_truth": {
+    "root_cause": "int_latest_ticket_status orders only by updated_at. Ticket T100 has pending and resolved events at the same timestamp, so row_number can choose either event across physical rebuilds. This is a dbt model bug.",
+    "affected_models": ["int_latest_ticket_status"],
+    "fix": "Add a stable monotonic tie-breaker such as event_id desc after updated_at desc in int_latest_ticket_status.",
+    "common_misdiagnoses": ["Assuming an extra API delivery despite unchanged inputs.", "Editing the downstream backlog status filter."],
+    "investigation_path": [
+      "Inspect the latest-status window ordering.",
+      "Compare tied T100 rows and event ids.",
+      "Confirm downstream models only aggregate the selected row."
+    ]
+  },
+  "rubric_hints": {
+    "pass_criteria": ["Identify nondeterministic tie handling.", "Recommend a stable source event tie-breaker."],
+    "accepted_diagnoses": [
+      {
+        "required_models": ["int_latest_ticket_status"],
+        "allowed_models": ["int_latest_ticket_status"],
+        "root_cause_all_of": [
+          ["int_latest_ticket_status"],
+          ["row_number", "window", "order by updated_at", "latest-status"],
+          ["tie", "tied", "same timestamp", "nondeterministic", "non-deterministic"]
+        ],
+        "fix_variants": [
+          [
+            ["tie-breaker", "tiebreaker", "tie breaker", "event_id"],
+            ["int_latest_ticket_status", "order by", "window"]
+          ]
+        ]
+      }
+    ],
+    "required_evidence": [
+      {
+        "kind": "file_span",
+        "path": "models/int_latest_ticket_status.sql",
+        "all_of": ["partition by ticket_id", "order by updated_at desc"]
+      },
+      {
+        "kind": "sample_rows",
+        "table": "support_ticket_status_events",
+        "match": {"ticket_id": "T100"},
+        "min_rows": 2,
+        "all_of": ["pending", "resolved"]
+      }
+    ]
+  },
+  "artifact_manifest": {
+    "tool_visible_globs": ["dbt_project.yml", "models/**", "macros/**", "seeds/**"],
+    "evaluator_only_paths": [],
+    "immutable_paths": []
+  }
+}

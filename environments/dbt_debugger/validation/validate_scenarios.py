@@ -1,4 +1,4 @@
-"""Validate gold scenario JSON files against schema and corpus rules.
+"""Validate bundled scenario JSON files against schema and corpus rules.
 
 Run from repo root or this directory:
 
@@ -30,7 +30,7 @@ from dbt_debugger.scoring import (
     run_history_entries,
     variant_scores,
 )
-from dbt_debugger.toolset import GOLD_DIR, normalize_rel_path
+from dbt_debugger.toolset import GOLD_DIR, TRAIN_DIR, normalize_rel_path
 
 SCHEMA = Draft202012Validator(
     json.loads(
@@ -285,38 +285,46 @@ def _validate_corpus(payloads: list[dict[str, Any]]) -> list[str]:
     return errors
 
 
-def main() -> int:
-    if not GOLD_DIR.is_dir():
-        print(f"Missing gold directory: {GOLD_DIR}", file=sys.stderr)
-        return 2
-    json_files = sorted(GOLD_DIR.glob("*.json"))
-    if not json_files:
-        print(f"No JSON scenarios under {GOLD_DIR}", file=sys.stderr)
-        return 2
-
-    all_errors: list[str] = []
+def _validate_directory(directory: Path) -> tuple[list[str], list[dict[str, Any]]]:
+    """Validate each scenario file in *directory*; return errors and the valid payloads."""
+    errors: list[str] = []
     payloads: list[dict[str, Any]] = []
+    json_files = sorted(directory.glob("*.json"))
+    if not json_files:
+        return [f"No JSON scenarios under {directory}"], payloads
     for path in json_files:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            all_errors.append(f"{path.name}: invalid JSON ({exc})")
+            errors.append(f"{path.name}: invalid JSON ({exc})")
             continue
         if not isinstance(data, dict):
-            all_errors.append(f"{path.name}: root must be an object")
+            errors.append(f"{path.name}: root must be an object")
             continue
-        errors = _validate_one(path, data)
-        all_errors.extend(f"{path.name}: {msg}" for msg in errors)
-        if not errors:
+        file_errors = _validate_one(path, data)
+        errors.extend(f"{path.name}: {msg}" for msg in file_errors)
+        if not file_errors:
             payloads.append(data)
-    all_errors.extend(_validate_corpus(payloads))
+    return errors, payloads
+
+
+def main() -> int:
+    """Validate gold (each file plus corpus balance) and train (each file only); the
+    loader finds scenarios by id alone, so ids must not repeat across splits."""
+    gold_errors, gold = _validate_directory(GOLD_DIR)
+    train_errors, train = _validate_directory(TRAIN_DIR)
+    all_errors = [*gold_errors, *_validate_corpus(gold), *train_errors]
+    shared = {d["scenario_id"] for d in gold} & {d["scenario_id"] for d in train}
+    all_errors.extend(
+        f"scenario_id {sid!r} is in both gold and train" for sid in sorted(shared)
+    )
 
     if all_errors:
         print("Validation failed:", file=sys.stderr)
         for line in all_errors:
             print(f"  - {line}", file=sys.stderr)
         return 1
-    print(f"OK: {len(json_files)} scenario(s) in {GOLD_DIR}")
+    print(f"OK: {len(gold)} gold and {len(train)} train scenario(s)")
     return 0
 
 

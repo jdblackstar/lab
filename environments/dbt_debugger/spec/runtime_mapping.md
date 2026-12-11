@@ -23,7 +23,7 @@ This document describes how the JSON corpus in `dbt_debugger/scenarios/gold/` be
 
 `dbt_debugger/__init__.py` exports, via `__all__`:
 
-- `DbtDebuggerTaskset` (`vf.Taskset`): loads one `DbtDebuggerTask` per gold scenario.
+- `DbtDebuggerTaskset` (`vf.Taskset`): loads one `DbtDebuggerTask` per scenario in the selected split (`gold` by default, or `train`).
 - `DbtDebuggerEnv` (`vf.SingleAgentEnv` subclass): pins the run defaults below.
 
 The verifiers loader resolves both classes and their typed configs (`DbtDebuggerConfig`, `DbtDebuggerEnvConfig`) from `__all__`.
@@ -31,14 +31,15 @@ The verifiers loader resolves both classes and their typed configs (`DbtDebugger
 | Module                            | Owns                                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
 | `taskset.py`                      | `DbtDebuggerData`, the prompt, the task (stop, reward, metrics, gold check), the taskset, env defaults |
-| `toolset.py`                      | `DbtDebuggerToolset` (the tools), `DbtDebuggerState`, workspace materialization, gold scenario loading, project-relative paths and manifest globs |
+| `toolset.py`                      | `DbtDebuggerToolset` (the tools), `DbtDebuggerState`, workspace materialization, scenario loading, project-relative paths and manifest globs |
 | `scoring.py`                      | `score_diagnosis(submission, spec) -> Audit`, claim matching, `variant_scores`, `evidence_matches` and the run-history / sample-row helpers |
 
 ## Run configuration
 
 | Knob                    | Default                         | CLI                                              |
 | ----------------------- | ------------------------------- | ------------------------------------------------ |
-| One scenario            | all 10                          | `--select.include.ids join_fanout_exec_revenue`  |
+| Scenario split          | `gold` (10 scenarios)           | `--env.taskset.split train` (4 scenarios)        |
+| One scenario            | all in the split                | `--select.include.ids join_fanout_exec_revenue`  |
 | Difficulty tier         | all                             | `--env.taskset.difficulty-tier 3`                |
 | Number of tasks         | all                             | `-n 2`                                           |
 | Max model turns         | `20`                            | `--env.agent.max-turns 25`                       |
@@ -46,7 +47,7 @@ The verifiers loader resolves both classes and their typed configs (`DbtDebugger
 | Harness runtime         | local `subprocess`              | `--env.agent.runtime.type ...`                   |
 | Tool server runtime     | local `subprocess`              | `--env.taskset.task.tools.runtime.type ...`      |
 
-Code-executing harnesses (for example `bash`) are refused because a shell on the evaluator host could read the answer keys bundled under `dbt_debugger/scenarios/gold/` instead of debugging the project. Tool calls in the final allowed reply still execute before the turn cap ends the rollout, so a diagnosis submitted there is stored and scored.
+Code-executing harnesses (for example `bash`) are refused because a shell on the evaluator host could read the answer keys bundled under `dbt_debugger/scenarios/` instead of debugging the project. Tool calls in the final allowed reply still execute before the turn cap ends the rollout, so a diagnosis submitted there is stored and scored.
 
 ## Task data
 
@@ -128,7 +129,7 @@ The three `add_*_evidence` tools store small JSON refs in `DbtDebuggerState.coll
 ## Packaging and install
 
 - Environment package name: `dbt-debugger` (module `dbt_debugger`).
-- The wheel ships the `dbt_debugger` package, including `dbt_debugger/scenarios/gold/*.json`, so the taskset works after `prime env install dbt-debugger`.
+- The wheel ships the `dbt_debugger` package, including `dbt_debugger/scenarios/gold/*.json` and `dbt_debugger/scenarios/train/*.json`, so the taskset works after `prime env install dbt-debugger`.
 
 ## Performance hygiene
 

@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "scenario_id": "train_union_positional_payment_columns",
+  "title": "Wallet volume lowers daily payment net unexpectedly",
+  "difficulty_tier": 3,
+  "failure_categories": ["logic", "source_schema"],
+  "has_bug": true,
+  "metadata": {"corpus_split": "train", "provenance": "synthetic"},
+  "symptom": {
+    "channel": "slack",
+    "from_role": "analytics stakeholder",
+    "message": "Card-only net payment totals tie out. As wallet volume increased this week, combined daily net fell even though every wallet transaction has a positive value and the loads succeeded. The gateway staging models are shared, versioned contracts owned by another team; their published column order must stay unchanged. Diagnose the repair in this project’s downstream models."
+  },
+  "dag": {
+    "notation": "source('card_gateway','payments') → stg_card_payments ┐\nsource('wallet_gateway','payments') → stg_wallet_payments ┴→ int_all_payments → fct_daily_payment_net",
+    "models": [
+      {"name": "stg_card_payments", "path": "models/stg_card_payments.sql", "role": "staging"},
+      {"name": "stg_wallet_payments", "path": "models/stg_wallet_payments.sql", "role": "staging"},
+      {"name": "int_all_payments", "path": "models/int_all_payments.sql", "role": "intermediate"},
+      {"name": "fct_daily_payment_net", "path": "models/fct_daily_payment_net.sql", "role": "mart"}
+    ]
+  },
+  "dbt_project": {
+    "files": [
+      {
+        "path": "dbt_project.yml",
+        "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
+      },
+      {
+        "path": "models/card_sources.yml",
+        "content": "version: 2\nsources:\n  - name: card_gateway\n    schema: finance_ingest\n    tables:\n      - name: payments\n"
+      },
+      {
+        "path": "models/wallet_sources.yaml",
+        "content": "version: 2\nsources:\n  - name: wallet_gateway\n    schema: finance_ingest\n    tables:\n      - name: payments\n        identifier: wallet_payment_feed\n"
+      },
+      {
+        "path": "models/stg_card_payments.sql",
+        "content": "-- Shared gateway staging contract: output names and column order are immutable.\n-- Downstream consumers must align columns without changing this model.\nselect transaction_id, gross_amount, fee_amount, paid_at\nfrom {{ source('card_gateway', 'payments') }}\n"
+      },
+      {
+        "path": "models/stg_wallet_payments.sql",
+        "content": "-- Shared gateway staging contract: output names and column order are immutable.\n-- Downstream consumers must align columns without changing this model.\nselect transaction_id, fee_amount, gross_amount, paid_at\nfrom {{ source('wallet_gateway', 'payments') }}\n"
+      },
+      {
+        "path": "models/int_all_payments.sql",
+        "content": "select * from {{ ref('stg_card_payments') }}\nunion all\nselect * from {{ ref('stg_wallet_payments') }}\n"
+      },
+      {
+        "path": "models/fct_daily_payment_net.sql",
+        "content": "select cast(paid_at as date) as paid_date,\n  sum(gross_amount - fee_amount) as net_amount\nfrom {{ ref('int_all_payments') }}\ngroup by 1\n"
+      }
+    ]
+  },
+  "sample_data": {
+    "card_gateway_payments": {
+      "description": "Recent settled card transactions.",
+      "columns": [
+        {"name": "transaction_id", "type": "string"},
+        {"name": "gross_amount", "type": "numeric"},
+        {"name": "fee_amount", "type": "numeric"},
+        {"name": "paid_at", "type": "timestamp"}
+      ],
+      "rows": [
+        {"transaction_id": "c1", "gross_amount": 100.0, "fee_amount": 3.0, "paid_at": "2025-05-05 09:00:00"},
+        {"transaction_id": "c2", "gross_amount": 80.0, "fee_amount": 2.4, "paid_at": "2025-05-05 09:10:00"},
+        {"transaction_id": "c3", "gross_amount": 50.0, "fee_amount": 1.5, "paid_at": "2025-05-05 09:20:00"},
+        {"transaction_id": "c4", "gross_amount": 120.0, "fee_amount": 3.6, "paid_at": "2025-05-05 09:30:00"},
+        {"transaction_id": "c5", "gross_amount": 60.0, "fee_amount": 1.8, "paid_at": "2025-05-05 09:40:00"}
+      ]
+    },
+    "wallet_gateway_payments": {
+      "description": "Recent settled wallet transactions.",
+      "columns": [
+        {"name": "transaction_id", "type": "string"},
+        {"name": "gross_amount", "type": "numeric"},
+        {"name": "fee_amount", "type": "numeric"},
+        {"name": "paid_at", "type": "timestamp"}
+      ],
+      "rows": [
+        {"transaction_id": "w1", "gross_amount": 90.0, "fee_amount": 0.9, "paid_at": "2025-05-05 10:00:00"},
+        {"transaction_id": "w2", "gross_amount": 70.0, "fee_amount": 0.7, "paid_at": "2025-05-05 10:10:00"},
+        {"transaction_id": "w3", "gross_amount": 40.0, "fee_amount": 0.4, "paid_at": "2025-05-05 10:20:00"},
+        {"transaction_id": "w4", "gross_amount": 110.0, "fee_amount": 1.1, "paid_at": "2025-05-05 10:30:00"},
+        {"transaction_id": "w5", "gross_amount": 55.0, "fee_amount": 0.55, "paid_at": "2025-05-05 10:40:00"}
+      ]
+    }
+  },
+  "run_history": {
+    "summary": "Both gateway staging models and the combined payment mart refreshed successfully.",
+    "model_results": [
+      {"model": "stg_card_payments", "status": "success"},
+      {"model": "stg_wallet_payments", "status": "success"},
+      {"model": "int_all_payments", "status": "success"},
+      {"model": "fct_daily_payment_net", "status": "success"}
+    ],
+    "tests": [
+      {"name": "not_null_int_all_payments_transaction_id", "status": "pass"}
+    ]
+  },
+  "hypothesis_space": [
+    {
+      "id": "h1",
+      "hypothesis": "The positional union assigns wallet fee and gross values to opposite output columns.",
+      "plausible": true
+    },
+    {"id": "h2", "hypothesis": "Wallet transactions arrive with negative gross amounts.", "plausible": true},
+    {"id": "h3", "hypothesis": "The daily mart excludes all card transactions after wallet launch.", "plausible": false}
+  ],
+  "ground_truth": {
+    "root_cause": "stg_wallet_payments emits fee_amount before gross_amount, while int_all_payments uses select-star union all. SQL unions align by position, so wallet fees become gross_amount and wallet gross values become fee_amount. This is a dbt model bug.",
+    "affected_models": ["int_all_payments"],
+    "fix": "In int_all_payments, replace both select-star branches with the same explicit ordered column list, or use DuckDB UNION ALL BY NAME.",
+    "common_misdiagnoses": ["Blaming negative wallet source values.", "Changing the downstream net formula."],
+    "investigation_path": [
+      "Compare staging output column order.",
+      "Inspect the positional union.",
+      "Verify wallet source gross values are positive and larger than fees."
+    ]
+  },
+  "rubric_hints": {
+    "pass_criteria": ["Identify positional column alignment across the union.", "Name int_all_payments as the minimal model to change."],
+    "accepted_diagnoses": [
+      {
+        "required_models": ["int_all_payments"],
+        "allowed_models": ["int_all_payments"],
+        "root_cause_all_of": [
+          ["int_all_payments"],
+          ["union", "union all", "select *", "select-star"],
+          ["position", "positional", "column order"],
+          ["fee_amount", "gross_amount", "swap"]
+        ],
+        "fix_variants": [
+          [
+            ["int_all_payments"],
+            ["explicit column list", "explicit ordered column list", "explicit columns", "by name"]
+          ]
+        ]
+      }
+    ],
+    "required_evidence": [
+      {
+        "kind": "file_span",
+        "path": "models/int_all_payments.sql",
+        "all_of": ["select *", "union all"]
+      },
+      {
+        "kind": "file_span",
+        "path": "models/stg_wallet_payments.sql",
+        "all_of": ["fee_amount, gross_amount"]
+      },
+      {
+        "kind": "sample_rows",
+        "table": "wallet_gateway_payments",
+        "match": {"transaction_id": "w1"},
+        "all_of": ["90.0", "0.9"]
+      }
+    ]
+  },
+  "artifact_manifest": {
+    "tool_visible_globs": ["dbt_project.yml", "models/**", "macros/**", "seeds/**"],
+    "evaluator_only_paths": [],
+    "immutable_paths": ["models/stg_card_payments.sql", "models/stg_wallet_payments.sql"]
+  }
+}

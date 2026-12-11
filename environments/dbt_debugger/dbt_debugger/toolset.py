@@ -40,6 +40,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 GOLD_DIR = Path(__file__).resolve().parent / "scenarios" / "gold"
+TRAIN_DIR = GOLD_DIR.parent / "train"
+SPLIT_DIRS = {"gold": GOLD_DIR, "train": TRAIN_DIR}
+"""Bundled scenario splits. Scenario ids are unique across splits."""
 _MARKER = ".dbt_debugger_workspace.json"
 _SUBCOMMANDS = frozenset("parse compile ls run test build".split())
 _RESOURCE_TYPES = frozenset("model test source seed snapshot exposure".split())
@@ -69,8 +72,13 @@ same ``sys.argv`` (which dbt records as ``invocation_command``) and the same out
 
 @cache
 def load_scenario_spec(scenario_id: str) -> dict[str, Any]:
-    """Return one gold scenario by id. The cached dict is shared; do not mutate it."""
-    return json.loads((GOLD_DIR / f"{scenario_id}.json").read_text(encoding="utf-8"))
+    """Return one bundled scenario by id, from any split. The cached dict is shared; do
+    not mutate it."""
+    for directory in SPLIT_DIRS.values():
+        path = directory / f"{scenario_id}.json"
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    raise FileNotFoundError(f"No bundled scenario {scenario_id!r}")
 
 
 # -- project-relative paths and manifest globs ----------------------------------------
@@ -130,35 +138,63 @@ def _read_globs(manifest_globs: list[str]) -> list[str]:
 # -- workspace materialization ------------------------------------------------------
 
 
-def _source_for_sample_key(key: str, sources: list[tuple[str, str]]) -> tuple[str, str]:
-    """Map a ``sample_data`` key to ``(schema, table)``: ``source_{schema}__{table}`` or
-    ``{schema}_{table}`` (the longest matching table name wins)."""
-    if key.startswith("source_") and "__" in key:
-        schema, table = key.removeprefix("source_").split("__", 1)
-        if (schema, table.replace("__", "_")) in sources:
-            return schema, table.replace("__", "_")
-    for schema, table in sorted(sources, key=lambda st: len(st[1]), reverse=True):
-        if key == f"{schema}_{table}":
-            return schema, table
-    raise ValueError(
-        f"sample_data key {key!r} does not match any declared source as "
-        f"{{schema}}_{{table}}; sources={sources!r}"
-    )
+Source = tuple[str, str, str, str]
+"""A declared dbt source table: ``(source name, table name, schema, identifier)``."""
+
+
+def _declared_sources(files: dict[str, str]) -> list[Source]:
+    """Every table declared under ``sources:`` in any project YAML file."""
+    declared = []
+    for path, content in files.items():
+        if not path.endswith((".yml", ".yaml")):
+            continue
+        data = yaml.safe_load(content)
+        for src in (data.get("sources") if isinstance(data, dict) else None) or []:
+            name = str(src["name"])
+            schema = str(src.get("schema") or name)
+            for t in src.get("tables") or []:
+                table = str(t if isinstance(t, str) else t["name"])
+                identifier = (
+                    table if isinstance(t, str) else str(t.get("identifier", table))
+                )
+                declared.append((name, table, schema, identifier))
+    return declared
+
+
+def _source_for_sample_key(key: str, sources: list[Source]) -> tuple[str, str]:
+    """Map a ``sample_data`` key to the physical ``(schema, identifier)`` it fills.
+
+    The key names a source by its dbt names, ``{source}_{table}`` or
+    ``source_{source}__{table}``; failing that, by ``{schema}_{table}``."""
+
+    def only(matches: set[tuple[str, str]]) -> tuple[str, str] | None:
+        if len(matches) > 1:
+            raise ValueError(
+                f"sample_data key {key!r} is ambiguous: {sorted(matches)!r}"
+            )
+        return next(iter(matches), None)
+
+    by_name = {
+        (schema, ident)
+        for name, table, schema, ident in sources
+        if key in (f"{name}_{table}", f"source_{name}__{table}")
+    }
+    by_schema = {(s, i) for _, table, s, i in sources if key == f"{s}_{table}"}
+    found = only(by_name) or only(by_schema)
+    if found is None:
+        raise ValueError(
+            f"sample_data key {key!r} does not match any declared source as "
+            f"{{source}}_{{table}} or {{schema}}_{{table}}; sources={sources!r}"
+        )
+    return found
+
+
+def _quote(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'
 
 
 def _load_sample_tables(con: duckdb.DuckDBPyConnection, spec: dict[str, Any]) -> None:
-    files = project_files(spec)
-    yml = next(
-        (c for p, c in files.items() if p.endswith(("sources.yml", "sources.yaml"))), ""
-    )
-    sources = [
-        (
-            str(src.get("schema", "") or src.get("name", "")),
-            str(t if isinstance(t, str) else t["name"]),
-        )
-        for src in (yaml.safe_load(yml) or {}).get("sources") or []
-        for t in src.get("tables") or []
-    ]
+    sources = _declared_sources(project_files(spec))
     for key, table in spec["sample_data"].items():
         schema, name = _source_for_sample_key(key, sources)
         columns = [c["name"] for c in table["columns"]]
@@ -166,8 +202,8 @@ def _load_sample_tables(con: duckdb.DuckDBPyConnection, spec: dict[str, Any]) ->
             f'"{c["name"]}" {_DUCKDB_TYPES.get(c["type"].lower().strip(), "VARCHAR")}'
             for c in table["columns"]
         )
-        fq = f'"{schema}"."{name}"'
-        con.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+        fq = f"{_quote(schema)}.{_quote(name)}"
+        con.execute(f"CREATE SCHEMA IF NOT EXISTS {_quote(schema)}")
         con.execute(f"CREATE OR REPLACE TABLE {fq} ({col_defs})")
         col_list = ", ".join(f'"{n}"' for n in columns)
         insert = (

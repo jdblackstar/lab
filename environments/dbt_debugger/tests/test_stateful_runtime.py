@@ -23,6 +23,7 @@ from dbt_debugger.taskset import (
 )
 from dbt_debugger.toolset import (
     GOLD_DIR,
+    TRAIN_DIR,
     DbtDebuggerToolset,
     _list_globs,
     cleanup_workspace,
@@ -1025,6 +1026,21 @@ def test_taskset_loads_gold_scenarios_without_answer_keys() -> None:
     )
     assert {task.data.difficulty_tier for task in tier_two} == {2}
     assert len(tier_two) == 3
+
+
+def test_train_split_loads_only_train_scenarios_without_answer_keys() -> None:
+    tasks = list(
+        DbtDebuggerTaskset(DbtDebuggerConfig(id="dbt-debugger", split="train"))
+    )
+    assert [task.key for task in tasks] == sorted(
+        p.stem for p in TRAIN_DIR.glob("*.json")
+    )
+    assert len(tasks) == 4
+    assert not set(_scenario_ids()) & {task.key for task in tasks}
+    for task in tasks:
+        spec = task.spec
+        assert spec["symptom"]["message"] in task.data.prompt
+        assert spec["ground_truth"]["root_cause"] not in task.data.prompt
 
 
 def test_toolset_advertises_v0_tool_names_without_hidden_args() -> None:
