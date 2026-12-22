@@ -128,7 +128,11 @@ def check_prompt_history(
     for message in messages[1:]:
         role, content = message["role"], message["content"]
         if role == "assistant":
-            require(isinstance(content, str), "Invalid model history reply")
+            # None is a reply with no text, such as a provider refusal.
+            require(
+                content is None or isinstance(content, str),
+                "Invalid model history reply",
+            )
             continue
         require(role == "user", "Unexpected prompt message role")
         try:

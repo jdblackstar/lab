@@ -200,12 +200,17 @@ def test_system_glossary_survives_history_trimming_and_actual_prompt_audit(play)
             pass
 
     prompts = iter(observations)
+    calls = []
 
     def reply(prompt):
+        calls.append(prompt)
+        if len(calls) == 1:
+            # A reply with no text, as a provider refusal returns; it is retried.
+            return None
         obs = next(prompts)
-        assert len(prompt) == 2
-        assert "Starting player: player_a" in prompt[-1]["content"]
-        assert ("Play/draw: draw" if obs is other else "Play/draw: play") in prompt[-1][
+        assert len(prompt) == (4 if len(calls) == 2 else 2)
+        assert "Starting player: player_a" in prompt[1]["content"]
+        assert ("Play/draw: draw" if obs is other else "Play/draw: play") in prompt[1][
             "content"
         ]
         if obs is last:
@@ -234,7 +239,7 @@ def test_system_glossary_survives_history_trimming_and_actual_prompt_audit(play)
         "history_decisions": 1,
         "observation_format": "text",
     }
-    assert audit_model_prompts(recording, decisions, controller) == 3
+    assert audit_model_prompts(recording, decisions, controller) == 4
     path = recording / "model-prompts.jsonl"
     saved = path.read_text()
     rows = [json.loads(line) for line in saved.splitlines()]
