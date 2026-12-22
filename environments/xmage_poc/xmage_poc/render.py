@@ -17,11 +17,11 @@ import re
 SYSTEM = (
     "You pilot one seat in a Magic: The Gathering fixture game. "
     "Each user message contains your current player observation and an indexed action list. "
-    "You may reason before committing to an action. End your reply with exactly one "
+    # Don't ask for reasoning in the reply: Anthropic refuses that on Claude 5.5 models
+    # (stop_reason "refusal", category "reasoning_extraction").
+    "End your reply with exactly one "
     '<answer>{"action": 0}</answer> block, selecting an offered integer index. '
-    "Put any visible reasoning before the answer block and nothing after it. "
     "The answer must contain only that JSON object, optionally in a JSON code fence. "
-    "If you omit reasoning, a bare JSON object or a single JSON code fence is also valid. "
     "You see your own hand and public information. Your recent history contains only your seat's decisions. "
     "Your registered decklist is provided below; use it to plan your strategy and mulligans. "
     "Counts describe the starting deck, not its current library contents or draw order. "

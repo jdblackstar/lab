@@ -1,0 +1,66 @@
+# Run: scripts/prime_rl_eval.sh environments/xmage_poc @ configs/eval/xmage-model-vs-model-pilot.toml
+# Model vs model on the bundled White and Red decks: the run's model (-m) is the pilot
+# in player_a, and the rival model plays player_b. One seed block of four games gives
+# each model both decks, and each model goes first in two games and second in two. Both
+# decks shuffle from the same seed, so the pilot's White-on-the-play game draws the same
+# cards the rival's White-on-the-play game does. This tests the setup; it ranks nothing.
+#
+# Inference goes straight to Anthropic with ANTHROPIC_API_KEY. Claude 5.5 models reject
+# temperature, so none is set. No thinking setting is sent either, which leaves both models
+# at their default, adaptive thinking. Do not turn it down: the models then reason in the
+# reply, and Anthropic stops many replies with a reasoning_extraction refusal. This endpoint
+# rejects thinking type "adaptive" and ignores reasoning_effort, so omitting it is the way.
+#
+# Per-seat token caps bound spend; thinking counts as output. At list prices of $0.10/$0.50
+# (Haiku 5.5, prompts under 100k tokens) and $2/$10 (Sonnet 5.5) per million input and
+# output tokens, each game costs at most 300k x $0.10 + 80k x $0.50 + 300k x $2 +
+# 80k x $10 = $1.47, so four games cost at most $5.88 plus one call per seat past each
+# cap. A seat that hits a cap forfeits; lab-ratings reports that apart from losses.
+#
+# prime-rl's `uv run eval` exits 0 even when episodes error: check that every episode in
+# monitors/file/plan.json landed in monitors/file/traces/stream.index.jsonl with ok=true
+# and num_errors=0. Each trace's info["match"] separates finished games from errors.
+model = "claude-haiku-5-5"
+group_size = 1
+# Keep run directories with the ignored environment outputs.
+output_dir = "environments/xmage_poc/outputs/evals"
+
+[client]
+base_url = "https://api.anthropic.com/v1"
+api_key_var = "ANTHROPIC_API_KEY"
+skip_model_check = true
+
+[concurrency]
+# Games run one at a time; each launches its own JVM.
+min_inflight = 1
+max_inflight = 1
+
+[sampling]
+# Covers thinking and the reply together.
+max_tokens = 4096
+
+[env]
+# Verifiers applies this to the entire game, not to each model request.
+timeout.episode = 7200
+
+[[source]]
+env.taskset.id = "xmage-poc"
+env.taskset.num_games = 4
+env.taskset.seed = 7
+# Fixing the pilot's seat makes the block four games: deck x play/draw.
+env.taskset.pilot_seat = "player_a"
+env.taskset.pilot_deck = "balanced"
+env.taskset.pilot_play_order = "balanced"
+env.opponent = "self_play"
+env.rival.model = "claude-sonnet-5-5"
+env.history_decisions = 1
+env.auto_pass_priority = true
+env.auto_forced = true
+env.recording_mode = "benchmark"
+# Per seat and per game; invalid-reply retries count toward every cap.
+env.pilot.max_turns = 256
+env.pilot.max_input_tokens = 300000
+env.pilot.max_output_tokens = 80000
+env.rival.max_turns = 256
+env.rival.max_input_tokens = 300000
+env.rival.max_output_tokens = 80000

@@ -144,6 +144,13 @@ For Haiku 5.5, use `-m claude-haiku-5-5` and its own `--env.output-dir` and `--r
 
 `scripted_v1` is too weak to separate strong models: Sonnet 5.5 won 96 of 100 games (95% interval 90–98%), so a much stronger model could not score much higher. Games between closer opponents carry more information, so the environment also lets models play each other. No model-vs-model games have been published yet. Under `self_play`, the `rival` agent plays the other seat, and it can pin its own model, settings, and endpoint, for example `--env.opponent self_play --env.rival.model claude-haiku-5-5`, with `--env.rival.sampling.*` and `--env.rival.client.*`. The run's `-m` model is the pilot. Each seat's reward is `seat_win`, its own win. With the default balanced factors, every block of eight games gives each model both decks, both seats, and both play orders.
 
+[`configs/eval/xmage-model-vs-model-pilot.toml`](../../configs/eval/xmage-model-vs-model-pilot.toml) is a four-game pilot on the White and Red decks: Haiku 5.5 pilots `player_a` and Sonnet 5.5 plays `player_b`, both on Anthropic's API with `ANTHROPIC_API_KEY`, with no temperature and each model's default adaptive thinking. The 5.5 runs above turned thinking down; since December 2026 Anthropic refuses many replies at those settings (`stop_reason: refusal`, category `reasoning_extraction`), because the models then reason in the reply text. The pilot seat is fixed, so one seed block is four games, and each model plays both decks and goes first in two of them. Per-seat token caps bound the cost at about $5.90 at list prices; a seat that reaches a cap forfeits. Four games test the setup and rank nothing.
+
+```bash
+scripts/prime_rl_eval.sh environments/xmage_poc @ configs/eval/xmage-model-vs-model-pilot.toml
+uv run --project packages/ratings lab-ratings environments/xmage_poc/outputs/evals/<run> --anchor 'xmage-poc=claude-haiku-5-5 [host=api.anthropic.com]'
+```
+
 Every trace records the game in `info["match"]`, and [`lab-ratings`](../../packages/ratings) rates every player on one Elo scale from any mix of runs:
 
 ```bash
