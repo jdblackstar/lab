@@ -26,18 +26,46 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text.lower())
 
 
+def _family_members(records: list[dict]) -> dict[str, frozenset[str]]:
+    """Each menu id -> every menu in its family: the ``related_menu_ids`` relation
+    joined transitively over the whole set (A~B, B~C puts A, B, C in one family)."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for rec in records:
+        menu = (rec.get("info") or {}).get("menu_id")
+        if not menu:
+            continue
+        find(menu)
+        for other in rec.get("related_menu_ids") or []:
+            a, b = find(menu), find(other)
+            if a != b:
+                parent[b] = a
+    members: dict[str, set[str]] = {}
+    for menu in parent:
+        members.setdefault(find(menu), set()).add(menu)
+    return {menu: frozenset(members[find(menu)]) for menu in parent}
+
+
 def make_batches(records: list[dict], size: int, seed: int = 0) -> list[list[dict]]:
     """Group questions for a reader that answers several at once (one subagent per batch).
 
-    Two questions from the same menu (or versions of it) never share a batch: one
-    would show the dish the other hides. Nor does a question share a batch with any
-    question whose text contains its hidden dish.
+    Two questions from the same menu (or versions of it, transitively) never share a
+    batch: one would show the dish the other hides. Nor does a question share a batch
+    with any question whose text contains its hidden dish.
     """
     order = list(records)
     random.Random(f"{seed}:batches").shuffle(order)
+    families = _family_members(records)
     batches: list[list[dict]] = []
     for rec in order:
-        related = set(rec["related_menu_ids"]) | {rec["info"]["menu_id"]}
+        related = families.get(rec["info"]["menu_id"], frozenset())
         target = _norm(rec["info"]["target"])
         text = _norm(rec["menu_text"] + " " + " ".join(rec["options"]))
         for batch in batches:

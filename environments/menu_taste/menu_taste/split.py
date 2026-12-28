@@ -140,9 +140,15 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
     }
     train_questions = cloze_questions(sides["train"], **params)
     seen = seen_dishes(train_questions, sides["eval"])
+    base_eval = cloze_questions(
+        sides["eval"],
+        **{k: v for k, v in params.items() if k != "avoid_options"},
+    )
+    eval_questions = cloze_questions(sides["eval"], **params, avoid_options=seen)
+    dropped_option_seen = len(base_eval) - len(eval_questions)
     questions = {
         "train": train_questions,
-        "eval": cloze_questions(sides["eval"], **params, avoid_options=seen),
+        "eval": eval_questions,
     }
     records = {k: [record(q) for q in v] for k, v in questions.items()}
     for part, recs in records.items():
@@ -160,6 +166,7 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         )
 
     path = Path(out)
+    path.parent.mkdir(parents=True, exist_ok=True)
     split = {
         "eval_fraction": eval_fraction,
         "seed": seed,
@@ -171,6 +178,7 @@ def build_split(corpus: str, out: str, eval_fraction: float, **params) -> dict:
         "train_questions": len(records["train"]),
         "eval_questions": len(records["eval"]),
         "eval_dropped_dish_seen_in_train": dropped,
+        "eval_dropped_option_seen_in_train": dropped_option_seen,
         "guarantees": [
             "no menu family (versions of one menu) is on both sides; each side's "
             "wrong options come from its own menus",

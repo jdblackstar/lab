@@ -190,7 +190,8 @@ def main(argv: list[str] | None = None) -> int:
                 stamp.write_text(
                     json.dumps({**settings, "model": model}, indent=2) + "\n"
                 )
-        runs.append((model, run_file))
+        if model not in failed:  # failed or incomplete runs stay out of the table
+            runs.append((model, run_file))
 
     if not runs:
         print("no model produced traces: " + repr(failed), file=sys.stderr)

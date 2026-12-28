@@ -118,7 +118,19 @@ class Context:
     caterer: str | None
 
 
-def context(q: ClozeQuestion) -> Context:
+def _family_members(menus: list[Menu]) -> dict[str, frozenset[str]]:
+    """Each menu id -> every menu in its family: the version relation joined
+    transitively, as ``split.menu_families`` joins it."""
+    from .split import menu_families
+
+    rep = menu_families(menus)
+    members: dict[str, set[str]] = {}
+    for menu_id, fam in rep.items():
+        members.setdefault(fam, set()).add(menu_id)
+    return {m: frozenset(members[rep[m]]) for m in rep}
+
+
+def context(q: ClozeQuestion, family: dict[str, frozenset[str]] | None = None) -> Context:
     items, section_items = [], []
     for s_idx, section in enumerate(q.menu.sections):
         for i_idx, item in enumerate(section.items):
@@ -140,7 +152,11 @@ def context(q: ClozeQuestion) -> Context:
         season_words=SEASON_WORDS.get(q.menu.event.season, set()),
         inferred_season_words=SEASON_WORDS.get(infer_season(shown_words), set()),
         shown=[dish_tokens(i.name) for i in items],
-        held_out=frozenset(q.related_menu_ids or (q.menu.menu_id,)),
+        held_out=(
+            family[q.menu.menu_id]
+            if family is not None and q.menu.menu_id in family
+            else frozenset(q.related_menu_ids or (q.menu.menu_id,))
+        ),
         caterer=q.menu.caterer,
     )
 
@@ -233,9 +249,10 @@ def features(
 
 def feature_tensor(questions: list[ClozeQuestion], menus: list[Menu]) -> np.ndarray:
     pop, cooc = dish_popularity(menus), dish_cooccurrence(menus)
+    family = _family_members(menus)
     out = []
     for q in questions:
-        ctx = context(q)
+        ctx = context(q, family)
         out.append([features(item, q.options, ctx, pop, cooc) for item in q.options])
     return np.asarray(out, dtype=float)
 
@@ -460,6 +477,8 @@ def bar(numbers: dict[str, dict[str, float]]) -> list[str]:
 
 
 def report(questions: list[ClozeQuestion], menus: list[Menu], seed: int = 0) -> str:
+    if not questions:
+        return "0 questions: no menu in the corpus yields one\n"
     X, y, preds, weights = _all_predictions(questions, menus, seed)
     combo = preds.get(BEST)
     k = X.shape[1]

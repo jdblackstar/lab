@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -29,9 +30,10 @@ from .schema import Season
 
 _ANSWER = re.compile(r"<answer>(.*?)</answer>", re.IGNORECASE | re.DOTALL)
 _LETTER = re.compile(
-    r"^[\s*_`\"'(\[]*(?:(?:option|choice|answer)\s*:?\s*)?([a-z])(?![a-z])",
+    r"^[\s*_`\"'(\[]*(?:(?:options?|choices?|answers?)\s*:?\s*)?([a-z])(?![a-z])",
     re.IGNORECASE,
 )
+_STANDALONE = re.compile(r"(?<![a-z])[a-z](?![a-z])", re.IGNORECASE)
 
 
 _SEASON_LINE = re.compile(r"^Season: (\w+)$", re.MULTILINE)
@@ -45,31 +47,75 @@ SEASON_CUES = (
 def season_cue(rec: dict) -> str:
     """Whether the menu's season (stated, or else inferred from the shown dishes) picks
     out one option by its ingredients, and whether that option is the answer."""
-    m = _SEASON_LINE.search(rec["menu_text"])
-    season = Season(m.group(1)) if m else infer_season(words(rec["menu_text"]))
-    pick = season_pick(season, [words(o) for o in rec["options"]])
+    menu_text = rec.get("menu_text") or ""
+    m = _SEASON_LINE.search(menu_text)
+    try:
+        season = Season(m.group(1)) if m else infer_season(words(menu_text))
+    except ValueError:  # a Season: line that isn't one of ours: infer from the dishes
+        season = infer_season(words(menu_text))
+    pick = season_pick(season, [words(o) for o in rec.get("options") or []])
     if pick is None:
         return SEASON_CUES[2]
-    return SEASON_CUES[0] if pick == rec["answer_index"] else SEASON_CUES[1]
+    return SEASON_CUES[0] if pick == rec.get("answer_index") else SEASON_CUES[1]
 
 
 def extract_letter(text: str, num_options: int = 4) -> str | None:
     """The letter in the last <answer> tag: "B", "(B)", "**B**", "B) Plum tart",
-    "Option B" all read as B. No tag, or no valid letter in it, is no answer."""
+    "Option B", "Options B", "The answer is B" all read as B. No tag, or no valid
+    letter in it, is no answer."""
     tags = _ANSWER.findall(text or "")
     if not tags:
         return None
-    m = _LETTER.match(tags[-1])
+    content = tags[-1]
+    m = _LETTER.match(content)
     letter = m.group(1).upper() if m else None
-    return letter if letter and letter in LETTERS[:num_options] else None
+    if letter and letter in LETTERS[:num_options]:
+        return letter
+    # No valid leading letter: the first standalone letter in range anywhere in the
+    # tag (a leading word such as "I think" must not hide the answer's letter).
+    allowed = set(LETTERS[:num_options])
+    for ch in _STANDALONE.findall(content):
+        if ch.upper() in allowed:
+            return ch.upper()
+    return None
+
+
+def _content_parts(content) -> list[str]:
+    if content is None:
+        return []
+    if isinstance(content, str):
+        return [content]
+    if isinstance(content, dict):
+        return _content_parts(content.get("text") or content.get("content"))
+    if isinstance(content, (list, tuple)):
+        out: list[str] = []
+        for part in content:
+            out.extend(_content_parts(part))
+        return out
+    return [str(content)]
 
 
 def completion_text(completion) -> str:
+    if completion is None:
+        return ""
     if isinstance(completion, str):
         return completion
-    return "\n".join(
-        m.get("content") or "" for m in completion if m.get("role") == "assistant"
-    )
+    if isinstance(completion, dict):
+        messages = completion.get("messages")
+        if isinstance(messages, list):
+            completion = messages
+        else:
+            completion = [completion]
+    if not isinstance(completion, (list, tuple)):
+        return str(completion)
+    texts: list[str] = []
+    for m in completion:
+        if not isinstance(m, dict):
+            continue
+        if m.get("role") not in (None, "assistant"):
+            continue
+        texts.extend(_content_parts(m.get("content")))
+    return "\n".join(t for t in texts if t)
 
 
 def load_run(path: str | Path) -> list[dict]:
@@ -83,63 +129,110 @@ def load_run(path: str | Path) -> list[dict]:
             "`zstd -dc <out>/<run>/monitors/file/traces/stream/*.jsonl.zst > run.jsonl` "
             "and score run.jsonl."
         )
-    rows = []
+    rows, _skipped = _read_run(path)
+    return rows
+
+
+def _read_run(path: str | Path) -> tuple[list[dict], int]:
+    """The run's rows and how many lines were skipped as malformed."""
+    rows: list[dict] = []
+    skipped = 0
     with open(path) as f:
         for line in f:
             if not line.strip():
                 continue
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except Exception:
+                skipped += 1
+                continue
+            if not isinstance(r, dict):
+                skipped += 1
+                continue
             if "traces" in r and "task" in r:  # verifiers v1 episode
-                rows.extend(_episode_rows(r))
+                try:
+                    part, bad = _episode_rows(r)
+                except Exception:
+                    skipped += 1
+                    continue
+                rows.extend(part)
+                skipped += bad
             else:
-                rows.append(
-                    {
-                        **r,
-                        "completion": completion_text(r["completion"]),
-                        "error": False,
-                    }
-                )
-    return rows
+                try:
+                    rows.append(
+                        {
+                            **r,
+                            "completion": completion_text(r.get("completion")),
+                            "error": False,
+                        }
+                    )
+                except Exception:
+                    skipped += 1
+    return rows, skipped
 
 
-def _episode_rows(episode: dict) -> list[dict]:
+def _episode_rows(episode: dict) -> tuple[list[dict], int]:
+    """The episode's answer rows, and how many of its traces were skipped as malformed."""
     import verifiers.v1 as vf
 
     data = episode["task"]["data"]
     failed = episode.get("ok") is False or bool(episode.get("errors"))
-    row = {"id": data["id"], "rotation": data.get("rotation", 0)}
-    return [
-        {
-            **row,
-            "completion": vf.Trace.model_validate(trace).last_reply,
-            "error": failed or trace.get("ok") is False or bool(trace.get("errors")),
-        }
-        for trace in episode["traces"]
-    ] or [{**row, "completion": "", "error": True}]
+    row = {"id": data.get("id"), "rotation": data.get("rotation") or 0}
+    rows: list[dict] = []
+    skipped = 0
+    for trace in episode.get("traces") or []:
+        if not isinstance(trace, dict):
+            skipped += 1
+            continue
+        try:
+            ok = trace.get("ok") is False or bool(trace.get("errors"))
+            rows.append(
+                {
+                    **row,
+                    "completion": vf.Trace.model_validate(trace).last_reply,
+                    "error": failed or ok,
+                }
+            )
+        except Exception:
+            skipped += 1
+    if not rows:
+        rows = [{**row, "completion": "", "error": True}]
+    return rows, skipped
 
 
 def grade(records: dict[str, dict], run: list[dict]) -> list[dict]:
-    """Per answer: which option (in the question set's original order) was chosen."""
+    """Per answer: which option (in the question set's original order) was chosen.
+
+    Run rows the question set doesn't know, or that are malformed, are skipped."""
     out = []
     for r in run:
-        rec = records[r["id"]]
-        options, answer = rotate(rec, r["rotation"])
-        letter = extract_letter(r["completion"], len(options))
-        chosen = None
-        if letter is not None:
-            shown = LETTERS.index(letter)
-            chosen = (shown + r["rotation"]) % len(options)  # back to stored order
-        out.append(
-            {
-                "id": r["id"],
-                "menu_id": rec["info"]["menu_id"],
-                "course": rec["info"]["course"],
-                "letter": letter,
-                "chosen": chosen,
-                "correct": chosen == rec["answer_index"],
-                "answer_letter": LETTERS[answer],
-            }
-        )
+        if not isinstance(r, dict):
+            continue
+        try:
+            rec = records.get(r.get("id"))
+            if rec is None:
+                continue
+            rotation = r.get("rotation") or 0
+            options, answer = rotate(rec, rotation)
+            letter = extract_letter(r.get("completion") or "", len(options))
+            chosen = None
+            if letter is not None:
+                shown = LETTERS.index(letter)
+                chosen = (shown + rotation) % len(options)  # back to stored order
+            info = rec.get("info") or {}
+            out.append(
+                {
+                    "id": r.get("id"),
+                    "menu_id": info.get("menu_id"),
+                    "course": info.get("course"),
+                    "letter": letter,
+                    "chosen": chosen,
+                    "correct": chosen == rec.get("answer_index"),
+                    "answer_letter": LETTERS[answer],
+                }
+            )
+        except Exception:
+            continue
     return out
 
 
@@ -169,12 +262,16 @@ def word_cuts(rec: dict) -> list[str]:
     menu = set().union(
         *(
             words(line[2:])
-            for line in rec["menu_text"].splitlines()
+            for line in (rec.get("menu_text") or "").splitlines()
             if line.startswith("- ") and line[2:] != MISSING_MARKER
         )
     )
-    shared = [len(words(o) & menu) for o in rec["options"]]
-    answer, best = shared[rec["answer_index"]], max(shared)
+    options = rec.get("options") or []
+    shared = [len(words(o) & menu) for o in options]
+    index = rec.get("answer_index")
+    if not isinstance(index, int) or not 0 <= index < len(shared):
+        return []
+    answer, best = shared[index], max(shared)
     if answer < best:
         cuts = [CUTS[1]]
     elif shared.count(best) == 1:
@@ -191,6 +288,17 @@ def _accuracy(graded: list[dict], fmt="{:.1%} ({:.1%}–{:.1%})", empty="–") -
     for g in graded:
         by_menu[g["menu_id"]].append(float(g["correct"]))
     return fmt.format(*bootstrap(by_menu))
+
+
+def _accuracy_pair(graded: list[dict]) -> tuple[str, str]:
+    """The accuracy cell and the interval cell, built separately."""
+    if not graded:
+        return "–", "–"
+    by_menu = defaultdict(list)
+    for g in graded:
+        by_menu[g["menu_id"]].append(float(g["correct"]))
+    p, lo, hi = bootstrap(by_menu)
+    return f"{p:.1%}", f"{lo:.1%}–{hi:.1%}"
 
 
 def agreed_wrong(graded: dict[str, list[dict]]) -> dict[str, int]:
@@ -227,20 +335,21 @@ better (`chosen`), and write it after "Verdict:".
 def adjudication_sheet(records: dict[str, dict], wrong: dict[str, int], runs) -> str:
     parts = [ADJUDICATION_HEADER.format(runs=", ".join(runs))]
     for qid, chosen in wrong.items():
-        rec = records[qid]
+        rec = records.get(qid) or {}
         options = []
-        for i, option in enumerate(rec["options"]):
+        for i, option in enumerate(rec.get("options") or []):
             mark = (
                 " (key: served)"
-                if i == rec["answer_index"]
+                if i == rec.get("answer_index")
                 else " (all runs chose)"
                 if i == chosen
                 else ""
             )
             options.append(f"{LETTERS[i]}. {option}{mark}")
+        course = (rec.get("info") or {}).get("course")
         parts.append(
-            f"\n---\n\n### {qid} ({rec['info']['course']})\n\n"
-            f"{rec['menu_text']}\n\nOptions:\n" + "\n".join(options) + "\n\nVerdict:\n"
+            f"\n---\n\n### {qid} ({course})\n\n"
+            f"{rec.get('menu_text')}\n\nOptions:\n" + "\n".join(options) + "\n\nVerdict:\n"
         )
     return "".join(parts)
 
@@ -251,18 +360,42 @@ def report(
     labels: list[str] | None = None,
     agreed_wrong_out: str | None = None,
 ) -> str:
-    records = {r["id"]: r for r in load_question_set(questions)}
+    records: dict[str, dict] = {}
+    skipped_questions = 0
+    for r in load_question_set(questions):
+        if isinstance(r, dict) and r.get("id"):
+            records[r["id"]] = r
+        else:
+            skipped_questions += 1
     meta = load_meta(questions)
-    k = meta.get("num_options") or len(next(iter(records.values()))["options"])
+    if not records:
+        raise ValueError(f"question set {questions} holds no questions")
+    k = meta.get("num_options") or len(
+        next(iter(records.values())).get("options") or []
+    )
+    if not k:
+        raise ValueError(
+            f"question set {questions} holds questions with 0 options; cannot score"
+        )
     labels = labels or [Path(r).stem for r in runs]
     if len(labels) != len(runs) or len(set(labels)) != len(labels):
         raise ValueError(
             f"need one unique label per run: {len(runs)} run(s), labels {labels}"
         )
-    loaded = {label: load_run(path) for label, path in zip(labels, runs)}
-    errored = {label: sum(r["error"] for r in run) for label, run in loaded.items()}
+    loaded: dict[str, list[dict]] = {}
+    skipped_rows: dict[str, int] = {}
+    for label, path in zip(labels, runs):
+        rows, skipped = _read_run(path)
+        known = [r for r in rows if isinstance(r, dict) and r.get("id") in records]
+        skipped += len(rows) - len(known)
+        loaded[label] = rows
+        skipped_rows[label] = skipped
+    errored = {
+        label: sum(bool(r.get("error")) for r in run if isinstance(r, dict))
+        for label, run in loaded.items()
+    }
     graded = {
-        label: grade(records, [r for r in run if not r["error"]])
+        label: grade(records, [r for r in run if isinstance(r, dict) and not r.get("error")])
         for label, run in loaded.items()
     }
 
@@ -281,13 +414,22 @@ def report(
         answered = f"{asked} of {len(records)}"
         if len(g) != asked:
             answered += f" ({len(g)} answers)"
-        scores = _accuracy(g, "{:.1%} | {:.1%}–{:.1%}", "– | –")
+        acc, interval = _accuracy_pair(g)
         lines.append(
-            f"| {label} | {answered} | {scores} | {unparsed} | {errored[label]} |"
+            f"| {label} | {answered} | {acc} | {interval} | {unparsed} | {errored[label]} |"
         )
     base = meta.get("baselines", {})
-    for i, name in enumerate(bar(base)):  # the first, higher row is the bar to clear
-        b = base[name]
+    skipped_baselines = 0
+    try:
+        order = bar(base)
+    except Exception:
+        order = []
+        skipped_baselines = len(base) or 1
+    for i, name in enumerate(order):  # the first, higher row is the bar to clear
+        b = base.get(name) or {}
+        if not all(key in b for key in ("accuracy", "low", "high")):
+            skipped_baselines += 1
+            continue
         lines.append(
             f"| baseline{' (bar)' if i == 0 else ''}: {name} | all | "
             f"{b['accuracy']:.1%} | {b['low']:.1%}–{b['high']:.1%} | | |"
@@ -305,20 +447,35 @@ def report(
                 cells.append(f"{np.mean(hits):.0%} ({len(hits)})" if hits else "–")
             lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
 
-    courses = Counter(r["info"]["course"] for r in records.values())
+    with_course = [
+        r for r in records.values() if (r.get("info") or {}).get("course")
+    ]
+    skipped_questions += len(records) - len(with_course)
+    courses = Counter(r["info"]["course"] for r in with_course)
     table("By course", "Course", courses.most_common(), lambda x: x["course"])
     # Season is part of what the task asks about, so this splits rather than removes it:
     # a model strong only on the first row knows produce, not composition.
-    cues = {i: season_cue(rec) for i, rec in records.items()}
+    cues: dict[str, str] = {}
+    for i, rec in records.items():
+        try:
+            cues[i] = season_cue(rec)
+        except Exception:
+            skipped_questions += 1
     counts = Counter(cues.values())
     table(
         "By season cue",
         "Season cue",
         [(c, counts[c]) for c in SEASON_CUES],
-        lambda x: cues[x["id"]],
+        lambda x: cues.get(x["id"]),
     )
 
-    cuts = {qid: word_cuts(rec) for qid, rec in records.items()}
+    cuts: dict[str, list[str]] = {}
+    for qid, rec in records.items():
+        try:
+            cuts[qid] = word_cuts(rec)
+        except Exception:
+            cuts[qid] = []
+            skipped_questions += 1
     lines += [
         "",
         f'Sensitivity: accuracy (95% interval) by whether the no-taste rule "{RULE}" '
@@ -327,10 +484,17 @@ def report(
         "| Questions where | Questions | " + " | ".join(graded) + " |",
         "| --- | --- |" + " --- |" * len(graded),
     ]
+    def primary(qid: str) -> str | None:
+        """The one cut row the question counts in: when the answer shares no words
+        with the menu the word-sharing rule is degenerate, so the question belongs
+        to that row alone; otherwise its rule cut."""
+        row = cuts.get(qid) or []
+        return CUTS[3] if CUTS[3] in row else (row[0] if row else None)
+
     for cut in CUTS:
-        n = sum(cut in c for c in cuts.values())
+        n = sum(primary(q) == cut for q in cuts)
         cells = [
-            _accuracy([x for x in g if cut in cuts[x["id"]]]) for g in graded.values()
+            _accuracy([x for x in g if primary(x["id"]) == cut]) for g in graded.values()
         ]
         lines.append(f"| {cut} | {n} | " + " | ".join(cells) + " |")
 
@@ -373,7 +537,9 @@ def report(
         )
         diff = defaultdict(list)
         for i in shared:
-            diff[records[i]["info"]["menu_id"]].append(
+            rec = records.get(i) or {}
+            menu_id = (rec.get("info") or {}).get("menu_id")
+            diff[menu_id].append(
                 np.mean([x["correct"] for x in ga[i]])
                 - np.mean([x["correct"] for x in gb[i]])
             )
@@ -396,6 +562,16 @@ def report(
                 adjudication_sheet(records, wrong, list(graded))
             )
             lines.append(f"Wrote them for adjudication to {agreed_wrong_out}.")
+    notes = []
+    if skipped_questions:
+        notes.append(f"{skipped_questions} malformed question record(s) skipped")
+    for label, n in skipped_rows.items():
+        if n:
+            notes.append(f"{label}: skipped {n} rows")
+    if skipped_baselines:
+        notes.append(f"{skipped_baselines} malformed baseline row(s) skipped")
+    if notes:
+        lines += ["", "Skipped: " + "; ".join(notes) + "."]
     return "\n".join(lines)
 
 
@@ -417,7 +593,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.agreed_wrong and len(args.runs) < 2:
         parser.error("--agreed-wrong needs two or more runs")
-    print(report(args.questions, args.runs, args.labels, args.agreed_wrong))
+    try:
+        text = report(args.questions, args.runs, args.labels, args.agreed_wrong)
+    except ValueError as e:
+        print(f"menu-taste-score: {e}", file=sys.stderr)
+        return 1
+    print(text)
     return 0
 
 

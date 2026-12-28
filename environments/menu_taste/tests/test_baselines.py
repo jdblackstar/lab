@@ -5,7 +5,9 @@ from menu_taste.baselines import (
     BEST,
     FEATURES,
     bar,
+    choose_l2,
     cross_validated_choice_model,
+    fit_choice_model,
     report,
     report_numbers,
 )
@@ -26,9 +28,17 @@ def test_choice_model_finds_a_planted_cue_only_on_held_out_menus():
     X[np.arange(n), y, FEATURES.index("popularity")] += (
         2.0  # the answer is the common dish
     )
-    pred, weights = cross_validated_choice_model(X, y, groups)
+    pred, _ = cross_validated_choice_model(X, y, groups)
     assert (pred == y).mean() > 0.6
-    assert np.argmax(np.abs(weights)) == FEATURES.index("popularity")
+    # The cue weight itself is fit on train menus only, inside a held-out fold, so the
+    # dominance is held-out too -- not the full-corpus fit the predictions came from.
+    menus = sorted(set(groups))
+    held_out = set(menus[::10])
+    train = np.array([g not in held_out for g in groups])
+    train_groups = [g for g, t in zip(groups, train) if t]
+    l2 = choose_l2(X[train], y[train], train_groups)
+    _, w = fit_choice_model(X[train], y[train], l2)
+    assert np.argmax(np.abs(w)) == FEATURES.index("popularity")
 
 
 def test_report_runs_on_the_sample_corpus():

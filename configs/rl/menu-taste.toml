@@ -4,7 +4,7 @@
 # Build the split first (environments/menu_taste/README.md, "Training on this"):
 #
 #   cd environments/menu_taste
-#   uv run menu-taste-questions build private/menus.jsonl -o private/questions-v2.jsonl \
+#   uv run menu-taste-questions build private/menus-v2.jsonl -o private/questions-v2.jsonl \
 #     --eval-fraction 0.5
 #
 # The fraction applies before seen-dish drops, so eval ends up smaller; the README
@@ -16,7 +16,10 @@
 #   uv run --project ~/.cache/prime-rl/<ref> --no-sync rl @ configs/rl/menu-taste.toml --dry-run
 #
 # --dry-run checks the schema only; it does not open the question files. Check those
-# with `uv run menu-taste-validate --taskset.questions-path <file>`.
+# with `uv run menu-taste-validate --taskset.questions-path <file>`; both sources below
+# point at private/questions-v4-{train,eval}.jsonl, so from environments/menu_taste:
+#   uv run menu-taste-validate --taskset.questions-path private/questions-v4-train.jsonl --output-dir private/validate
+#   uv run menu-taste-validate --taskset.questions-path private/questions-v4-eval.jsonl --output-dir private/validate
 #
 # Run locally with prime-rl's `uv run rl @ configs/rl/menu-taste.toml` from the repo
 # root (the questions paths are relative to it; make them absolute if you launch from
@@ -39,12 +42,18 @@
 #   4. In the Prime workspace, turn off Billing > Usage Limits > "Upload runs to Prime
 #      Traces" before dispatch.
 # [ckpt] saves to Prime's cloud storage without a volume; no --volume is needed.
+# The hosted copy also drops output_dir (a local path under environments/menu_taste/
+# private) or points it at the workspace's own run directory.
 #
 # The eval runs before step 0 as well (`skip_first_step` is false), so the first eval
 # point is the untrained model on the held-out families: the baseline to beat.
 
 max_steps = 200
 seq_len = 4096
+
+# Run directories carry whole menus: keep them under private/ (gitignored), never the
+# repo-root outputs/ default.
+output_dir = "/home/jdblackstar/code/lab/environments/menu_taste/private/rl-out"
 
 [model]
 name = "Qwen/Qwen3-4B-Instruct-2507"
@@ -72,7 +81,7 @@ name = "menu-taste-train"
 # A binary reward gives a group no signal when every rollout agrees; skip those groups.
 curriculum = { gates = { zero_advantage = { type = "advantage_range" } } }
 env.taskset.id = "menu-taste"
-env.taskset.questions_path = "environments/menu_taste/private/questions-v2-train.jsonl"
+env.taskset.questions_path = "environments/menu_taste/private/questions-v4-train.jsonl"
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"
 
@@ -87,7 +96,7 @@ temperature = 0.0
 # Families none of whose menus, and none of whose options, the model trained on.
 name = "menu-taste-heldout"
 env.taskset.id = "menu-taste"
-env.taskset.questions_path = "environments/menu_taste/private/questions-v2-eval.jsonl"
+env.taskset.questions_path = "environments/menu_taste/private/questions-v4-eval.jsonl"
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"
 

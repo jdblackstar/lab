@@ -68,7 +68,11 @@ def _run(tmp_path, reply, taskset=None, limit=4):
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", 0)
         await site.start()
-        port = site._server.sockets[0].getsockname()[1]
+        port = (
+            runner.addresses[0][1]
+            if runner.addresses
+            else site._server.sockets[0].getsockname()[1]
+        )
         try:
             config = EvalConfig(
                 env={"taskset": {"id": "menu-taste", **(taskset or {})}},
@@ -203,16 +207,26 @@ def test_validate_runs_locally_and_refuses_hosted_runtimes(tmp_path):
         main(["--runtime.type", "prime", "-o", str(tmp_path)])
     assert not any(tmp_path.iterdir())  # refused before anything ran
 
-    # A config file can't switch it to hosted sandboxes either.
+    # A config file can't switch it to hosted sandboxes either: it is refused before
+    # anything runs, instead of being silently overridden.
     toml = tmp_path / "hosted.toml"
     toml.write_text('[runtime]\ntype = "prime"\n')
     args = ["@", str(toml), "-n", "2", "-o", str(tmp_path), "--run.dir", "v"]
     code = f"from menu_taste.validate import main; main({[*args, '--rich', 'false']!r})"
-    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
-    run = tmp_path / "v"
-    resolved = json.loads((run / "configs" / "resolved" / "validate.json").read_text())
-    assert resolved["runtime"]["type"] == "subprocess"
-    assert json.loads((run / "summary.json").read_text())["valid_rate"] == 1.0
+    proc = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True
+    )
+    assert proc.returncode != 0
+    assert "subprocess runtime only" in proc.stderr
+    assert not (tmp_path / "v").exists()
+
+
+def test_validate_refuses_the_equals_form_of_a_hosted_runtime(tmp_path):
+    from menu_taste.validate import main
+
+    with pytest.raises(SystemExit, match="subprocess runtime only, not 'prime'"):
+        main(["--runtime.type=prime", "-o", str(tmp_path)])
+    assert not any(tmp_path.iterdir())  # refused before anything ran
 
 
 def test_empty_question_set_is_a_clear_error(tmp_path):
@@ -253,6 +267,24 @@ def test_trace_data_round_trips(tmp_path):
         vf.Trace.model_validate(json.loads(line)["traces"][0]).last_reply
         == "<answer>A</answer>"
     )
+
+
+def _run_rows(text):
+    """The ``| Run | ...`` table as {label: {column: cell}}, keyed by header."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0] == "Run" and "---" not in cells:
+            header, rows = cells, {}
+            for row in lines[i + 2 :]:
+                if not row.startswith("|"):
+                    break
+                rc = [c.strip() for c in row.strip().strip("|").split("|")]
+                if set(rc) <= {"---"}:
+                    continue
+                rows[rc[0]] = dict(zip(header, rc))
+            return rows
+    raise AssertionError("no Run table in report")
 
 
 FAKE_RUNNER = """#!{python}
@@ -307,11 +339,17 @@ def test_results_command_scores_each_model_and_fails_on_errored_rollouts(
     assert results.main([*argv, "--out", str(out)]) == 1  # the eval itself exited 0
     text = (out / "results.md").read_text()
     n = len(records)
-    assert f"| good | 4 of {n} | 100.0% | 100.0%–100.0% | 0 | 0 |" in text
-    assert f"| flaky | 3 of {n} | 100.0% | 100.0%–100.0% | 0 | 1 |" in text
-    assert "| baseline (bar): " in text  # which cue sets the bar depends on the data
-    assert text.count("| baseline") == 2
-    assert "| answer shares no words with the menu |" in text
+    rows = _run_rows(text)
+    good = rows["good"]
+    assert good["Answered"] == f"4 of {n}"
+    assert good["Accuracy"] == "100.0%"
+    assert good["Unparsed"] == "0" and good["Errored"] == "0"
+    assert "100.0%" in good["95% interval (by menu)"]
+    assert "flaky" not in rows  # a failed run stays out of the table, failed and exit 1
+    baselines = [label for label in rows if label.startswith("baseline")]
+    assert len(baselines) == 2  # which cue sets the bar depends on the data
+    assert any(label.startswith("baseline (bar): ") for label in baselines)
+    assert "answer shares no words with the menu" in text
 
     # A complete run is reused; only the run with an error is evaluated again.
     assert results.main([*argv, "--out", str(out)]) == 1
@@ -335,3 +373,22 @@ def test_results_command_scores_each_model_and_fails_on_errored_rollouts(
     assert results.main([*argv, "-m", "good", "--", "--seed", "1"]) == 0
     assert results.main([*argv, "-m", "good/", "--", "--seed", "1"]) == 0
     assert len((episodes / "calls.txt").read_text().split()) == calls + 2
+
+
+def test_results_refuses_monitors_prime_before_any_eval(tmp_path, monkeypatch):
+    """--monitors.prime uploads traces that contain whole menus; refuse before running."""
+    questions = tmp_path / "questions.jsonl"
+    build("menu_taste/data/sample_menus.jsonl", str(questions))
+    spy = tmp_path / "calls.txt"
+    runner = tmp_path / "prime_rl_eval.sh"
+    runner.write_text(f"#!/bin/sh\necho ran >> {spy}\n")
+    runner.chmod(0o755)
+    monkeypatch.setattr(results, "RUNNER", runner)
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit) as excinfo:
+        results.main(
+            [str(questions), "-m", "m", "--out", str(out), "--", "--monitors.prime", "true"]
+        )
+    assert excinfo.value.code not in (0, None)
+    assert not spy.exists()  # no eval ran
+    assert not out.exists()
