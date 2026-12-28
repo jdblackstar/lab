@@ -72,7 +72,11 @@ def _variant_overlaps_forbidden_claim(
         phrases = root_options + negated(fix, f"fix_variants[{idx}]")
         matched: set[str] = set()
         for group in forbidden:
-            hits = {f"{s}: {o}" for s, o in phrases if claim_group_matches(o, group)}
+            hits = {
+                f"{s}: {o}"
+                for s, o in phrases
+                if claim_group_matches(o, group, forbidden=True)
+            }
             if not hits:
                 break
             matched.update(hits)
