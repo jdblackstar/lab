@@ -262,4 +262,4 @@ def test_train_claim_patterns(
     )
     assert (
         audit.has_bug_match and audit.diagnosis_variant_ok and audit.forbidden_ok
-    ) is passes
+    ) == passes

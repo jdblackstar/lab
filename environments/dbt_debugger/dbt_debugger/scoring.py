@@ -26,6 +26,14 @@ _NEGATION_FILLER_TOKENS = frozenset(
     "with for that this it or really very".split()
 )
 _NEGATION_CANCEL_TOKENS = frozenset({"just", "only"})
+STAKEHOLDER_HEDGE_TOKENS = frozenset(
+    """stakeholder analyst analytics requester requestor user team operations ops
+    finance growth west-coast west_coast sheet slack channel feared fear fears asked
+    asks ask wonder wonders wondered suspect suspects suspected whether question
+    questions check checks verify concern concerned claim claims claimed thought believe
+    believes believed guess hypothesis theory echo quote said say says mention mentions
+    mentioned reported reports report""".split()
+)
 _SUFFIXES = "ively ingly edly ation ments ment ings ing ied ies ed ly s".split()
 _TOKEN = re.compile(r"[a-z0-9_]+")
 _CLAUSE_BOUNDARY = re.compile(r"[.;:!?]")
@@ -39,13 +47,27 @@ def normalize_text(value: str) -> str:
 
 
 def _stem_variants(token: str) -> set[str]:
-    """Strip one common suffix; also align e-final bases with *-ed* / *-ing* stems."""
-    stem = token
+    """Yield the token plus its inflected bases: plural/past/*-ing* forms strip their
+    suffix, doubled consonants collapse (``dropped`` -> ``drop``), and an e-final base
+    also matches its consonant-final form. A floor keeps short stems from equating
+    unrelated words."""
+    stems = {token}
     for suffix in _SUFFIXES:
-        if len(token) > len(suffix) + 3 and token.endswith(suffix):
-            stem = token[: -len(suffix)] + ("y" if suffix in ("ies", "ied") else "")
-            break
-    return {stem, stem[:-1]} if stem.endswith("e") and len(stem) > 4 else {stem}
+        if not token.endswith(suffix) or len(token) <= len(suffix):
+            continue
+        base = token[: -len(suffix)]
+        cand = base + ("y" if suffix in ("ies", "ied") else "")
+        if len(cand) >= 3:
+            stems.add(cand)
+            if cand[-1] == cand[-2] and cand[-1] not in "aeiouy":
+                stems.add(cand[:-1])
+    if token.endswith("ed") and token[-3] in "aeiou" and len(token) > 3:
+        stems.add(token[:-1])
+    out = set(stems)
+    for stem in stems:
+        if stem.endswith("e") and len(stem) > 4:
+            out.add(stem[:-1])
+    return out
 
 
 def _is_phrase(normalized_option: str) -> bool:
@@ -346,6 +368,23 @@ def _locally_negated(
     return False
 
 
+def _echoes_stakeholder(text: str, span_start: int, tokens: list[re.Match[str]]) -> bool:
+    """Whether an attribution hedge (``the stakeholder feared ...``) precedes *span* in
+    its clause, so a diagnosis that quotes the stakeholder's concern is reporting it,
+    not asserting it."""
+    hedged = False
+    prev_end = 0
+    for token in tokens:
+        if token.start() >= span_start:
+            break
+        if _CLAUSE_BOUNDARY.search(text[prev_end : token.start()]):
+            hedged = False
+        if token[0] in STAKEHOLDER_HEDGE_TOKENS:
+            hedged = True
+        prev_end = token.end()
+    return hedged
+
+
 def states_forbidden_claim(text: str, hints: dict[str, Any]) -> bool:
     """Whether *text* states any ``forbidden_claims`` pattern outside negation."""
     normalized = normalize_text(text)
@@ -362,6 +401,7 @@ def states_forbidden_claim(text: str, hints: dict[str, Any]) -> bool:
         return any(
             not any(p_start <= start and end <= p_end for p_start, p_end in protected)
             and not _locally_negated(normalized, (start, end), tokens)
+            and not _echoes_stakeholder(normalized, start, tokens)
             for option in group
             for start, end in _option_spans(normalized, option)
         )

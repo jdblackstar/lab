@@ -209,6 +209,10 @@ def test_macro_constant_argument_repair_restores_segment_rates(
             ("enterprise", 0.0),
             ("smb", 0.0),
             ("consumer", 0.0),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
         ]
         _replace_once(
             root / "project/models/intermediate/int_deal_discounts.sql",
@@ -219,6 +223,10 @@ def test_macro_constant_argument_repair_restores_segment_rates(
         assert _query(root, rates) == [
             ("enterprise", 0.10),
             ("smb", 0.05),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
+            ("consumer", 0.0),
             ("consumer", 0.0),
         ]
         assert _query(root, "select * from crm.deals order by deal_id") == source

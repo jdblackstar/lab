@@ -144,6 +144,19 @@ def _validate_one(path: Path, data: dict[str, Any]) -> list[str]:
         errors.append(
             f"scenario_id {data['scenario_id']!r} must match filename stem {path.stem!r}"
         )
+    split_dir = path.parent.name
+    declared_split = (data.get("metadata") or {}).get("corpus_split")
+    if declared_split is None:
+        if split_dir == "train":
+            errors.append(
+                f"metadata.corpus_split must be {split_dir!r} for a scenario shipped in "
+                f"scenarios/{split_dir}/"
+            )
+    elif declared_split != split_dir:
+        errors.append(
+            f"metadata.corpus_split {declared_split!r} does not match the containing "
+            f"scenarios/{split_dir}/ directory"
+        )
     truth = data["ground_truth"]
     if data["has_bug"] is False:
         if "no_bug" not in data["failure_categories"]:
