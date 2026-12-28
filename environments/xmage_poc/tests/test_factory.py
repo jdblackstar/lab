@@ -1,7 +1,9 @@
 import json
 import shutil
+import sys
 from pathlib import Path
 
+import pytest
 from xmage_poc.factory import (
     Rollouts,
     alpha,
@@ -10,6 +12,7 @@ from xmage_poc.factory import (
     checkpoint_of,
     confirm,
     consistent_candidates,
+    main,
     model_decisions,
     seat_rows,
     sign_test,
@@ -44,10 +47,12 @@ def recorded_game(tmp_path, name="game"):
     """The fixture recording plus its saved seed-1 rollouts, served from the cache."""
     recording = tmp_path / name
     shutil.copytree(FIXTURE / "game", recording)
+    (recording / "internal/checkpoints/000394.game.gz").touch()
+    rows = {r["decision"]: r for r in seat_rows(recording, "player_a")}
     cache = tmp_path / "cache"
     rollouts = Rollouts(options(cache))
     for path in (FIXTURE / "rollouts").glob("*.json"):
-        target = rollouts.cache_path(recording, int(path.stem), 1, None)
+        target = rollouts.cache_path(recording, rows[int(path.stem)], 1, None)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
     return recording, cache
@@ -203,6 +208,28 @@ def test_a_flagged_blunder_needs_a_fresh_seed_to_agree():
     assert not confirm(stats, strong("WL" * 8, "WL" * 8), 2.0)["confirmed"]
 
 
+def test_every_possible_target_must_lose_the_paired_test_on_both_seeds():
+    actions = [pick("cast", A), pick("pass", True, 1)]
+    rows = [row(7, "Play spells", actions[0], actions)]
+    # Both targets win 5/16. Pass beats the first 7–0 in discordant worlds,
+    # but only 11–4 against the second, which is not significant on either seed.
+    first = "W" * 5 + "L" * 11
+    second = "L" * 11 + "W" * 5
+    result = strong(first, "W" * 12 + "L" * 4)
+    cast, _ = result["candidates"]
+    cast["ref_label"] = f"Cast {A} -> {X}"
+    other = {**cast, "candidate": 2, "ref_label": f"Cast {A} -> {Y}"}
+    result["candidates"].append(other)
+    flagged = analyze_decision(rows, 0, result, 2.0)
+    assert flagged["flagged"]
+    other["outcomes"] = second
+    assert not analyze_decision(rows, 0, result, 2.0)["flagged"]
+    result["seed"] = 2
+    assert not confirm(flagged, result, 2.0)["confirmed"]
+    result["candidates"].pop()
+    assert not confirm(flagged, result, 2.0)["confirmed"]
+
+
 def test_a_lost_game_writes_tasks_whose_prompt_lists_the_candidates(tmp_path):
     recording, cache = recorded_game(tmp_path)
     game = analyze_game(recording, "player_a", options(cache))
@@ -223,17 +250,69 @@ def test_a_lost_game_writes_tasks_whose_prompt_lists_the_candidates(tmp_path):
     assert task["answer"] in (None, 0, 1)
 
 
+@pytest.mark.parametrize(
+    "unscored", [0, 1, 2], ids=["timeout", "one move", "all moves"]
+)
+def test_an_unknown_final_decision_cannot_prove_a_permanent_dip(
+    tmp_path, monkeypatch, unscored
+):
+    recording, cache = recorded_game(tmp_path)
+    late = payload(220)
+    for candidate in late["candidates"][:unscored]:
+        candidate.update(
+            win_rate=None, outcomes="E" * 16, errors=16, wins=0, draws=0, losses=0
+        )
+    runs = {
+        96: (payload(96), None),
+        220: (late, None) if unscored else (None, "timeout"),
+    }
+    monkeypatch.setattr(
+        Rollouts, "run", lambda self, path, row, seed: runs[row["decision"]]
+    )
+    game = analyze_game(recording, "player_a", options(cache, win_threshold=0.7))
+    assert game["decisions_requested"] == [96, 220]
+    assert game["stats"][0]["v_best"] < 0.7
+    assert game["no_return"] is None
+    assert game["position_tasks"] == []
+
+
+def test_factory_writes_questions_under_a_new_directory(tmp_path, monkeypatch):
+    recording, cache = recorded_game(tmp_path)
+    manifest = tmp_path / "manifest.jsonl"
+    questions = tmp_path / "questions/tasks.jsonl"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "factory",
+            str(recording),
+            "--seat=player_a",
+            f"--output={manifest}",
+            f"--questions={questions}",
+            f"--cache={cache}",
+            "--playouts=16",
+            f"--jar={cache / 'missing.jar'}",
+            "--no-confirm",
+        ],
+    )
+    main()
+    assert json.loads(manifest.read_text())["no_return"] == 220
+    assert json.loads(questions.read_text())["decision"] == 220
+
+
 def test_the_cache_never_serves_one_recording_to_another(tmp_path):
     first, cache = recorded_game(tmp_path, "one")
     second = tmp_path / "two"
     shutil.copytree(FIXTURE / "game", second)
     rollouts = Rollouts(options(cache))
-    assert rollouts.cache_path(first, 96, 1, None) != rollouts.cache_path(
-        second, 96, 1, None
-    )
-    assert rollouts.cache_path(first, 96, 1, None) != rollouts.cache_path(
-        first, 96, 1, [0, 3]
-    )
+    last = seat_rows(first, "player_a")[-1]
+    cached = rollouts.cache_path(first, last, 1, None)
+    assert cached.is_file()
+    assert rollouts.cache_path(second, last, 1, None) != cached
+    assert rollouts.cache_path(first, last, 1, [0, 1]) != cached
+    checkpoint = checkpoint_of(first, last)
+    checkpoint.write_bytes(b"x" * checkpoint.stat().st_size)
+    assert rollouts.cache_path(first, last, 1, None) != cached
 
 
 def stat(decision, v_best, regret=0.0, blunder=False):
@@ -256,6 +335,8 @@ def test_point_of_no_return_is_the_earliest_permanent_dip():
 def test_a_dip_that_recovers_is_not_the_point_of_no_return():
     stats = [stat(1, 0.9), stat(5, 0.4), stat(9, 0.8), stat(12, 0.2)]
     assert summarize(stats, 0.5)["no_return"] == 12
+    stats[2] = None
+    assert summarize(stats, 0.5)["no_return"] == 12
 
 
 def test_onset_is_the_earliest_blunder():
@@ -273,11 +354,11 @@ def test_onset_is_the_earliest_blunder():
 def test_checkpoint_of_reports_the_shipped_stub_and_misses_without_one(tmp_path):
     recording = tmp_path / "game"
     shutil.copytree(FIXTURE / "game", recording)
-    found = checkpoint_of(recording, 220)
+    rows = seat_rows(recording, "player_a")
+    found = checkpoint_of(recording, rows[-1])
     assert found == recording / "internal/checkpoints/000927.game.gz"
     assert found.is_file()
-    assert checkpoint_of(recording, 96) is None
-    assert checkpoint_of(recording, 9999) is None
+    assert checkpoint_of(recording, rows[0]) is None
 
 
 def test_model_decisions_builds_the_set_from_the_prompts_variant(tmp_path):

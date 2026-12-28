@@ -18,9 +18,11 @@
 #      benchmark only if you stop mining losses from training games.
 #   5. The rival's smarter model needs its own endpoint (env.rival.client); the run's
 #      train client serves only the policy. skip_model_check for APIs without /models.
-#   6. Turn off Billing > Usage Limits > "Upload runs to Prime Traces" before dispatch;
-#      traces carry whole games: each seat's private hand is host-side only, but model
-#      prompts are not cleared for Prime, so turn traces off before any upload.
+#   6. Only dispatch games cleared for Prime and both model endpoints. Each prompt
+#      includes that seat's hand. Hosted training processes the pilot's prompts on
+#      Prime, and the rival uses Prime Inference by default. Turning off "Upload runs
+#      to Prime Traces" does not prevent those transfers. For uncleared games, run
+#      locally with approved endpoints for both seats and no trace uploads.
 #   7. Win rate against a much smarter rival starts near zero: binary seat_win gives
 #      GRPO no advantage in groups where every rollout loses. Train against
 #      scripted_v1 or random first (curriculum ladder) or gate zero-advantage groups

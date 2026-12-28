@@ -298,6 +298,11 @@ class PilotSession:
                     observation, policy_action(observation, self.opponent, self.random)
                 )
                 self.opponent_decisions += 1
+            elif self.auto_forced and len(observation["actions"]) == 1:
+                # Only the standalone CLI opts in here. XMageGame handles its own
+                # priority passes and forced actions with separate settings.
+                self.game.send(observation, 0)
+                self.forced_pilot_decisions += 1
             else:
                 return message
 

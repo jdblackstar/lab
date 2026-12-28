@@ -1,10 +1,41 @@
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from xmage_poc.environment import XMageEnvConfig
 from xmage_poc.render import DECK_CONTEXT_MARKER
-from xmage_poc.transport import deck_context
+from xmage_poc.transport import PilotSession, deck_context
+
+
+@pytest.mark.parametrize("auto_forced", [False, True])
+def test_standalone_pilot_skips_single_options_only_when_requested(
+    tmp_path, monkeypatch, auto_forced
+):
+    game = Mock(output=tmp_path)
+    monkeypatch.setattr("xmage_poc.transport.GameSession", lambda *args, **kwargs: game)
+    forced = {
+        "player": "player_a",
+        "decision": 1,
+        "actions": [{"kind": "mana", "index": 0}],
+    }
+    choice = {
+        "player": "player_a",
+        "decision": 2,
+        "actions": [{"kind": "cast"}, {"kind": "pass"}],
+    }
+    game.receive.side_effect = [
+        {"type": "decision", "observation": forced},
+        {"type": "decision", "observation": choice},
+        {"type": "result"},
+    ]
+    pilot = PilotSession(tmp_path, auto_forced=auto_forced)
+    if not auto_forced:
+        assert pilot.receive()["observation"] == forced
+        pilot.send(forced, 0)
+    assert pilot.receive()["observation"] == choice
+    pilot.send(choice, 1)
+    assert pilot.receive()["forced_pilot_decisions"] == int(auto_forced)
 
 
 @pytest.mark.parametrize("opponent", ["self_play", "scripted"])

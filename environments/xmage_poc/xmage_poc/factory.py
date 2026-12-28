@@ -230,20 +230,21 @@ def alpha(z: float, tests: int) -> float:
 
 
 def regret(best: dict, candidates: list[dict], refinements: list[int]) -> dict:
-    """Regret of the most favorable refinement of the recorded action."""
-    chosen = max(
-        refinements,
-        key=lambda i: (
-            candidates[i]["win_rate"] if candidates[i]["win_rate"] is not None else -1
-        ),
-    )
-    mean, se, p = sign_test(best["outcomes"], candidates[chosen]["outcomes"])
+    """Report the smallest regret, but require significance for every refinement.
+
+    Equal win rates need not imply equal evidence on the paired worlds.
+    """
+    tests = {
+        i: sign_test(best["outcomes"], candidates[i]["outcomes"]) for i in refinements
+    }
+    chosen = min(tests, key=lambda i: tests[i][0])
+    mean, se, _ = tests[chosen]
     return {
         "candidate": candidates[chosen]["candidate"],
         "win_rate": candidates[chosen]["win_rate"],
         "regret": mean,
         "regret_se": se,
-        "p": p,
+        "p": max(p for _, _, p in tests.values()),
     }
 
 
@@ -259,12 +260,14 @@ def analyze_decision(
     best = by_id[verdict["best"]]
     row = rows[start]
     refinements = consistent_candidates(rows, start, candidates)
+    # An unscored move could still save the position.
+    complete = all(c["win_rate"] is not None for c in candidates)
     stats = {
         "decision": row["decision"],
         "turn": payload["turn"],
         "step": payload["step"],
         "message": row["observation"]["message"],
-        "v_best": best["win_rate"],
+        "v_best": best["win_rate"] if complete else None,
         "best": verdict["best"],
         "best_label": best["label"],
         "answer": verdict["answer"],
@@ -323,8 +326,8 @@ def analyze_decision(
 def confirm(stats: dict, payload: dict, z: float) -> dict:
     """Re-test a flagged blunder on a fresh-seed rollout of the same candidates.
 
-    The best and the recorded refinements are fixed in advance now, so a single
-    one-sided test at the z level decides.
+    The best is fixed in advance now. It must beat every possible recorded
+    refinement at the one-sided z level.
     """
     candidates = payload["candidates"]
     by_ref = {c["ref_label"]: c for c in candidates}
@@ -333,7 +336,7 @@ def confirm(stats: dict, payload: dict, z: float) -> dict:
     best = by_ref.get(best_entry["ref_label"]) if best_entry else None
     refs = {stats["candidates"][i]["ref_label"] for i in stats["recorded_candidates"]}
     refinements = [i for i, c in enumerate(candidates) if c["ref_label"] in refs]
-    if best is None or not refinements:
+    if best is None or not refs or not refs.issubset(by_ref):
         return {
             "seed": payload["seed"],
             "confirmed": False,
@@ -349,20 +352,16 @@ def confirm(stats: dict, payload: dict, z: float) -> dict:
     }
 
 
-def summarize(stats: list[dict], threshold: float) -> dict:
+def summarize(stats: list[dict | None], threshold: float) -> dict:
     """Blunders in order, the point of no return, and the worst single blunder."""
-    blunders = [s for s in stats if s.get("blunder")]
+    blunders = [s for s in stats if s is not None and s.get("blunder")]
     onset = blunders[0] if blunders else None
+    # Only a fully evaluated run of low values at the end proves a permanent dip.
     no_return = None
-    for i, s in enumerate(stats):
-        if s["v_best"] is None or s["v_best"] >= threshold:
-            continue
-        if all(
-            later["v_best"] is None or later["v_best"] < threshold
-            for later in stats[i + 1 :]
-        ):
-            no_return = s
+    for s in reversed(stats):
+        if s is None or s["v_best"] is None or s["v_best"] >= threshold:
             break
+        no_return = s
     worst = max(blunders, key=lambda s: s.get("regret") or 0.0) if blunders else None
     return {
         "blunders": [s["decision"] for s in blunders],
@@ -400,15 +399,9 @@ def position_task(
     return item
 
 
-def checkpoint_of(recording: Path, decision: int) -> Path | None:
-    path = recording / "internal/decisions.jsonl"
-    for line in path.read_text().splitlines():
-        row = json.loads(line)
-        if row["decision"] == decision:
-            seq = row["state_sequence"]
-            found = recording / "internal" / f"checkpoints/{seq:06d}.game.gz"
-            return found if found.is_file() else None
-    return None
+def checkpoint_of(recording: Path, row: dict) -> Path | None:
+    path = recording / "internal/checkpoints" / f"{row['state_sequence']:06d}.game.gz"
+    return path if path.is_file() else None
 
 
 class Rollouts:
@@ -435,28 +428,38 @@ class Rollouts:
         return f"{stat.st_size:x}{int(stat.st_mtime):x}"
 
     def cache_path(
-        self, recording: Path, decision: int, seed: int, candidates: list[int] | None
+        self, recording: Path, row: dict, seed: int, candidates: list[int] | None
     ) -> Path | None:
         if self.cache is None:
+            return None
+        checkpoint = checkpoint_of(recording, row)
+        if checkpoint is None:
+            return None
+        try:
+            with checkpoint.open("rb") as file:
+                digest = hashlib.file_digest(file, "sha256").hexdigest()
+        except OSError:
             return None
         o = self.options
         game = hashlib.sha1(str(recording.resolve()).encode()).hexdigest()[:10]
         only = ".c" + "-".join(map(str, candidates)) if candidates else ""
         stamp = (
-            f"{decision}.p{o['playouts']}.s{seed}.{o['policy']}.k{o['skill']}"
+            f"{row['decision']}.p{o['playouts']}.s{seed}.{o['policy']}.k{o['skill']}"
             f".t{o['turn_cap']}{only}.{self.runtime_tag()}.json"
         )
-        return self.cache / f"{recording.name}-{game}" / stamp
+        return self.cache / f"{recording.name}-{game}" / digest / stamp
 
     def run(
         self,
         recording: Path,
-        decision: int,
+        row: dict,
         seed: int,
         candidates: list[int] | None = None,
     ) -> tuple[dict | None, str | None]:
         """(payload, None) or (None, why the rollout is unusable)."""
-        cached = self.cache_path(recording, decision, seed, candidates)
+        if not isinstance(row.get("state_sequence"), int):
+            return None, "missing checkpoint sequence"
+        cached = self.cache_path(recording, row, seed, candidates)
         if cached is not None and cached.is_file():
             try:
                 return json.loads(cached.read_text()), None
@@ -483,7 +486,7 @@ class Rollouts:
                     "lab.xmage.PocMain",
                     "rollout",
                     str(recording),
-                    str(decision),
+                    str(row["decision"]),
                     *flags,
                 ],
                 check=True,
@@ -541,12 +544,10 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
     z = options["z"]
     failures: list[dict] = []
     payloads: dict[int, dict] = {}
-    stats: list[dict] = []
+    results: dict[int, dict | None] = {r["decision"]: None for r in work}
 
     with ThreadPoolExecutor(max_workers=options.get("workers", 8)) as pool:
-        runs = pool.map(
-            lambda r: rollouts.run(recording, r["decision"], options["seed"]), work
-        )
+        runs = pool.map(lambda r: rollouts.run(recording, r, options["seed"]), work)
         for row, (payload, error) in zip(work, runs, strict=True):
             if payload is None:
                 failures.append(
@@ -562,8 +563,9 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
                 continue
             if found is not None:
                 payloads[row["decision"]] = payload
-                stats.append(found)
+                results[row["decision"]] = found
 
+        stats = [s for s in results.values() if s is not None]
         confirm_seed = options.get("confirm_seed")
         flagged = [s for s in stats if s["flagged"]]
         if confirm_seed is not None and flagged:
@@ -576,7 +578,9 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
                         for i in s["recorded_candidates"]
                     }
                 )
-                return rollouts.run(recording, s["decision"], confirm_seed, keep)
+                return rollouts.run(
+                    recording, rows[position[s["decision"]]], confirm_seed, keep
+                )
 
             for s, (payload, error) in zip(
                 flagged, pool.map(recheck, flagged), strict=True
@@ -594,7 +598,6 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
                     s["confirmation"] = confirm(s, payload, z)
                 s["blunder"] = s["confirmation"]["confirmed"]
 
-    stats.sort(key=lambda s: s["decision"])
     for failure in failures:
         print(
             f"{recording} decision {failure['decision']}: {failure['stage']} failed: "
@@ -602,7 +605,7 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
             file=sys.stderr,
             flush=True,
         )
-    summary = summarize(stats, options["win_threshold"])
+    summary = summarize(list(results.values()), options["win_threshold"])
     try:
         result = json.loads((recording / "internal/result.json").read_text())
     except (OSError, ValueError) as exc:
@@ -617,7 +620,7 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
         "seat": seat,
         "seat_lost": lost,
         "winner": result.get("winner"),
-        "decisions_requested": [r["decision"] for r in work],
+        "decisions_requested": list(results),
         "decisions_scanned": [s["decision"] for s in stats],
         "rollout_failures": failures,
         "confirm_seed": options.get("confirm_seed"),
@@ -628,7 +631,9 @@ def analyze_game(recording: Path, seat: str, options: dict) -> dict | None:
     if onset is None:
         onset = summary["no_return"]
     if onset is not None:
-        game["onset_checkpoint"] = str(checkpoint_of(recording, onset) or "")
+        game["onset_checkpoint"] = str(
+            checkpoint_of(recording, rows[position[onset]]) or ""
+        )
         game["continue_command"] = (
             f"java -cp {rollouts.jar} lab.xmage.PocMain continue "
             f"{recording.resolve()} {onset} --output=<new-game-dir>"
@@ -736,6 +741,8 @@ def main():
         "model_only": not args.all_decisions,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.questions:
+        args.questions.parent.mkdir(parents=True, exist_ok=True)
     with contextlib.ExitStack() as stack:
         out = stack.enter_context(args.output.open("w"))
         questions = (
