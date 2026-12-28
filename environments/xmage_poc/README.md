@@ -235,6 +235,8 @@ Each game writes a new directory under `output_dir`:
 - **Model prompts against the audited observations**: from `decisions.jsonl` and `model-controller.json`, it works out which decisions should have reached a model and requires `model-prompts.jsonl` to cover exactly those, in order. It then re-renders each prompt's system message and observations and requires the recorded messages to match, with exactly the seat's last `history_decisions` observations and only fixed-schema corrections. Assistant messages are the model's own replies and are only type-checked.
 - **The result**: the game ended with no errors or technical failure, the counts in `result.json` match the recording, the last snapshot is `end`, and play passed turn 1.
 
+When `PocMain continue` resumes after turn 1, the new recording starts at the checkpoint. The Python verifier skips the starting-player check only for these midgame continuations. The JVM tests each seat's hidden information at its first possible card swap instead of at the mulligan.
+
 The JVM's `verify` command (`java -jar xmage_poc/runtime/xmage-poc.jar verify <dir>`) works only on `full_audit` recordings. It deserializes every checkpoint and compares its summary with the `states.jsonl` line. It restores each decision's checkpoint and rebuilds the actor's view, which must equal the delivered view apart from the wall-clock priority timer. At each bridge player's first `ASK` (mulligan) decision, it swaps an opponent hand card for a different library card and reverses both libraries, and the actor's view must not change. The integration tests (`XMAGE_INTEGRATION=1`) run it. Evals do not.
 
 ### Why the harness and the package look the way they do
