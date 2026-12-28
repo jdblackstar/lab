@@ -141,12 +141,20 @@ def test_small_menus_are_not_asked_about_but_still_supply_wrong_options():
     assert any(
         set(r["info"]["distractor_menu_ids"]) == {"s0", "s1", "s2"} for r in rows
     )
+    # A small menu still costs a spot in the sample, shared across all questions.
+    assert not build_cloze_items([big, *small], max_menus=1)
+    limited = build_cloze_items([big, *small], max_menus=2, num_options=2)
+    assert len(limited) == 2
+    assert len({r["info"]["distractor_menu_ids"][0] for r in limited}) == 1
+    assert build_cloze_items([big, *small], max_menus=4) == rows
 
 
 def test_max_menus_limits_which_menus_are_asked_about():
     menus = _sample()
     rows = build_cloze_items(menus, max_menus=3, seed=5)
-    assert len({r["info"]["menu_id"] for r in rows}) == 3
+    shown = {r["info"]["menu_id"] for r in rows}
+    assert len(shown) == 3
+    assert all(set(r["info"]["distractor_menu_ids"]) <= shown for r in rows)
     assert rows == build_cloze_items(menus, max_menus=3, seed=5)
 
 
@@ -174,6 +182,16 @@ def test_drinks_only_when_requested():
         r["info"]["course"] in drink
         for r in build_cloze_items(menus, include_drinks=True)
     )
+
+
+def test_selected_wines_count_as_context_but_unrequested_beers_do_not():
+    wines = _menu("wines", {"wine": ["Malbec", "Cava", "Riesling", "Zinfandel"]})
+    bar = _menu("bar", {"wine": ["Syrah"], "beer": ["Stout", "Porter", "Lager"]})
+    questions = cloze_questions(
+        [wines, bar], courses=frozenset({"wine"}), num_options=2
+    )
+    assert len(questions) == 4
+    assert all(q.menu == wines and q.course == "wine" for q in questions)
 
 
 def test_a_staple_on_many_menus_answers_at_most_max_per_dish_questions():
@@ -264,10 +282,10 @@ def test_wrong_options_share_the_answers_dietary_tags_and_none_stands_alone():
 
     v, vg, gf = ["vegetarian"], ["vegan"], ["gluten_free"]
     assert options([vg, vg, vg, v, v, v]) == [("vegetarian",)] * 3
-    # No other vegetarian dessert, so the answer stays alone no matter what; the
-    # wrong options must pair among themselves instead of stranding one of them.
+    # With no second vegetarian, three identical wrong tags give the key away
+    # to the "only option whose dietary tags differ" baseline.
     picked = options([vg, vg, vg, vg, gf, gf])
-    assert all(picked.count(t) > 1 for t in picked)
+    assert len(set(picked)) > 1
 
 
 def test_tag_balancing_never_costs_a_formatting_match():
@@ -354,6 +372,18 @@ def test_distractors_avoid_the_answers_rename_family():
     wrong = set(row["info"]["options"]) - {"Plum Tart"}
     assert "Plum Galette" not in wrong  # the rename of the answer
     assert not any("Plum" in w or "Tart" in w for w in wrong)
+
+
+def test_rename_chain_excludes_options_even_when_the_shared_word_is_common():
+    target = _menu("t", {"main": ["Duck", "Lamb", "Trout"], "dessert": ["Plum Tart"]})
+    pool = [
+        _menu("bridge", {"dessert": ["Plum Custard Tart"]}),
+        _menu("rename", {"dessert": ["Plum Custard"]}),
+        _menu("repeat", {"dessert": ["Plum Tart"]}),
+        _menu("others", {"dessert": ["Posset", "Sorbet", "Brownie"]}),
+    ]
+    (q,) = cloze_questions([target, *pool])
+    assert {o.name for o in q.options} == {"Plum Tart", "Posset", "Sorbet", "Brownie"}
 
 
 def test_version_of_version_menus_share_the_family():

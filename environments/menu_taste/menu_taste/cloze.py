@@ -348,11 +348,9 @@ def cloze_questions(
     frozenset hides nothing. ``include_drinks``: also hide cocktails, wine, and other
     drinks. ``max_per_menu``: cap questions per menu. ``min_menu_items``: menus with
     fewer dishes give too little context to ask about, though their dishes still serve
-    as wrong options; only food sections (drinks too when ``include_drinks``) count
-    toward the bar, so a drinks-heavy menu without food does not pass it.
-    ``max_menus``: ask about only a seeded sample of menus; the sample also bounds the
-    wrong options, which never come from a menu the sample left out, so one run
-    reveals only the sampled menus. ``max_per_dish``: how many questions one dish can
+    as wrong options. Count the default food courses and any other courses requested.
+    ``max_menus``: draw questions and wrong options from one seeded sample, giving
+    menus with enough context first pick. ``max_per_dish``: how many questions one dish can
     be the answer to, counted per rename family (``same_dish`` matches joined), so a
     dish renamed with new words still shares its cap. House staples appear on dozens
     of menus; without a cap they dominate the questions. ``match_surface``: draw wrong
@@ -436,26 +434,30 @@ def cloze_questions(
     ]
     # Per menu, every dish that resembles one of its own; none may be a wrong option.
     near_menu = [set().union(*(near[t] for t in tokens)) for tokens in menu_tokens]
+
+    context_courses = DEFAULT_COURSES | allowed
+    sources = {s.menu_idx for s in slots}
+    askable = {
+        i
+        for i in sources
+        if sum(
+            len(s.items) for s in eligible[i].sections if s.course in context_courses
+        )
+        >= min_menu_items
+    }
+    if max_menus is not None and max_menus < len(sources):
+        # Smaller menus can supply options only within the remaining budget.
+        rng = random.Random(f"{seed}:menus")
+        if max_menus <= len(askable):
+            sampled = set(rng.sample(sorted(askable), max_menus))
+        else:
+            small = sorted(sources - askable)
+            sampled = askable.union(rng.sample(small, max_menus - len(askable)))
+        slots = [s for s in slots if s.menu_idx in sampled]
+
     by_course: dict[Course, list[_Slot]] = {}
     for slot in slots:
         by_course.setdefault(slot.course, []).append(slot)
-
-    context_courses = set(DEFAULT_COURSES) | (
-        DRINK_COURSES if include_drinks else set()
-    )
-    askable = [
-        i
-        for i, m in enumerate(eligible)
-        if sum(1 for s in m.sections if s.course in context_courses for _ in s.items)
-        >= min_menu_items
-    ]
-    sampled_out: set[int] = set()
-    if max_menus is not None and max_menus < len(askable):
-        sampled_out = set(askable) - set(
-            random.Random(f"{seed}:menus").sample(askable, max_menus)
-        )
-        askable = [i for i in askable if i not in sampled_out]
-    askable_set = set(askable)
 
     questions: list[ClozeQuestion] = []
     per_menu: Counter = Counter()
@@ -463,7 +465,7 @@ def cloze_questions(
     order = list(slots)
     random.Random(f"{seed}:order").shuffle(order)  # which copies of a staple get asked
     for target in order:
-        if target.menu_idx not in askable_set:
+        if target.menu_idx not in askable:
             continue
         if max_per_menu is not None and per_menu[target.menu_idx] >= max_per_menu:
             continue
@@ -481,10 +483,8 @@ def cloze_questions(
             # A corpus can pool several caterers; the prompt says the options come
             # from the same caterer, so they must.
             and eligible[s.menu_idx].caterer == menu.caterer
-            # Menus the seeded sample left out stay off the machine too: options
-            # would reveal them otherwise.
-            and s.menu_idx not in sampled_out
             and s.tokens not in near_menu[target.menu_idx]
+            and dish_family[s.tokens] != dish
             and s.tokens not in avoid_options
             and not ((s.tokens & target.tokens) & distinctive)
         ]
@@ -539,6 +539,9 @@ def cloze_questions(
                 return (
                     sum(s.surface != want for s in chosen),
                     odd and counts[tags[0]] == 1,
+                    # If a singleton is unavoidable, avoid the baseline's
+                    # giveaway: all the other options have identical tags.
+                    odd and len(counts) == 2,
                     odd,
                     sum(picked),
                 )

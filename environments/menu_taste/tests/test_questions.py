@@ -41,7 +41,10 @@ def test_build_is_deterministic_and_records_baselines(question_set, tmp_path):
     again = tmp_path / "again.jsonl"
     build(str(sample_corpus_path()), str(again))
     assert again.read_text() == question_set.read_text()
-    meta = json.loads(question_set.with_name("questions.meta.json").read_text())
+    metadata = question_set.with_suffix(".meta.json").read_bytes()
+    assert again.with_suffix(".meta.json").read_bytes() == metadata
+    meta = json.loads(metadata)
+    assert "created" not in meta  # results prints this as the actual build date
     assert meta["questions"] == len(load_question_set(question_set))
     assert "best combination of all cues (held-out menus)" in meta["baselines"]
 

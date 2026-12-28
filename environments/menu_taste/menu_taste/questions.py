@@ -14,7 +14,6 @@ rotated (``rotation``) to measure position bias without changing the question.
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -126,17 +125,9 @@ def set_meta(
     """A set's ``.meta.json``: the corpus, the ``cloze_questions`` arguments (the
     course filter as sorted values), and the no-taste baselines on ``menus``."""
     courses = params.get("courses")
-    corpus_sha256 = hashlib.sha256(Path(corpus).read_bytes()).hexdigest()
     return {
         "format_version": FORMAT_VERSION,
-        # A creation date would make identical rebuilds differ byte-wise, so it is
-        # derived from the corpus hash instead: same corpus, same meta.
-        "created": datetime.datetime.fromtimestamp(
-            int(corpus_sha256[:8], 16), tz=datetime.timezone.utc
-        )
-        .date()
-        .isoformat(),
-        "corpus_sha256": corpus_sha256,
+        "corpus_sha256": hashlib.sha256(Path(corpus).read_bytes()).hexdigest(),
         "corpus_menus": corpus_menus,
         "params": {
             **params,
@@ -194,13 +185,13 @@ def main(argv: list[str] | None = None) -> int:
         "--min-menu-items",
         type=int,
         default=4,
-        help="Don't ask about smaller menus (they still supply wrong options)",
+        help="Minimum items in default food courses and any other courses requested",
     )
     b.add_argument(
         "--max-menus",
         type=int,
         default=None,
-        help="Ask about a seeded sample of this many menus",
+        help="Limit the seeded sample for both questions and wrong options",
     )
     b.add_argument(
         "--max-per-dish",
