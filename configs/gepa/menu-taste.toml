@@ -13,13 +13,13 @@
 # both come from it, so the eval half stays unseen. Score the best prompt on the eval
 # half afterward with scripts/prime_rl_eval.sh and
 # `--env.taskset.system-prompt <run>/best_system_prompt.txt`, next to the seed prompt.
-# output_dir below keeps traces under the environment's private/ whatever the cwd;
+# Both paths are relative to environments/menu_taste. Keep traces under private/;
 # a CLI `-o` overrides it. To smoke-test without a corpus, build the split from the
 # bundled sample (57 train questions with --eval-fraction 0.3, so lower num_train and
 # num_val to fit, e.g. `--num-train 40 --num-val 17`).
 model = "openai/gpt-4.1-mini"
 reflection_model = "openai/gpt-4.1-mini"
-output_dir = "/home/jdblackstar/code/lab/environments/menu_taste/private/outputs"
+output_dir = "private/outputs"
 num_train = 60
 num_val = 30
 max_total_rollouts = 500

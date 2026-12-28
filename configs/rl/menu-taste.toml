@@ -4,7 +4,7 @@
 # Build the split first (environments/menu_taste/README.md, "Training on this"):
 #
 #   cd environments/menu_taste
-#   uv run menu-taste-questions build private/menus-v2.jsonl -o private/questions-v2.jsonl \
+#   uv run menu-taste-questions build private/menus-v2.jsonl -o private/questions-v4.jsonl \
 #     --eval-fraction 0.5
 #
 # The fraction applies before seen-dish drops, so eval ends up smaller; the README
@@ -22,7 +22,7 @@
 #   uv run menu-taste-validate --taskset.questions-path private/questions-v4-eval.jsonl --output-dir private/validate
 #
 # Run locally with prime-rl's `uv run rl @ configs/rl/menu-taste.toml` from the repo
-# root (the questions paths are relative to it; make them absolute if you launch from
+# root (the question and output paths are relative to it; make them absolute if launching
 # elsewhere). It needs two GPUs, one for inference and one for the trainer.
 #
 # Hosted Training (`prime train configs/rl/menu-taste.toml`) is not private. Prime
@@ -53,7 +53,7 @@ seq_len = 4096
 
 # Run directories carry whole menus: keep them under private/ (gitignored), never the
 # repo-root outputs/ default.
-output_dir = "/home/jdblackstar/code/lab/environments/menu_taste/private/rl-out"
+output_dir = "environments/menu_taste/private/rl-out"
 
 [model]
 name = "Qwen/Qwen3-4B-Instruct-2507"

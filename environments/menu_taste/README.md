@@ -359,12 +359,14 @@ courses shouldn't repeat a flavor, a passed course needs finger food, a summer m
 uses summer produce. Those rules also hold for other caterers. Reward alone can't tell
 the two apart, so training on the whole corpus and scoring on it measures memory.
 
-**The split.** `build --eval-fraction` writes separate train and eval sets:
+**The split.** `build --eval-fraction` writes the train and eval sets the RL and GEPA
+configs use. From `environments/menu_taste`, substitute your corpus path for
+`private/menus-v2.jsonl`:
 
 ```bash
-uv run menu-taste-questions build private/menus.jsonl -o private/questions-v2.jsonl \
+uv run menu-taste-questions build private/menus-v2.jsonl -o private/questions-v4.jsonl \
   --eval-fraction 0.5
-# -> private/questions-v2-train.jsonl, private/questions-v2-eval.jsonl (+ .meta.json)
+# -> private/questions-v4-train.jsonl, private/questions-v4-eval.jsonl (+ .meta.json)
 ```
 
 `--eval-fraction` is the share of questions whose families go to eval *before* eval
