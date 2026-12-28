@@ -4,6 +4,7 @@ README.md documents the record format and the rules.
 """
 
 import argparse
+import io
 import json
 import math
 import random
@@ -122,8 +123,8 @@ def games(records):
 def ratings(games, *, anchor, prior=1.0):
     """Maximum-likelihood Bradley-Terry ratings on the Elo scale, anchor at 0.
     `prior` (positive) virtual draws with the anchor keep every rating finite."""
-    if prior <= 0:
-        raise ValueError("prior must be positive")
+    if not 0 < prior < math.inf:
+        raise ValueError("prior must be positive and finite")
     score, played = defaultdict(float), Counter()
 
     def record(a, b, a_score, weight=1.0):
@@ -215,35 +216,38 @@ def read_records(path: Path):
     for f in skipped:
         print(f"lab-ratings: skipped {f}: not a trace stream file", file=sys.stderr)
     for f in files:
+        malformed = 0
         try:
             if f.suffix == ".zst":
-                proc = subprocess.run(
-                    ["zstd", "-dc", str(f)], capture_output=True, text=True
+                # Check the chunk before rating any of its records.
+                lines = io.BytesIO(
+                    subprocess.check_output(
+                        ["zstd", "-dc", str(f)], stderr=subprocess.PIPE
+                    )
                 )
-                if proc.returncode != 0:
-                    last = (proc.stderr.strip().splitlines() or ["zstd failed"])[-1]
-                    print(f"lab-ratings: skipped {f}: {last}", file=sys.stderr)
-                    continue
-                text = proc.stdout
             else:
-                text = f.read_text()
-        except Exception as exc:
+                lines = f.open("rb")
+            with lines:
+                for line in lines:
+                    if not line.strip():
+                        continue
+                    try:
+                        yield json.loads(line)
+                    except ValueError:
+                        malformed += 1
+        except subprocess.CalledProcessError as exc:
+            errors = exc.stderr.decode(errors="replace").strip().splitlines()
+            print(
+                f"lab-ratings: skipped {f}: {errors[-1] if errors else exc}",
+                file=sys.stderr,
+            )
+        except OSError as exc:
             print(f"lab-ratings: skipped {f}: {exc}", file=sys.stderr)
-            continue
-        records, malformed = [], 0
-        for line in text.splitlines():
-            if not line:
-                continue
-            try:
-                records.append(json.loads(line))
-            except Exception:
-                malformed += 1
         if malformed:
             print(
                 f"lab-ratings: skipped {malformed} malformed lines in {f}",
                 file=sys.stderr,
             )
-        yield from records
 
 
 def resolve_anchor(anchor: str, names) -> tuple[str | None, list[str]]:
@@ -301,12 +305,11 @@ def main(argv=None) -> None:
     )
     parser.add_argument("--output", type=Path, help="Also write the ratings as JSON")
     args = parser.parse_args(argv)
-    if args.prior <= 0:
-        parser.error("--prior must be positive")
+    if not 0 < args.prior < math.inf:
+        parser.error("--prior must be positive and finite")
     if args.samples < 1:
         parser.error("--samples must be at least 1")
-    paths = sorted(args.paths)  # a stable order: ids in two paths resolve the same
-    rated, skipped = games(r for path in paths for r in read_records(path))
+    rated, skipped = games(r for path in args.paths for r in read_records(path))
     by_eval = defaultdict(list)
     for game in rated:
         by_eval[game.eval].append(game)
@@ -315,15 +318,12 @@ def main(argv=None) -> None:
     )
     if not by_eval:
         parser.error(f"no rateable games ({skips or 'no records'})")
-    evals = set(by_eval)
+    # Only '=' before the player's [host=..., ...] settings scopes an anchor.
     anchors = {}
-    for a in args.anchor or ["random"]:
-        if "=" in a:
+    for a in args.anchor or []:
+        if "=" in a.partition(" [")[0]:
             eval_name, player = a.split("=", 1)
-            if eval_name in evals:
-                anchors[eval_name] = player
-            else:  # no eval by that name: the whole argument is a player
-                anchors[""] = a
+            anchors[eval_name] = player
         else:
             anchors[""] = a
     failures, resolved = [], {}

@@ -283,6 +283,27 @@ def test_forfeits_and_skips_are_reported_apart(tmp_path, capsys):
     assert "W / L / D   forfeit W / L" in printed
 
 
+def test_last_rateable_copy_wins_in_argument_order(tmp_path, capsys):
+    original, corrected = tmp_path / "z.jsonl", tmp_path / "a.jsonl"
+    seats, bots = {"player_a": A}, {"player_b": "random"}
+    original.write_text(json.dumps(episode(seats, bots=bots)) + "\n")
+    corrected.write_text(
+        json.dumps(episode(seats, bots=bots, winner="player_b")) + "\n{\n"
+    )
+    out = tmp_path / "ratings.json"
+    main([str(original), str(corrected), "--samples", "1", "--output", str(out)])
+    row = json.loads(out.read_text())["evals"]["game"]["random"]
+    assert (row["wins"], row["losses"]) == (1, 0)
+    assert "skipped 1 malformed" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("prior", ["0", "nan", "inf"])
+def test_bad_prior_is_rejected_before_reading_games(tmp_path, capsys, prior):
+    with pytest.raises(SystemExit):
+        main([str(tmp_path), "--prior", prior])
+    assert "--prior must be" in capsys.readouterr().err
+
+
 def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsys):
     def record(eval_name, i, winner, opponent):
         match = {
@@ -316,6 +337,7 @@ def test_each_eval_is_rated_on_its_own_scale_with_its_own_anchor(tmp_path, capsy
     assert "quiz: 5 games; model-a = 0" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main([str(path)])  # random never played the quiz
+    assert not capsys.readouterr().out  # don't print partial results for the game
 
 
 def test_a_bare_model_anchor_names_its_only_player(tmp_path, capsys):
@@ -344,3 +366,19 @@ def test_a_bare_model_anchor_names_its_only_player(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main([str(path), "--anchor", "quiz=m"])
     assert "m [host=b.example]" in capsys.readouterr().err
+    # A failed menu-taste run has no matches. Its override must stay scoped,
+    # while the '=' in the global player's host label is part of its name.
+    with path.open("a") as f:
+        f.write(json.dumps({"ok": False, "traces": []}) + "\n")
+    main(
+        [
+            str(path),
+            "--anchor",
+            "m [host=b.example]",
+            "--anchor",
+            "menu-taste=m",
+            "--samples",
+            "5",
+        ]
+    )
+    assert "quiz: 2 games; m [host=b.example] = 0" in capsys.readouterr().out
