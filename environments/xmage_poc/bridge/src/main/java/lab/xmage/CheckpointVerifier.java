@@ -9,6 +9,7 @@ import mage.game.Game;
 import mage.players.Player;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,9 +28,12 @@ import static lab.xmage.Json.object;
  */
 final class CheckpointVerifier {
     private final Path internal;
+    private final JsonObject manifest;
 
-    private CheckpointVerifier(Path output) {
+    private CheckpointVerifier(Path output) throws IOException {
         internal = output.resolve("internal");
+        String text = new String(Files.readAllBytes(internal.resolve("manifest.json")), StandardCharsets.UTF_8);
+        manifest = JsonParser.parseString(text).getAsJsonObject();
     }
 
     static void verify(Path output) throws Exception {
@@ -44,9 +48,7 @@ final class CheckpointVerifier {
     }
 
     /** The manifest's controller seats; older manifests without bridge_players list both players. */
-    private Set<UUID> bridgePlayers() throws Exception {
-        String text = new String(Files.readAllBytes(internal.resolve("manifest.json")), StandardCharsets.UTF_8);
-        JsonObject manifest = JsonParser.parseString(text).getAsJsonObject();
+    private Set<UUID> bridgePlayers() {
         if (manifest.has("recording_mode") && !manifest.get("recording_mode").getAsString().equals("full_audit")) {
             throw new IllegalArgumentException("Checkpoint restoration/counterfactual audit requires recording_mode=full_audit; benchmark only retains decision projections");
         }
@@ -92,27 +94,29 @@ final class CheckpointVerifier {
             if (!expectedView.equals(GameJson.playerView(restored, actor))) {
                 throw new IllegalStateException("Restored checkpoint differs from delivered view at decision " + decision.get("decision"));
             }
-            // Opening mulligan boundaries have private hands but no revealed cards.
-            if (!tested.contains(actor) && obs.get("query_type").getAsString().equals("ASK")) {
-                hiddenCounterfactual(restored, actor);
+            // Continuations start after mulligans. Test each seat at its first possible swap instead.
+            if (!tested.contains(actor) && (manifest.has("source_decision") || obs.get("query_type").getAsString().equals("ASK"))
+                    && hiddenCounterfactual(restored, actor)) {
                 tested.add(actor);
             }
         }
         return tested;
     }
 
-    /** Swaps a hidden opponent card and reverses both libraries; {@code actor}'s view must not change. */
-    static void hiddenCounterfactual(Game game, UUID actor) {
-        JsonElement before = GameJson.playerView(game, actor);
+    /** Returns false if no swap is possible yet. A swap and library reversals must preserve the view. */
+    static boolean hiddenCounterfactual(Game game, UUID actor) {
         Player opponent = game.getPlayers().values().stream()
             .filter(p -> !p.getId().equals(actor))
             .findFirst()
             .get();
+        if (opponent.getHand().isEmpty()) return false;
         Card hidden = opponent.getHand().getCards(game).iterator().next();
         Card replacement = opponent.getLibrary().getCards(game).stream()
             .filter(c -> !c.getName().equals(hidden.getName()))
             .findFirst()
-            .get();
+            .orElse(null);
+        if (replacement == null) return false;
+        JsonElement before = GameJson.playerView(game, actor);
         opponent.getHand().remove(hidden.getId());
         opponent.getLibrary().remove(replacement.getId(), game);
         opponent.getLibrary().putOnTop(hidden, game);
@@ -128,5 +132,6 @@ final class CheckpointVerifier {
         if (!before.equals(GameJson.playerView(game, actor))) {
             throw new IllegalStateException("Hidden state changed player view for " + actor);
         }
+        return true;
     }
 }

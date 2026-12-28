@@ -36,8 +36,9 @@ import static lab.xmage.Json.object;
  * verify &lt;output&gt;                       restore and audit a full_audit recording
  * inspect &lt;checkpoint.game.gz&gt;          print one checkpoint's engine summary
  * replay &lt;output&gt; &lt;decision&gt;...|all|resumable   resume decisions with the recorded answers
- * continue &lt;output&gt; &lt;decision&gt; [--output=DIR --turn-cap=N --recording-mode=M --shuffle-seed=S]
+ * continue &lt;recording&gt; &lt;decision&gt; [--output=NEW_DIR --turn-cap=N --recording-mode=M --shuffle-seed=S]
  *     resume with live seats from a checkpoint; --shuffle-seed resamples what the deciding seat cannot see
+ *     decisions restart at 1; the manifest records the original source_decision
  * rollout &lt;output&gt; &lt;decision&gt; [--playouts=N ...]  play out every candidate action
  * &lt;output&gt; &lt;seed&gt; &lt;deck_a&gt; &lt;deck_b&gt; [--recording-mode=full_audit|benchmark]
  *     [--starting-player=player_a|player_b] [--engine-ai-seat=none|player_a|player_b]
@@ -66,7 +67,7 @@ public final class PocMain {
                 Resume.main(args);
                 return;
             default:
-                playGame(args);
+                playGame(args, new GameOptions());
         }
     }
 
@@ -105,7 +106,7 @@ public final class PocMain {
         return options;
     }
 
-    private static void playGame(String[] args) throws Exception {
+    static void playGame(String[] args, GameOptions options) throws Exception {
         Path output = Paths.get(args[0]);
         long seed = Long.parseLong(args[1]);
         Map<String, String> bridgeOptions = options(args, 4, "recording-mode", "starting-player", "engine-ai-seat");
@@ -114,7 +115,6 @@ public final class PocMain {
         RandomUtil.setSeed(seed);
         Channel channel = new Channel();
         RecordedGame game = new RecordedGame();
-        GameOptions options = new GameOptions();
         options.rollbackTurnsAllowed = false;
         game.setGameOptions(options);
         String aiSeat = engineAiSeat(bridgeOptions);

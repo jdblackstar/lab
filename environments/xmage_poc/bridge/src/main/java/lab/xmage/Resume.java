@@ -631,7 +631,6 @@ final class Resume {
                 game.getOptions().stopAtStep = PhaseStep.UNTAP;
             }
             Channel channel = new Channel();
-            channel.decision = number - 1;
             List<UUID> seats = new ArrayList<>();
             for (JsonElement id : rec.manifest.getAsJsonArray("players")) seats.add(UUID.fromString(id.getAsString()));
             for (UUID id : seats) channel.objectOrder.put(id, channel.objectOrder.size());
@@ -665,10 +664,15 @@ final class Resume {
                 }
             }
             game.addPlayerQueryEventListener(e -> { if (e.getQueryType() != PlayerQueryEvent.QueryType.PERSONAL_MESSAGE) channel.pending = e; });
-            out.resolve("internal").toFile().mkdirs();
-            Files.write(out.resolve("internal/manifest.json"), GSON.toJson(recordingManifest(rec.manifest, mode)).getBytes(StandardCharsets.UTF_8));
+            if (!tempOut) {
+                // Claim a fresh directory before Recorder can truncate any existing logs.
+                if (out.getParent() != null) Files.createDirectories(out.getParent());
+                Files.createDirectory(out);
+            }
             try (Recorder recorder = new Recorder(out, game, mode)) {
                 recorded = true;
+                JsonObject manifest = recordingManifest(rec.manifest, mode, number);
+                Files.write(out.resolve("internal/manifest.json"), GSON.toJson(manifest).getBytes(StandardCharsets.UTF_8));
                 channel.recorder = recorder;
                 game.recorder = recorder;
                 recorder.capture(game, "start", new JsonObject());
@@ -715,9 +719,10 @@ final class Resume {
      * full_audit checkpoints that a benchmark continuation never writes.
      * PocMain.manifest writes the same keys per mode for a fresh game.
      */
-    static JsonObject recordingManifest(JsonObject source, String mode) {
+    static JsonObject recordingManifest(JsonObject source, String mode, int sourceDecision) {
         JsonObject manifest = source.deepCopy();
         boolean fullAudit = mode.equals("full_audit");
+        manifest.addProperty("source_decision", sourceDecision);
         manifest.addProperty("recording_mode", mode);
         manifest.addProperty("checkpoint_format", fullAudit
             ? "gzip Java serialization of complete Game graph; transport fields are transient"
