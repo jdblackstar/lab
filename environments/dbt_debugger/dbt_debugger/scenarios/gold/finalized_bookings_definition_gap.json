@@ -53,7 +53,11 @@
       "rows": [
         {"booking_id": 101, "booking_date": "2026-03-30", "booking_status": "finalized", "amount_usd": 900.0},
         {"booking_id": 102, "booking_date": "2026-03-30", "booking_status": "provisional", "amount_usd": 600.0},
-        {"booking_id": 103, "booking_date": "2026-03-30", "booking_status": "finalized", "amount_usd": 500.0}
+        {"booking_id": 103, "booking_date": "2026-03-30", "booking_status": "finalized", "amount_usd": 500.0},
+        {"booking_id": 104, "booking_date": "2026-03-31", "booking_status": "finalized", "amount_usd": 750.0},
+        {"booking_id": 105, "booking_date": "2026-03-31", "booking_status": "provisional", "amount_usd": 300.0},
+        {"booking_id": 106, "booking_date": "2026-03-29", "booking_status": "finalized", "amount_usd": 620.0},
+        {"booking_id": 107, "booking_date": "2026-03-29", "booking_status": "provisional", "amount_usd": 180.0}
       ]
     }
   },

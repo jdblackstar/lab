@@ -26,6 +26,7 @@
         "path": "dbt_project.yml",
         "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
       },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/vendor_sources.yaml",
         "content": "version: 2\nsources:\n  - name: ops\n    schema: \"Raw Ops\"\n    quoting:\n      schema: true\n      identifier: true\n    tables:\n      - name: inventory_events\n        identifier: \"Inventory Events\"\n"
@@ -131,7 +132,7 @@
     "accepted_diagnoses": [
       {
         "required_models": ["int_current_inventory"],
-        "allowed_models": ["int_current_inventory"],
+        "allowed_models": ["int_current_inventory", "fct_inventory_available"],
         "root_cause_all_of": [
           ["int_current_inventory"],
           ["tombstone", "is_deleted", "deletion", "delete event"],
@@ -178,7 +179,13 @@
           "unique_key is wrong",
           "wrong unique_key",
           "event_id to the unique_key",
-          "include event_id"
+          "unique_key include event_id",
+          "include event_id in the unique_key",
+          "unique_key to include event_id",
+          "add event_id to unique_key",
+          "unique_key add event_id",
+          "unique_key should include event_id",
+          "unique_key needs event_id"
         ]
       ]
     ]

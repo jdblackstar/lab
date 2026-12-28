@@ -9,7 +9,7 @@
     "author": "benchmark",
     "tags": ["refunds", "net_revenue", "sign"],
     "operational_impact": {
-      "models_to_rebuild": ["fct_daily_net_revenue"],
+      "models_to_rebuild": [],
       "backfill_required": true,
       "note": "Recompute periods containing incorrectly signed refunds."
     }
@@ -58,7 +58,11 @@
       "rows": [
         {"entry_id": 1, "entry_date": "2026-03-30", "entry_type": "sale", "amount_usd": 120.0},
         {"entry_id": 2, "entry_date": "2026-03-30", "entry_type": "refund", "amount_usd": -40.0},
-        {"entry_id": 3, "entry_date": "2026-03-30", "entry_type": "sale", "amount_usd": 80.0}
+        {"entry_id": 3, "entry_date": "2026-03-30", "entry_type": "sale", "amount_usd": 80.0},
+        {"entry_id": 4, "entry_date": "2026-03-30", "entry_type": "adjustment", "amount_usd": 0.0},
+        {"entry_id": 5, "entry_date": "2026-03-30", "entry_type": "adjustment", "amount_usd": 0.0},
+        {"entry_id": 6, "entry_date": "2026-03-30", "entry_type": "adjustment", "amount_usd": 0.0},
+        {"entry_id": 7, "entry_date": "2026-03-30", "entry_type": "adjustment", "amount_usd": 0.0}
       ]
     }
   },

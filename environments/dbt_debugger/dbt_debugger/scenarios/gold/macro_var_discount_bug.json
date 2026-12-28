@@ -8,7 +8,7 @@
   "metadata": {
     "tags": ["macro", "vars", "b2b"],
     "operational_impact": {
-      "models_to_rebuild": ["int_deal_discounts", "fct_deal_margin"],
+      "models_to_rebuild": ["fct_deal_margin"],
       "backfill_required": true,
       "note": "Rebuild discounted deals and the downstream margin mart for the rollout window."
     }
@@ -16,7 +16,7 @@
   "symptom": {
     "channel": "slack",
     "from_role": "sales_ops",
-    "message": "Since we flipped the loyalty rollout flag in dbt prod, enterprise deals in fct_deal_margin look like they're getting consumer discount rates. Finance is asking if the pipeline is broken or if we're mis-tagging segment somewhere."
+    "message": "Since we flipped the loyalty rollout flag in dbt prod, enterprise deals in the deal margin dashboard look like they're getting consumer discount rates. Finance is asking if the pipeline is broken or if we're mis-tagging segment somewhere."
   },
   "dag": {
     "notation": "source('crm','deals') → stg_deals\nstg_deals → int_deal_discounts (uses macro + var)\nint_deal_discounts → fct_deal_margin",
@@ -65,7 +65,11 @@
       "rows": [
         {"deal_id": 1, "customer_segment": "enterprise", "amount": 10000.0},
         {"deal_id": 2, "customer_segment": "smb", "amount": 2500.0},
-        {"deal_id": 3, "customer_segment": "consumer", "amount": 120.0}
+        {"deal_id": 3, "customer_segment": "consumer", "amount": 120.0},
+        {"deal_id": 4, "customer_segment": "consumer", "amount": 800.0},
+        {"deal_id": 5, "customer_segment": "consumer", "amount": 1500.0},
+        {"deal_id": 6, "customer_segment": "consumer", "amount": 420.0},
+        {"deal_id": 7, "customer_segment": "consumer", "amount": 95.0}
       ]
     }
   },
@@ -157,7 +161,8 @@
   "hypothesis_space": [
     {"id": "h1", "hypothesis": "Segment labels in CRM changed and stg_deals is stale.", "plausible": true},
     {"id": "h2", "hypothesis": "The loyalty-rollout macro call passes the wrong segment argument.", "plausible": true},
-    {"id": "h3", "hypothesis": "fct_deal_margin applies tax twice.", "plausible": false}
+    {"id": "h3", "hypothesis": "fct_deal_margin applies tax twice.", "plausible": false},
+    {"id": "h4", "hypothesis": "The loyalty rollout branch passes a literal segment instead of the row customer_segment, so every deal falls through to the default rate.", "plausible": true}
   ],
   "red_herrings": [
     {

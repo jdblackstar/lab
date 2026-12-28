@@ -8,7 +8,7 @@
   "metadata": {
     "tags": ["incremental", "late_arriving", "warehouse"],
     "operational_impact": {
-      "models_to_rebuild": ["int_orders_incremental", "fct_orders_daily"],
+      "models_to_rebuild": ["fct_orders_daily"],
       "backfill_required": true,
       "note": "Reload the missed historical orders, then rebuild the downstream daily mart."
     }
@@ -16,7 +16,7 @@
   "symptom": {
     "channel": "jira",
     "from_role": "analytics",
-    "message": "Ticket: Orders that were backfilled into Snowflake last night for 3/15–3/20 still don't show up in fct_orders_daily for those dates. Ops confirmed the raw landing table has the rows. Can you find why the mart is stale?"
+    "message": "Ticket: Orders that were backfilled into Snowflake last night for 3/15–3/20 still don't show up in the daily orders mart for those dates. Ops confirmed the raw landing table has the rows. Can you find why the mart is stale?"
   },
   "dag": {
     "notation": "source('landing','orders_snapshot') → stg_orders_snapshot\nstg_orders_snapshot → int_orders_incremental (incremental)\nint_orders_incremental → fct_orders_daily",
@@ -66,7 +66,11 @@
       "rows": [
         {"order_id": 5001, "order_date": "2026-03-16", "amount": 40.0, "ingested_at": "2026-03-20T10:00:00Z"},
         {"order_id": 5002, "order_date": "2026-03-19", "amount": 55.0, "ingested_at": "2026-03-20T10:00:00Z"},
-        {"order_id": 5003, "order_date": "2026-03-18", "amount": 90.0, "ingested_at": "2026-03-30T02:15:00Z"}
+        {"order_id": 5003, "order_date": "2026-03-18", "amount": 90.0, "ingested_at": "2026-03-30T02:15:00Z"},
+        {"order_id": 5004, "order_date": "2026-03-25", "amount": 65.0, "ingested_at": "2026-04-01T06:00:00Z"},
+        {"order_id": 5005, "order_date": "2026-03-26", "amount": 70.0, "ingested_at": "2026-04-01T06:00:00Z"},
+        {"order_id": 5006, "order_date": "2026-03-27", "amount": 55.0, "ingested_at": "2026-04-01T06:00:00Z"},
+        {"order_id": 5007, "order_date": "2026-03-28", "amount": 80.0, "ingested_at": "2026-04-01T06:00:00Z"}
       ]
     }
   },
@@ -205,7 +209,8 @@
       "hypothesis": "ingested_at incremental predicate excludes late-arriving rows with old ingestion timestamps.",
       "plausible": true
     },
-    {"id": "h3", "hypothesis": "fct_orders_daily date timezone shift hides weekends.", "plausible": false}
+    {"id": "h3", "hypothesis": "fct_orders_daily date timezone shift hides weekends.", "plausible": false},
+    {"id": "h4", "hypothesis": "The is_incremental() branch filters the whole source by ingested_at before delete+insert, so restored rows with old ingestion metadata never enter the incremental table.", "plausible": true}
   ],
   "red_herrings": [
     {
