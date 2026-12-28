@@ -8,6 +8,7 @@ import json
 import math
 import random
 import subprocess
+import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,17 +67,30 @@ def read_game(record: dict) -> Game | str:
         return "no_match"
     if None in seats:  # the episode failed before a model took its seat
         return "error"
+    seat_names = [t["info"].get("seat") for t in traces] if traces else []
+    if len(set(seat_names)) != len(seat_names):
+        return "error"  # duplicate seats collapse one player's record
     players = {
-        **match["bots"],
+        **(match.get("bots") or {}),
         **{seat: player(t["agent"]["config"]) for seat, t in seats.items()},
     }
-    if len(players) != 2 or len(set(players.values())) != 2:
+    winner = match.get("winner")
+    if winner is not None and winner not in players:
+        return "error"  # a winner seat that is not a player silently mis-rates it
+    if len(players) != 2:
+        return "error"  # not two seats: a three-player game or a seat collision
+    if len(set(players.values())) != 2:
         return "mirror"
-    eval_name, cluster = match.get("eval", ""), match.get("cluster")
-    if match["finished"]:
-        return Game(eval_name, match["id"], players, match["winner"], cluster)
+    eval_name, cluster = match.get("eval") or "", match.get("cluster")
+    game_id = match.get("id")
+    if not game_id:
+        return "error"
+    if match.get("finished"):
+        if "winner" not in match:
+            return "error"
+        return Game(eval_name, game_id, players, winner, cluster)
     stops = [t.get("stop_condition") or "" for t in seats.values()]
-    errored = any(t.get("errors") for t in seats.values())
+    errored = any(t.get("errors") or [] for t in seats.values())
     if errored or any(s == "error" or s.endswith("_error") for s in stops):
         return "error"
     if any(s.endswith("_timeout") for s in stops):
@@ -87,14 +101,18 @@ def read_game(record: dict) -> Game | str:
     if len(forfeited) != 1:
         return "unfinished"
     (winner,) = set(players) - set(forfeited)
-    return Game(eval_name, match["id"], players, winner, cluster, forfeit=True)
+    return Game(eval_name, game_id, players, winner, cluster, forfeit=True)
 
 
 def games(records):
     """Rateable games, one per eval and match id (the last wins), and skip counts."""
     found, skipped = {}, Counter()
     for record in records:
-        if isinstance(game := read_game(record), str):
+        try:
+            game = read_game(record)
+        except Exception:  # a malformed record skips as an error, never kills the run
+            game = "error"
+        if isinstance(game, str):
             skipped[game] += 1
         else:
             found[game.eval, game.id] = game
@@ -127,6 +145,7 @@ def ratings(games, *, anchor, prior=1.0):
     # Hunter's MM algorithm: each step raises the likelihood, and the prior's
     # draws give every player a win and a loss, so it converges.
     strength = dict.fromkeys(opponents, 1.0)
+    converged = False
     for _ in range(100_000):
         updated = {
             p: score[p]
@@ -137,7 +156,14 @@ def ratings(games, *, anchor, prior=1.0):
         done = all(abs(math.log(updated[p] / strength[p])) < 1e-9 for p in strength)
         strength = updated
         if done:
+            converged = True
             break
+    if not converged:
+        print(
+            "lab-ratings: warning: the Bradley-Terry fit did not converge within"
+            " 100000 iterations",
+            file=sys.stderr,
+        )
     return {p: 400 * math.log10(s) for p, s in strength.items()}
 
 
@@ -158,26 +184,93 @@ def intervals(games, *, anchor, prior=1.0, samples=1000, level=0.95, seed=0):
         for name in names:
             draws[name].append(rating.get(name, 0.0))
     tail = (1 - level) / 2
+    if samples < 1:
+        return {p: (math.nan, math.nan) for p in names}
     return {
         p: (v[int(tail * (len(v) - 1))], v[int((1 - tail) * (len(v) - 1))])
         for p, v in ((p, sorted(v)) for p, v in draws.items())
     }
 
 
+STREAM_FILES = {"traces.jsonl", "games.jsonl"}
+
+
+def record_files(path: Path):
+    """The record files under `path`, and the ones skipped by name, in order."""
+    files = [path] if path.is_file() else sorted(path.rglob("*.jsonl*"))
+    kept, skipped = [], []
+    for f in files:
+        if f is path or f.parent.name == "stream":
+            kept.append(f)
+            continue
+        name = f.name[:-4] if f.name.endswith(".zst") else f.name
+        (kept if name in STREAM_FILES else skipped).append(f)
+    return kept, skipped
+
+
 def read_records(path: Path):
     """Records from a file, or from every trace stream, `traces.jsonl`, and
     `games.jsonl` under a directory."""
-    for f in [path] if path.is_file() else sorted(path.rglob("*.jsonl*")):
-        if f is not path and f.parent.name != "stream":
-            if f.name not in {"traces.jsonl", "games.jsonl"}:
+    files, skipped = record_files(path)
+    for f in skipped:
+        print(f"lab-ratings: skipped {f}: not a trace stream file", file=sys.stderr)
+    for f in files:
+        try:
+            if f.suffix == ".zst":
+                proc = subprocess.run(
+                    ["zstd", "-dc", str(f)], capture_output=True, text=True
+                )
+                if proc.returncode != 0:
+                    last = (proc.stderr.strip().splitlines() or ["zstd failed"])[-1]
+                    print(f"lab-ratings: skipped {f}: {last}", file=sys.stderr)
+                    continue
+                text = proc.stdout
+            else:
+                text = f.read_text()
+        except Exception as exc:
+            print(f"lab-ratings: skipped {f}: {exc}", file=sys.stderr)
+            continue
+        records, malformed = [], 0
+        for line in text.splitlines():
+            if not line:
                 continue
-        if f.suffix == ".zst":
-            text = subprocess.run(
-                ["zstd", "-dc", str(f)], check=True, capture_output=True, text=True
-            ).stdout
-        else:
-            text = f.read_text()
-        yield from (json.loads(line) for line in text.splitlines() if line)
+            try:
+                records.append(json.loads(line))
+            except Exception:
+                malformed += 1
+        if malformed:
+            print(
+                f"lab-ratings: skipped {malformed} malformed lines in {f}",
+                file=sys.stderr,
+            )
+        yield from records
+
+
+def resolve_anchor(anchor: str, names) -> tuple[str | None, list[str]]:
+    """The one player `anchor` names among `names`, else None and the candidates.
+
+    A bare model id names that model's player only when the eval ran it once;
+    when hosted players of the same model exist beside it, both are listed and
+    none is picked."""
+    hosted = sorted(n for n in names if n != anchor and n.startswith(f"{anchor} ["))
+    if anchor in names:
+        if hosted:
+            return None, [anchor, *hosted]
+        return anchor, []
+    if len(hosted) == 1:
+        return hosted[0], []
+    return None, hosted
+
+
+def _jsonable(obj):
+    """The report with non-finite floats as null, so `--output` stays strict JSON."""
+    if isinstance(obj, dict):
+        return {k: _jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_jsonable(v) for v in obj]
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    return obj
 
 
 def main(argv=None) -> None:
@@ -208,10 +301,12 @@ def main(argv=None) -> None:
     )
     parser.add_argument("--output", type=Path, help="Also write the ratings as JSON")
     args = parser.parse_args(argv)
-    anchors = dict(
-        a.split("=", 1) if "=" in a else ("", a) for a in args.anchor or ["random"]
-    )
-    rated, skipped = games(r for path in args.paths for r in read_records(path))
+    if args.prior <= 0:
+        parser.error("--prior must be positive")
+    if args.samples < 1:
+        parser.error("--samples must be at least 1")
+    paths = sorted(args.paths)  # a stable order: ids in two paths resolve the same
+    rated, skipped = games(r for path in paths for r in read_records(path))
     by_eval = defaultdict(list)
     for game in rated:
         by_eval[game.eval].append(game)
@@ -220,22 +315,36 @@ def main(argv=None) -> None:
     )
     if not by_eval:
         parser.error(f"no rateable games ({skips or 'no records'})")
-    print(f"{len(rated)} games rated; skipped: {skips or 'none'}")
-    report = {"skipped": {k: skipped[k] for k in SKIP_REASONS}, "evals": {}}
+    evals = set(by_eval)
+    anchors = {}
+    for a in args.anchor or ["random"]:
+        if "=" in a:
+            eval_name, player = a.split("=", 1)
+            if eval_name in evals:
+                anchors[eval_name] = player
+            else:  # no eval by that name: the whole argument is a player
+                anchors[""] = a
+        else:
+            anchors[""] = a
+    failures, resolved = [], {}
     for eval_name, played in sorted(by_eval.items()):
         anchor = anchors.get(eval_name, anchors.get("", "random"))
         names = {name for g in played for name in g.players.values()}
-        # A bare model id names its only player, whatever host and settings it had.
-        matches = sorted(n for n in names if n.startswith(f"{anchor} ["))
-        if anchor in names:
-            matches = [anchor]
-        if len(matches) != 1:
-            parser.error(
-                f"anchor {anchor!r} names {len(matches)} players in "
+        player, listing = resolve_anchor(anchor, names)
+        if player is None:
+            failures.append(
+                f"anchor {anchor!r} names {len(listing)} players in "
                 f"{eval_name or 'unnamed'}; pass --anchor {eval_name}=<player>"
-                + "".join(f"\n  {n}" for n in matches)
+                + "".join(f"\n  {n}" for n in listing)
             )
-        (anchor,) = matches
+        else:
+            resolved[eval_name] = player
+    if failures:  # every eval's anchor first: one message, nothing rated yet
+        parser.error("\n\n".join(failures))
+    print(f"{len(rated)} games rated; skipped: {skips or 'none'}")
+    report = {"skipped": {k: skipped[k] for k in SKIP_REASONS}, "evals": {}}
+    for eval_name, played in sorted(by_eval.items()):
+        anchor = resolved[eval_name]
         point = ratings(played, anchor=anchor, prior=args.prior)
         ci = intervals(played, anchor=anchor, prior=args.prior, samples=args.samples)
         tally = Counter()
@@ -266,7 +375,7 @@ def main(argv=None) -> None:
                 f"   {row['forfeit_wins']} / {row['forfeits']}"
             )
     if args.output:
-        args.output.write_text(json.dumps(report, indent=2) + "\n")
+        args.output.write_text(json.dumps(_jsonable(report), indent=2) + "\n")
 
 
 if __name__ == "__main__":
