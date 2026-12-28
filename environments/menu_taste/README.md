@@ -138,7 +138,8 @@ uv run menu-taste-questions build private/menus.jsonl -o private/questions-v1.js
 
 It also writes `questions-v1.meta.json`: the corpus hash, the build settings, and the
 no-taste baselines for exactly these questions, which the score report shows next to
-each model. The build is deterministic.
+each model. The questions are deterministic; the meta file also carries a creation date,
+so its bytes differ on an identical rebuild.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -196,7 +197,7 @@ Spreadsheets where each row is a menu of (title, description) column pairs, with
 section headers written into the dish cells, import without any model:
 
 ```bash
-uv run menu-taste-ingest layout private/raw/menus.xlsx --headers   # structure only, text hidden
+uv run menu-taste-ingest layout private/raw/menus.xlsx --headers   # first label row shown — check before sharing
 uv run menu-taste-ingest import-grid private/raw/menus.xlsx -o private/menus.jsonl \
   --scrub-file private/scrub.txt --pairs 20
 ```
@@ -221,8 +222,9 @@ and venue names to remove, one per line; it identifies the caterer, so keep it i
 
 `run` is resumable and skips files it has already processed (matched by content hash),
 so you can add files and re-run it. Raw model output is cached in
-`private/.extract-cache/`. `run --batch` sends every new document as one Anthropic Message
-Batch at half price and waits for it (usually under an hour, at most 24); batches don't
+`private/.extract-cache/`. `run --batch` sends every new document through Anthropic's
+Message Batches API, chunked into batches, at half price and waits for them (usually under
+an hour, at most 24); batches don't
 support server-side fallbacks, so a refused document fails and is listed in the review
 file. Read `private/menus.review.md` before using a corpus: it lists
 files that failed and menus flagged for possible client details.
@@ -246,19 +248,23 @@ course, dessert stations, and a bar.
 
 ```text
 Menu
+  menu_id     string; required
   kind        event | sample | package | catalog | unknown
+  title       generic title such as "Autumn Wedding Dinner", never a client or person name; optional
   service     plated | family_style | buffet | stations | passed | display |
               reception | drop_off | mixed | unknown
   event       event_type, meal_period, month, season, guest_count (banded)
-  sections[]  course     hors_doeuvres, raw_bar, display, soup, salad, appetizer, pasta,
-                         intermezzo, main, side, cheese, dessert, late_night, kids,
-                         cocktail, wine, beer, spirits, non_alcoholic, coffee_tea,
-                         bar_service, bread, other
+  sections[]  course     hors_doeuvres, raw_bar, display, bread, soup, salad, appetizer,
+                         pasta, intermezzo, main, side, cheese, dessert, late_night,
+                         kids, cocktail, wine, beer, spirits, non_alcoholic, coffee_tea,
+                         bar_service, other
+              heading    the section heading as written, if any
               service    overrides the menu's (passed bites at a plated dinner)
               selection  all | guest_choice (entrée choice) | host_choice (pick 3 of 8)
+              select_count  host_choice only: how many items the client picks
               items[]    name, description, dietary tags, role, pairing
   caterer     opaque label for the business that wrote it ("c1"); optional
-  notes, source (content hash only), warnings
+  notes, source (sha256 content hash, media type, index, extractor model), warnings
 ```
 
 There are no fields for price or client. `caterer` is only a label: menus without
@@ -283,8 +289,8 @@ corpus serves each option with the dishes shown) and with a model trained to com
 them, scored on held-out menus. Co-occurrence counts leave out the question's own menu
 and its versions. A small menu wholly contained in one more than twice its size isn't a
 version of it, so those counts can include the larger menu. The season rule only answers menus with a stated season and the
-dietary-tag rule only questions with one odd tag set; the report says how many each
-covered. It runs locally and sends nothing anywhere.
+dietary-tag rule only questions with one odd tag set; the report says how many it covered when it leaves some
+out. It runs locally and sends nothing anywhere.
 
 ```bash
 uv run menu-taste-baselines private/menus.jsonl
@@ -492,7 +498,7 @@ scripts/prime_rl_eval.sh environments/menu_taste menu-taste \
 
 The eval exits 0 even when rollouts error, so check
 `outputs/menu-taste/smoke/monitors/file/traces/stream.index.jsonl` for `"ok": true` on
-every line (`"num_errors"` stays 0 when the model call fails).
+every line (`num_errors` counts the episode's errors).
 
 Check the answer keys without a model (every gold answer must score 1, an empty reply
 0) with `menu-taste-validate`, which runs `vf-validate menu-taste` on the local
@@ -525,7 +531,7 @@ cd environments/menu_taste
 uv run menu-taste-score private/questions-v1.jsonl private/runs/<run>.jsonl
 ```
 
-Use `-n N` to ask the first N questions and `-s` (`--select.seed`) to shuffle them.
+Use `-n N` to ask the first N questions and `-s` (`--select.shuffle`; seed via `--select.seed`) to shuffle them.
 `menu-taste-score` also reads the `traces.jsonl` a verifiers `run_eval` writes.
 
 The taskset takes two arguments (`--env.taskset.<name>` for evals, `--taskset.<name>`
