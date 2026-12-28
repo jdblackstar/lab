@@ -43,14 +43,6 @@ SPARSE_TEXT_CHARS = 200
 NATIVE_IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 
-def _anon_label(label: str) -> str:
-    """A file or attachment name can name a client ("Goldberg_menu.pdf"), and labels go
-    to the model provider verbatim, so send a hash of the name instead."""
-    digest = hashlib.sha256(label.encode("utf-8")).hexdigest()[:12]
-    suffix = Path(label).suffix
-    return f"{digest}{suffix}"
-
-
 @dataclass
 class Part:
     kind: str  # "text" | "image" | "pdf"
@@ -58,8 +50,11 @@ class Part:
     media_type: str
     label: str
 
-    def __post_init__(self):
-        self.label = _anon_label(self.label)
+    def __post_init__(self) -> None:
+        # Even the suffix can contain a client name ("menu.Example Party").
+        # Label the provider's text and PDF blocks by their actual format.
+        digest = hashlib.sha256(self.label.encode("utf-8")).hexdigest()[:12]
+        self.label = digest + {"text": ".txt", "pdf": ".pdf"}.get(self.kind, "")
 
 
 @dataclass

@@ -28,7 +28,8 @@ def _rx(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.IGNORECASE)
 
 
-# A string must contain one of these to be read as a header at all.
+_KIDS = _rx(r"\b(kids?['’]?|children(['’]?s)?)[- ](menu|meals?)\b")
+
 HEADER_WORDS = _rx(
     r"\b(small bites?|bites|h/?d'?s?|hors d'?oeuvres|canap[eé]s|amuse|passed|tray|stationa?r?y|"
     r"stations?|stationed|course|salads?|soups?|entr[eé]es?|mains?|sides?|desserts?|sweets|"
@@ -38,7 +39,13 @@ HEADER_WORDS = _rx(
     r"cart|bar|pizza|pastas?|taco|carving|active|at the table|on the table|served with|"
     r"included in|included with|each box contains|client|vendor|invoice|sample menu|cheese|ice cream|"
     r"gelato|sundae|bowls|beverages|restaurant style|duet|pairing|tasting|activation|"
-    r"kitchen|flatbreads|potatoes|breads|kids?[- ]?(menu|meals?)|children'?s?[- ]?menu)\b"
+    r"kitchen|flatbreads|potatoes|breads)\b"
+)
+
+# Match whole phrases rather than adding dish words to the vocabulary:
+# "Cheese Board" starts a section, but "Cheese Pizza" is a dish.
+_DISPLAY_HEADER = _rx(
+    r"(cheese|crudit[eé]s?|mezze) (board|station)|cheese course|raw bar"
 )
 
 MIXED_CASE_HEADER_VOCAB = frozenset(
@@ -52,8 +59,7 @@ entrees entrée entrées vegetarian vegan veg option options menu reception
 welcome grazing board mini at on the table of choice pre-selected pre-ordered
 alfresco al fresco included with continental to go pick up delivery and cocktail
 hour active chef chef's pizza oven from cart bar platter platters plattered
-pasta each ea soups salads pastas mains breads cheese crudite crudités mezze raw
-kids children children's meals
+pasta each ea soups pastas mains breads
 """.split()
 )
 
@@ -115,7 +121,10 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
         {"course": Course.hors_doeuvres},
     ),
     (_rx(r"\breception\b"), {"course": Course.hors_doeuvres}),
-    (_rx(r"\b(grazing|board|cheese station|crudit[eé]s?|mezze)\b"), {"course": Course.display}),
+    (
+        _rx(r"\b(grazing|board|cheese station|crudit[eé]s?|mezze)\b"),
+        {"course": Course.display},
+    ),
     (_rx(r"\bcheese course\b"), {"course": Course.cheese}),
     (_rx(r"\bsalads?\b"), {"course": Course.salad}),
     (_rx(r"\bsoups?\b"), {"course": Course.soup}),
@@ -125,7 +134,7 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
     (_rx(r"\b(sides?|potatoes)\b"), {"course": Course.side}),
     (_rx(r"\bbreads?\b"), {"course": Course.bread}),
     (_rx(r"\braw\s+bars?\b"), {"course": Course.raw_bar}),
-    (_rx(r"\b(kids|children'?s)\s+(menu|meals?)\b"), {"course": Course.kids}),
+    (_KIDS, {"course": Course.kids, "role": ItemRole.kids}),
     (_rx(r"\bpastas?\b(?!.*\bmains?\b)"), {"course": Course.pasta}),
     (_rx(r"\bbeverages\b"), {"course": Course.non_alcoholic}),
     (
@@ -174,6 +183,8 @@ def _only_header_words(text: str) -> bool:
 def looks_like_header(text: str, description: str = "") -> bool:
     """A header has header vocabulary and reads like a label, not a dish."""
     t = clean_header(text)
+    if _KIDS.fullmatch(t) or _DISPLAY_HEADER.fullmatch(t):
+        return True
     if not t or not HEADER_WORDS.search(t):
         return False
     # Dietary tags keep their own casing: "VEGAN PLATE (GF/Soy Free)" is all caps.

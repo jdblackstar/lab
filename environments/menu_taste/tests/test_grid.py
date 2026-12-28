@@ -140,6 +140,34 @@ def test_dish_names_that_contain_header_words_stay_dishes():
     ]
 
 
+def test_mixed_case_headings_keep_dishes_and_kids_meals_distinct():
+    menu, _ = parse_row(
+        _row(
+            "Cheese Board",
+            "Aged Gouda",
+            "Crudités Platter",
+            "Raw Bar",
+            "Oysters",
+            "Family Style Mains",
+            ("Cheese Pizza", "mozzarella, basil"),
+            "Kids Meal",
+            "Kids Pizza",
+            "Children's Meals",
+            "Buttered Noodles",
+        ),
+        menu_id="m",
+    )
+    assert _sections(menu) == [
+        (Course.display, ["Aged Gouda", "Crudités Platter"]),
+        (Course.raw_bar, ["Oysters"]),
+        (Course.main, ["Cheese Pizza"]),
+        (Course.kids, ["Kids Pizza"]),
+        (Course.kids, ["Buttered Noodles"]),
+    ]
+    assert menu.sections[2].items[0].description == "mozzarella, basil"
+    assert menu.sections[3].items[0].role is ItemRole.kids
+
+
 def test_sides_listed_with_entrees_become_their_own_course():
     menu, _ = parse_row(
         _row(
