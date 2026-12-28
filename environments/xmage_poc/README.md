@@ -159,6 +159,38 @@ uv run --project packages/ratings lab-ratings environments/xmage_poc/outputs/eva
 
 A player is a bot name, or a model id plus its endpoint host and its temperature and thinking settings. `random` is rated 0, so `scripted_v1` and `xmage_mad` get measured ratings like any model. Rating against `random` needs games that connect it to the rest, such as `python -m xmage_poc.baseline --output <dir> --pilot-policy random --opponent scripted_v1`; its `games.jsonl` carries the same match records. A seat that stops on a turn or token limit forfeits, reported apart from ordinary losses; a game cut short by a provider error or a timeout is skipped and counted by reason. Each match carries its seed as its `cluster`, so rating intervals resample seed blocks rather than the paired games inside them.
 
+### Play OpenAI models against Claude at Batch rates
+
+[`xmage-dual-batch.toml`](../../configs/eval/xmage-dual-batch.toml) uses the same four games and per-seat limits as the Claude pilot. Both seats use one local proxy. It uploads GPT moves to [OpenAI Batch](https://developers.openai.com/api/docs/guides/batch) as JSONL files and sends Claude moves to [Anthropic Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing). Neither seat falls back to standard pricing. Traces stay local.
+
+From the repository root, set `OPENAI_API_KEY` for the organization with the credits and `ANTHROPIC_API_KEY` for Claude in the proxy terminal only. The eval needs just the local token.
+
+```bash
+# Terminal 1. Share only the generated local token with terminal 2.
+export LAB_BATCH_TOKEN=$(openssl rand -hex 32)
+printf '%s\n' "$LAB_BATCH_TOKEN"
+uv run scripts/xmage_batch_proxy.py
+```
+
+```bash
+# Terminal 2, after exporting LAB_BATCH_TOKEN.
+model=gpt-6.1-terra  # or gpt-6.2-sol, gpt-6.3-astra
+scripts/prime_rl_eval.sh environments/xmage_poc @ configs/eval/xmage-dual-batch.toml -m "$model" --no-dashboard --dry-run
+```
+
+Remove `--dry-run` to spend credits. Run one model at a time. To face Sonnet instead, change `env.rival.model` to `"claude-sonnet-5-5"` in a copy of the config. For the scripted opponent, set `env.opponent = "scripted_v1"` and remove the `env.rival.*` lines. This uses today's runtime and prompt, unlike the historical 100-game runs.
+
+The proxy limits cumulative estimated spend to **$35 for OpenAI and $10 for Anthropic** across runs, worktrees and restarts on the same user account. These limits do not renew automatically. They cover only this proxy, not other API use or provider price changes. Check [OpenAI](https://developers.openai.com/api/docs/pricing) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) rates before running.
+
+Before queueing each move, including retries, the proxy reserves 100k input tokens for a text prompt of at most 64 KiB of serialized messages, plus the full requested output allowance (up to 4,096 tokens). HTTP 402 means the next reservation would exceed that provider's budget. Successful replies replace reservations with reported token counts. The guard prices all OpenAI input as 30-minute cache writes and ignores cache discounts. Missing results and uncertain charges keep their reservations. Inspect estimated dollars by provider (0 = reserved, 1 = settled):
+
+```bash
+sqlite3 -readonly ~/.local/share/lab/xmage-batches.sqlite3 \
+  'SELECT provider, settled, count(*), sum(cost)/1e9 FROM moves GROUP BY provider, settled;'
+```
+
+Keep both processes running. Each move can wait up to 24 hours for its batch, and each game times out after seven days. The proxy logs batch IDs but cannot resume interrupted requests. Stopping the proxy does not cancel submitted batches. Check their status before replaying games to avoid paying twice. Check `monitors/file/traces/stream.index.jsonl` for four entries with `ok=true` and `num_errors=0`, then use `lab-ratings` above with `--anchor 'xmage-poc=claude-haiku-5-5 [host=127.0.0.1]'`. Both seats appear under the proxy host, so ratings distinguish them from direct API runs.
+
 ## Architecture
 
 ### Vocabulary
