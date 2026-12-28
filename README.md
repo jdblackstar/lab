@@ -22,7 +22,7 @@ What these numbers do and don't show:
 
 - **Each 5.5 model beat its 4.5 predecessor** on the paired games (exact McNemar p = 0.002 for Haiku, 0.0009 for Sonnet). **Sonnet's lead over Haiku is not significant in either generation** (p = 0.26 and 0.07).
 - **Thinking was off.** Neither generation used extended thinking. The 5.5 models ran at their lowest thinking setting and without temperature control, which is not their default configuration, so the 4.5-to-5.5 comparison includes those setting changes.
-- **The runs used older code.** All four ran on runtime `xmage-runtime-v3`, the 5.5 runs at commit `bd0ea88`. `main` pins `xmage-runtime-v5`. The changes since are not meant to affect play against `scripted_v1`, but the results have not been reproduced on `main`.
+- **The runs used older code.** All four ran on runtime `xmage-runtime-v3`, the 5.5 runs at commit `bd0ea88`. The [current runtime](environments/xmage_poc/xmage_poc/runtime/release.json) is not meant to change play against `scripted_v1`, but the results have not been reproduced on `main`.
 - **The opponent is weak and the sample is small.** 100 games per model against a scripted baseline, on two simple decks. These numbers describe this setup only.
 
 Every number can be recomputed from the per-game [`results CSV`](environments/xmage_poc/examples/scripted-v1-100-game-results.csv). The [xmage-poc README](environments/xmage_poc/README.md#results-claude-vs-scripted_v1-100-games-each) has the full tables, settings, costs, and reproduction commands.

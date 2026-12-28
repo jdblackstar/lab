@@ -40,7 +40,7 @@ Four Claude models each piloted the same 100 games against the `scripted_v1` opp
 
 Read these results with three limits in mind:
 
-- **Older code.** All four runs used runtime `xmage-runtime-v3`, and the 5.5 runs used this environment at `bd0ea88`. `main` now pins `xmage-runtime-v5` and has since added checkpoint resume, per-seat rewards under `self_play`, and Java version checks. None of those changes is meant to alter play against `scripted_v1`, but the results have not been reproduced on `main`.
+- **Older code.** All four runs used `xmage-runtime-v3` rather than the [current runtime](xmage_poc/runtime/release.json), and the 5.5 runs used this environment at `bd0ea88`. Changes since then include checkpoint resume, per-seat rewards under `self_play`, and Java version checks. None of those changes is meant to alter play against `scripted_v1`, but the results have not been reproduced on `main`.
 - **Thinking off.** Neither generation used extended thinking. The 5.5 models think by default, so they ran with it turned down to its lowest setting, which is not how they ship.
 - **Small, easy sample.** 100 games per model against a weak scripted opponent, with two fixture decks. The intervals are wide, and the four models are not cleanly separated.
 
