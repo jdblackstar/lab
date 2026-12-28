@@ -39,12 +39,15 @@ class BudgetTests(unittest.IsolatedAsyncioTestCase):
                 LIMITS["anthropic"] += 1
                 restarted.reserve("e", "claude-haiku-5-5", 4096)
 
-    async def test_failed_batch_is_not_a_move_or_a_refund(self):
+    async def test_failed_upload_releases_budget_but_missing_results_do_not(self):
         ledger = Ledger(":memory:")
         self.addCleanup(ledger.db.close)
+        reject_upload = True
 
         async def upload(request):
             await request.read()
+            if reject_upload:
+                raise web.HTTPBadRequest()
             return web.json_response({"id": "file-1"})
 
         async def expired(request):
@@ -69,6 +72,8 @@ class BudgetTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             # Only one Terra reservation fits. A lost result must not allow a retry.
             with patch.dict(LIMITS, openai=72_740_000), self.assertLogs(level="ERROR"):
+                self.assertEqual((await client.post(ENDPOINT, json=body)).status, 424)
+                reject_upload = False
                 replies = await asyncio.gather(
                     *(client.post(ENDPOINT, json=body) for _ in range(2))
                 )

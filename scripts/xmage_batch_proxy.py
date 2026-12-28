@@ -11,6 +11,7 @@ import os
 import secrets
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from aiohttp import web
@@ -55,6 +56,20 @@ class Ledger:
             if not inserted.rowcount:
                 raise web.HTTPPaymentRequired(text=f"{provider} batch budget exhausted")
 
+    @contextmanager
+    def preparing(self, rows):
+        # Only preparation is known to be unbilled. Once creation starts, even
+        # a lost response can mean the provider accepted the whole batch.
+        try:
+            yield
+        except (Exception, asyncio.CancelledError):
+            with self.db:
+                self.db.executemany(
+                    "DELETE FROM moves WHERE id=? AND settled=0",
+                    ((row["custom_id"],) for row in rows),
+                )
+            raise
+
     def settle(self, key, model, usage):
         _, price_in, price_out = RATES[model]
         inputs, outputs = usage["prompt_tokens"], usage["completion_tokens"]
@@ -71,9 +86,12 @@ class Ledger:
             )
 
 
-async def openai_results(client, rows, poll):
-    data = "".join(json.dumps(row) + "\n" for row in rows).encode()
-    upload = await client.files.create(file=("moves.jsonl", data), purpose="batch")
+async def openai_results(client, rows, poll, ledger):
+    with ledger.preparing(rows):
+        data = "".join(json.dumps(row) + "\n" for row in rows).encode()
+        upload = await client.files.create(file=("moves.jsonl", data), purpose="batch")
+        if not upload.id:
+            raise RuntimeError("OpenAI upload returned no file ID")
     # Do not automatically repeat a potentially billable POST after a lost response.
     batch = await client.with_options(max_retries=0).batches.create(
         input_file_id=upload.id, endpoint=ENDPOINT, completion_window="24h"
@@ -99,11 +117,12 @@ async def openai_results(client, rows, poll):
         logging.error("%s: %s, %s", batch.id, batch.status, batch.errors)
 
 
-async def anthropic_results(client, rows, poll):
-    requests = [
-        {"custom_id": row["custom_id"], "params": to_anthropic(row["body"], 4096)}
-        for row in rows
-    ]
+async def anthropic_results(client, rows, poll, ledger):
+    with ledger.preparing(rows):
+        requests = [
+            {"custom_id": row["custom_id"], "params": to_anthropic(row["body"], 4096)}
+            for row in rows
+        ]
     batch = await client.with_options(max_retries=0).messages.batches.create(
         requests=requests
     )
@@ -137,9 +156,9 @@ def make_app(openai, anthropic, token, ledger, window=5, poll=20):
         rows, pending = queues.pop(model)
         try:
             results = (
-                openai_results(openai, rows, poll)
+                openai_results(openai, rows, poll, ledger)
                 if RATES[model][0] == "openai"
-                else anthropic_results(anthropic, rows, poll)
+                else anthropic_results(anthropic, rows, poll, ledger)
             )
             async for key, completion in results:
                 if key not in pending:
@@ -152,7 +171,7 @@ def make_app(openai, anthropic, token, ledger, window=5, poll=20):
             if pending:
                 raise RuntimeError(f"{model}: missing or failed batch results")
         except Exception as exc:
-            logging.exception("Batch failed; keeping unresolved reservations")
+            logging.exception("Batch failed for %s", model)
             for future in pending.values():
                 if not future.done():
                     future.set_exception(RuntimeError(str(exc)))
