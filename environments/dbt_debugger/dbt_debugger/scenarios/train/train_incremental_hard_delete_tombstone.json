@@ -128,7 +128,10 @@
     ]
   },
   "rubric_hints": {
-    "pass_criteria": ["Identify the tombstone/merge mechanism.", "Name only int_current_inventory as the model to change."],
+    "pass_criteria": [
+      "Identify the tombstone/merge mechanism.",
+      "Change int_current_inventory, optionally filtering retained tombstones in fct_inventory_available."
+    ],
     "accepted_diagnoses": [
       {
         "required_models": ["int_current_inventory"],
@@ -185,7 +188,9 @@
           "add event_id to unique_key",
           "unique_key add event_id",
           "unique_key should include event_id",
-          "unique_key needs event_id"
+          "unique_key needs event_id",
+          "include event_id in the merge key",
+          "add event_id to the merge key"
         ]
       ]
     ]

@@ -162,7 +162,7 @@
     {"id": "h1", "hypothesis": "Segment labels in CRM changed and stg_deals is stale.", "plausible": true},
     {"id": "h2", "hypothesis": "The loyalty-rollout macro call passes the wrong segment argument.", "plausible": true},
     {"id": "h3", "hypothesis": "fct_deal_margin applies tax twice.", "plausible": false},
-    {"id": "h4", "hypothesis": "The loyalty rollout branch passes a literal segment instead of the row customer_segment, so every deal falls through to the default rate.", "plausible": true}
+    {"id": "h4", "hypothesis": "The production run used an override that kept the loyalty discount flag disabled.", "plausible": true}
   ],
   "red_herrings": [
     {

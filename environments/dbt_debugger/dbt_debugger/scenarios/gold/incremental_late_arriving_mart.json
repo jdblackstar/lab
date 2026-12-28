@@ -210,7 +210,7 @@
       "plausible": true
     },
     {"id": "h3", "hypothesis": "fct_orders_daily date timezone shift hides weekends.", "plausible": false},
-    {"id": "h4", "hypothesis": "The is_incremental() branch filters the whole source by ingested_at before delete+insert, so restored rows with old ingestion metadata never enter the incremental table.", "plausible": true}
+    {"id": "h4", "hypothesis": "The daily mart limits its input to recent order dates, excluding the backfilled week.", "plausible": true}
   ],
   "red_herrings": [
     {

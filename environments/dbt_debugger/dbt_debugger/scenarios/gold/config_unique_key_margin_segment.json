@@ -198,7 +198,7 @@
     },
     {
       "id": "h4",
-      "hypothesis": "delete+insert keyed on margin_date recreated only the changed enterprise group for 2026-03-30 and deleted the unchanged smb sibling for that date.",
+      "hypothesis": "The dashboard shows only segments updated in the latest refresh.",
       "plausible": true
     }
   ],

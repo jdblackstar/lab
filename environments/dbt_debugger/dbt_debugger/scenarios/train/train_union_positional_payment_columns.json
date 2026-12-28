@@ -107,7 +107,7 @@
     },
     {"id": "h2", "hypothesis": "Wallet transactions arrive with negative gross amounts.", "plausible": true},
     {"id": "h3", "hypothesis": "The daily mart excludes all card transactions after wallet launch.", "plausible": false},
-    {"id": "h4", "hypothesis": "The select-star union branches inherit staging column order, so wallet staging fee-first layout swaps amounts downstream.", "plausible": true}
+    {"id": "h4", "hypothesis": "The wallet feed reports fees in cents but gross amounts in dollars.", "plausible": true}
   ],
   "ground_truth": {
     "root_cause": "stg_wallet_payments emits fee_amount before gross_amount, while int_all_payments uses select-star union all. SQL unions align by position, so wallet fees become gross_amount and wallet gross values become fee_amount. This is a dbt model bug.",

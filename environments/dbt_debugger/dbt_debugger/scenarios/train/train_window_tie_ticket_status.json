@@ -144,8 +144,8 @@
               "deterministic",
               "after updated_at",
               "second sort",
-              "sort by",
-              "ordering"
+              "secondary sort",
+              "updated_at desc, event_id desc"
             ]
           ]
         ]
