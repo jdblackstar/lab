@@ -72,6 +72,12 @@ _SPARE_CANDIDATES = 6
 _STOPWORDS = frozenset(
     "a an and the of with in on de du la le au aux et served house our fresh".split()
 )
+# Words whose final s is not a plural: keep them whole so token matching does not
+# conflate "glass" with "gla".
+_NON_PLURALS = frozenset(
+    "glass cross address bus gas lens axis chaos campus status canvas series "
+    "species mathematics physics boss class press dress grass brass".split()
+)
 _PUNCT = str.maketrans({c: " " for c in string.punctuation + "–—’‘“”"})
 
 LETTERS = string.ascii_uppercase
@@ -159,10 +165,17 @@ def render_menu(
     return "\n".join(lines).strip()
 
 
+def _stem(word: str) -> str:
+    """One trailing plural s, when the word is long enough to be a plural."""
+    if word.endswith("s") and len(word) > 3 and word not in _NON_PLURALS:
+        return word[:-1]
+    return word
+
+
 def dish_tokens(name: str) -> frozenset[str]:
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     words = text.lower().translate(_PUNCT).split()
-    return frozenset(w.rstrip("s") for w in words if w not in _STOPWORDS and len(w) > 1)
+    return frozenset(_stem(w) for w in words if w not in _STOPWORDS and len(w) > 1)
 
 
 def same_dish(a: frozenset[str], b: frozenset[str]) -> bool:
@@ -199,6 +212,40 @@ def _near_dishes(
         else {t}
         for t in dishes
     }
+
+
+def _dish_families(
+    near: dict[frozenset[str], set[frozenset[str]]],
+) -> dict[frozenset[str], frozenset[str]]:
+    """Each dish -> the canonical member of its rename family: the connected
+    components of ``same_dish`` matches, since A~B and B~C make C a rename of A even
+    when the two share no word. The canonical member is the lexicographically
+    smallest dish of the component, so the key is stable."""
+    dishes = list(near)
+    parent = {t: t for t in dishes}
+
+    def find(t: frozenset[str]) -> frozenset[str]:
+        while parent[t] != t:
+            parent[t] = parent[parent[t]]
+            t = parent[t]
+        return t
+
+    for t in dishes:
+        for u in near[t]:
+            if u == t:
+                continue
+            a, b = find(t), find(u)
+            if a != b:
+                parent[a] = b
+    components: dict[frozenset[str], list[frozenset[str]]] = {}
+    for t in dishes:
+        components.setdefault(find(t), []).append(t)
+    canonical: dict[frozenset[str], frozenset[str]] = {}
+    for members in components.values():
+        head = min(members, key=sorted)
+        for t in members:
+            canonical[t] = head
+    return canonical
 
 
 def _menu_families(
@@ -296,20 +343,33 @@ def cloze_questions(
 ) -> list[ClozeQuestion]:
     """Pick hidden dishes and wrong options.
 
-    ``min_menu_items``: menus with fewer dishes give too little context to ask about,
-    though their dishes still serve as wrong options. ``max_menus``: ask about only a
-    seeded sample of menus, which limits how much of the corpus one eval run reveals.
-    ``max_per_dish``: how many questions one dish can be the answer to. House staples
-    appear on dozens of menus; without a cap they dominate the questions.
-    ``match_surface``: draw wrong options that look like the answer on the surface (has
-    a description, has dietary tags, about as common in the corpus), so formatting
-    habits and popularity don't give the answer away.
-    ``avoid_options``: dishes (as ``dish_tokens``) never to use as wrong options; a
-    question that can't get enough others is skipped.
+    ``num_options``: choices per question including the right one (2 to 26).
+    ``courses``: courses to hide; ``None`` hides the default food courses, an empty
+    frozenset hides nothing. ``include_drinks``: also hide cocktails, wine, and other
+    drinks. ``max_per_menu``: cap questions per menu. ``min_menu_items``: menus with
+    fewer dishes give too little context to ask about, though their dishes still serve
+    as wrong options; only food sections (drinks too when ``include_drinks``) count
+    toward the bar, so a drinks-heavy menu without food does not pass it.
+    ``max_menus``: ask about only a seeded sample of menus; the sample also bounds the
+    wrong options, which never come from a menu the sample left out, so one run
+    reveals only the sampled menus. ``max_per_dish``: how many questions one dish can
+    be the answer to, counted per rename family (``same_dish`` matches joined), so a
+    dish renamed with new words still shares its cap. House staples appear on dozens
+    of menus; without a cap they dominate the questions. ``match_surface``: draw wrong
+    options that look like the answer on the surface (has a description, has dietary
+    tags, about as common in the corpus), so formatting habits and popularity don't
+    give the answer away. ``seed``: draws and option order. ``avoid_options``: dishes
+    (as ``dish_tokens``) never to use as wrong options; a question that can't get
+    enough others is skipped.
+
+    Wrong options never come from the target menu, from any menu of its version
+    family (joined transitively), or from another caterer. host_choice sections,
+    non-standard roles (dietary alternates, kids, upgrades) are never hidden, and
+    they never supply wrong options either; catalogs and packages are neither.
     """
     if num_options < 2 or num_options > len(LETTERS):
         raise ValueError("num_options must be between 2 and 26")
-    allowed = set(courses or DEFAULT_COURSES)
+    allowed = set(courses) if courses is not None else set(DEFAULT_COURSES)
     if include_drinks:
         allowed |= DRINK_COURSES
 
@@ -348,18 +408,53 @@ def cloze_questions(
     log_serving = {t: math.log(n) for t, n in menus_serving.items()}
 
     near = _near_dishes(menu_tokens)
+    dish_family = _dish_families(near)
+    # Words only a few dishes share are distinctive: a distractor carrying one of the
+    # answer's distinctive words is a rename or a near-duplicate of it.
+    word_dishes: Counter = Counter()
+    for tokens in menu_tokens:
+        for t in tokens:
+            word_dishes.update(t)
+    distinctive = frozenset(w for w, n in word_dishes.items() if n <= 3)
     families = _menu_families(menu_tokens, near)
+    # Versions chain: A~B and B~C make C a version of A, so the families must be the
+    # connected components of the direct relation, not the direct pairs themselves.
+    parent = list(range(len(eligible)))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, others in enumerate(families):
+        for j in others:
+            parent[_find(j)] = _find(i)
+    families = [
+        {j for j in range(len(eligible)) if _find(j) == _find(i)}
+        for i in range(len(eligible))
+    ]
     # Per menu, every dish that resembles one of its own; none may be a wrong option.
     near_menu = [set().union(*(near[t] for t in tokens)) for tokens in menu_tokens]
     by_course: dict[Course, list[_Slot]] = {}
     for slot in slots:
         by_course.setdefault(slot.course, []).append(slot)
 
+    context_courses = set(DEFAULT_COURSES) | (
+        DRINK_COURSES if include_drinks else set()
+    )
     askable = [
-        i for i, m in enumerate(eligible) if sum(1 for _ in m.items()) >= min_menu_items
+        i
+        for i, m in enumerate(eligible)
+        if sum(1 for s in m.sections if s.course in context_courses for _ in s.items)
+        >= min_menu_items
     ]
+    sampled_out: set[int] = set()
     if max_menus is not None and max_menus < len(askable):
-        askable = random.Random(f"{seed}:menus").sample(askable, max_menus)
+        sampled_out = set(askable) - set(
+            random.Random(f"{seed}:menus").sample(askable, max_menus)
+        )
+        askable = [i for i in askable if i not in sampled_out]
     askable_set = set(askable)
 
     questions: list[ClozeQuestion] = []
@@ -372,7 +467,8 @@ def cloze_questions(
             continue
         if max_per_menu is not None and per_menu[target.menu_idx] >= max_per_menu:
             continue
-        if max_per_dish is not None and per_dish[target.tokens] >= max_per_dish:
+        dish = dish_family[target.tokens]
+        if max_per_dish is not None and per_dish[dish] >= max_per_dish:
             continue
         menu = eligible[target.menu_idx]
         rng = random.Random(
@@ -385,8 +481,12 @@ def cloze_questions(
             # A corpus can pool several caterers; the prompt says the options come
             # from the same caterer, so they must.
             and eligible[s.menu_idx].caterer == menu.caterer
+            # Menus the seeded sample left out stay off the machine too: options
+            # would reveal them otherwise.
+            and s.menu_idx not in sampled_out
             and s.tokens not in near_menu[target.menu_idx]
             and s.tokens not in avoid_options
+            and not ((s.tokens & target.tokens) & distinctive)
         ]
         rng.shuffle(pool)
         if match_surface:
@@ -403,13 +503,27 @@ def cloze_questions(
                 )
             )
         need = num_options - 1
+        window = need + (_SPARE_CANDIDATES if match_surface else 0)
         head: list[_Slot] = []
         for cand in pool:
-            if len(head) == need + (_SPARE_CANDIDATES if match_surface else 0):
+            if len(head) == window:
                 break
             if any(same_dish(cand.tokens, d.tokens) for d in head):
                 continue
+            if any(cand.menu_idx == d.menu_idx for d in head):
+                continue
             head.append(cand)
+        if len(head) < need:
+            # Not enough menus for one dish per menu; take the rest from wherever
+            # they come, still never the same dish twice.
+            for cand in pool:
+                if len(head) == window:
+                    break
+                if any(cand.tokens == d.tokens for d in head):
+                    continue
+                if any(same_dish(cand.tokens, d.tokens) for d in head):
+                    continue
+                head.append(cand)
         if len(head) < need:
             continue
         distractors = head[:need]
@@ -421,7 +535,7 @@ def cloze_questions(
                 chosen = [head[i] for i in picked]
                 tags = [s.tags for s in (target, *chosen)]
                 counts = Counter(tags)
-                odd = len(tags) > 2 and len(counts) == 2 and 1 in counts.values()
+                odd = len(tags) > 2 and any(c == 1 for c in counts.values())
                 return (
                     sum(s.surface != want for s in chosen),
                     odd and counts[tags[0]] == 1,
@@ -459,6 +573,6 @@ def cloze_questions(
             )
         )
         per_menu[target.menu_idx] += 1
-        per_dish[target.tokens] += 1
+        per_dish[dish] += 1
     questions.sort(key=lambda q: (q.menu.menu_id, q.section_idx, q.item_idx))
     return questions

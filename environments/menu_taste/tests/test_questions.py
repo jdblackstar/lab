@@ -57,13 +57,19 @@ def test_build_cli_passes_corpus_settings_and_records_them(tmp_path):
     assert params["courses"] == ["dessert"] and params["max_per_dish"] is None
 
 
-def test_rotation_moves_the_answer_with_the_options(question_set):
-    rec = load_question_set(question_set)[0]
+@pytest.mark.parametrize("num_options", [2, 3, 4, 5])
+def test_rotation_moves_the_answer_with_the_options(tmp_path, num_options):
+    out = tmp_path / f"q{num_options}.jsonl"
+    build(str(sample_corpus_path()), str(out), num_options=num_options)
+    rec = load_question_set(out)[0]
+    k = len(rec["options"])
+    assert k == num_options
     right = rec["options"][rec["answer_index"]]
-    for r in range(4):
+    for r in range(-k - 1, k + 2):
         row = to_row(rec, r)
         letter = row["answer"]
         assert f"{letter}. {right}" in row["question"]
+        assert LETTERS.index(letter) == (rec["answer_index"] - r) % k
 
 
 def test_a_rotated_run_is_graded_against_the_original_order(question_set):
@@ -275,3 +281,49 @@ def test_questions_every_run_got_wrong_the_same_way_are_written_out(
         )
         assert f"{LETTERS[wrong(r)]}. {r['options'][wrong(r)]} (all runs chose)" in text
     assert recs[2]["id"] not in text and recs[3]["id"] not in text
+
+
+def _one_bad_record(tmp_path, name, mutate):
+    rec = {
+        "id": "q1",
+        "menu_text": "Dessert\n- Cake",
+        "options": ["Cake", "Pie", "Tart"],
+        "answer_index": 0,
+        "related_menu_ids": [],
+        "info": {"menu_id": "m1"},
+    }
+    mutate(rec)
+    path = tmp_path / name
+    path.write_text(json.dumps(rec) + "\n")
+    return path
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda r: r.update(options=["Cake"]),
+        lambda r: r.update(options=[]),
+        lambda r: r.update(answer_index=3),
+        lambda r: r.update(answer_index=-1),
+        lambda r: r.update(id=None),
+    ],
+)
+def test_load_question_set_rejects_bad_records(tmp_path, mutate):
+    path = _one_bad_record(tmp_path, "bad.jsonl", mutate)
+    with pytest.raises(ValueError):
+        load_question_set(path)
+
+
+def test_load_question_set_rejects_duplicate_ids(tmp_path):
+    path = _one_bad_record(tmp_path, "dup.jsonl", lambda r: None)
+    path.write_text(path.read_text() + path.read_text())
+    with pytest.raises(ValueError, match="duplicate"):
+        load_question_set(path)
+
+
+def test_load_question_set_rejects_other_format_version(tmp_path):
+    path = _one_bad_record(tmp_path, "fmt.jsonl", lambda r: None)
+    meta = path.with_name(path.stem + ".meta.json")
+    meta.write_text(json.dumps({"format_version": 2}) + "\n")
+    with pytest.raises(ValueError, match="format_version"):
+        load_question_set(path)
