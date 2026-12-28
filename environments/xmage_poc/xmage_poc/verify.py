@@ -383,7 +383,8 @@ def verify(output: Path, *, require_finished: bool = True) -> dict:
             )
     by_sequence = {s["sequence"]: s for s in states}
     require(len(by_sequence) == len(states), "Duplicate state sequence")
-    if "starting_player" in manifest:
+    resumed_midgame = "source_decision" in manifest and states[0]["turn"] > 1
+    if "starting_player" in manifest and not resumed_midgame:
         # Benchmark recordings omit event snapshots such as BEGIN_TURN; every
         # snapshot in turn 1 with an active player names the starting player.
         first = next((s for s in states if s["turn"] == 1 and s["active_player"]), None)

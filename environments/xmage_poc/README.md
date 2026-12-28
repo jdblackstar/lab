@@ -40,7 +40,7 @@ Four Claude models each piloted the same 100 games against the `scripted_v1` opp
 
 Read these results with three limits in mind:
 
-- **Older code.** All four runs used runtime `xmage-runtime-v3`, and the 5.5 runs used this environment at `bd0ea88`. `main` now pins `xmage-runtime-v5` and has since added checkpoint resume, per-seat rewards under `self_play`, and Java version checks. None of those changes is meant to alter play against `scripted_v1`, but the results have not been reproduced on `main`.
+- **Older code.** All four runs used `xmage-runtime-v3` rather than the [current runtime](xmage_poc/runtime/release.json), and the 5.5 runs used this environment at `bd0ea88`. Changes since then include checkpoint resume, per-seat rewards under `self_play`, and Java version checks. None of those changes is meant to alter play against `scripted_v1`, but the results have not been reproduced on `main`.
 - **Thinking off.** Neither generation used extended thinking. The 5.5 models think by default, so they ran with it turned down to its lowest setting, which is not how they ship.
 - **Small, easy sample.** 100 games per model against a weak scripted opponent, with two fixture decks. The intervals are wide, and the four models are not cleanly separated.
 
@@ -235,6 +235,8 @@ Each game writes a new directory under `output_dir`:
 - **Model prompts against the audited observations**: from `decisions.jsonl` and `model-controller.json`, it works out which decisions should have reached a model and requires `model-prompts.jsonl` to cover exactly those, in order. It then re-renders each prompt's system message and observations and requires the recorded messages to match, with exactly the seat's last `history_decisions` observations and only fixed-schema corrections. Assistant messages are the model's own replies and are only type-checked.
 - **The result**: the game ended with no errors or technical failure, the counts in `result.json` match the recording, the last snapshot is `end`, and play passed turn 1.
 
+When `PocMain continue` resumes after turn 1, the new recording starts at the checkpoint. The Python verifier skips the starting-player check only for these midgame continuations. The JVM tests each seat's hidden information at its first possible card swap instead of at the mulligan.
+
 The JVM's `verify` command (`java -jar xmage_poc/runtime/xmage-poc.jar verify <dir>`) works only on `full_audit` recordings. It deserializes every checkpoint and compares its summary with the `states.jsonl` line. It restores each decision's checkpoint and rebuilds the actor's view, which must equal the delivered view apart from the wall-clock priority timer. At each bridge player's first `ASK` (mulligan) decision, it swaps an opponent hand card for a different library card and reverses both libraries, and the actor's view must not change. The integration tests (`XMAGE_INTEGRATION=1`) run it. Evals do not.
 
 ### Why the harness and the package look the way they do
@@ -278,9 +280,9 @@ Set `XMAGE_POC_SKIP_DOWNLOAD=1` so `uv run` keeps a locally rebuilt runtime inst
 
 ### Continuing a game from a checkpoint with live seats
 
-The factory's `continue_command` requires a runtime with the [continuation bridge](https://github.com/jdblackstar/lab/pull/75). The published `xmage-runtime-v5` does not support `continue`.
+The pinned [XMage v6 runtime](https://github.com/jdblackstar/lab/releases/tag/xmage-runtime-v6) supports the factory's `continue_command`.
 
-`PocMain continue <recording> <decision> [--output=DIR] [--turn-cap=N] [--recording-mode=full_audit|benchmark] [--shuffle-seed=S]` resumes a decision with both seats controlled over stdin/stdout, using the same protocol as `GameSession`. It requires two bridge players and a resumable decision, just like the ones `positions` selects. Pass `--output` to keep the continuation after a successful game. Decision numbers continue from the original game.
+`PocMain continue <recording> <decision> [--output=DIR] [--turn-cap=N] [--recording-mode=full_audit|benchmark] [--shuffle-seed=S]` resumes a decision with both seats controlled over stdin/stdout, using the same protocol as `GameSession`. It requires two bridge players and a resumable decision, just like the ones `positions` selects. To keep the continuation, pass `--output` with a directory that does not yet exist. Decisions restart at 1. The manifest records the original decision as `source_decision`.
 
 Without `--shuffle-seed`, every continuation from one checkpoint sees the recorded library order and opponent hand, so a group of continuations (a GRPO group, say; [`configs/rl/xmage-poc.toml`](../../configs/rl/xmage-poc.toml) is this environment's hosted-training config) all get the same draws and a model could learn the deck order. `--shuffle-seed=S` (the bridge accepts `--shuffle-seed=S`) resamples what the deciding seat cannot see, the same way `rollout` does: the opponent's hand is shuffled into their library and redrawn, both libraries are shuffled, and later in-game shuffles are reseeded. The deciding seat's own view is unchanged; the bridge refuses the seed if resampling would change it (a revealed top card, say). The result line records `shuffle_seed` (null when unset).
 

@@ -6,7 +6,7 @@ import subprocess
 import pytest
 from xmage_poc.positions import at_boundary, label, resumable
 from xmage_poc.transport import ROOT, run
-from xmage_poc.verify import read_lines
+from xmage_poc.verify import read_lines, verify
 
 
 def candidate(index, outcomes):
@@ -75,7 +75,7 @@ def recording(tmp_path_factory):
     return output
 
 
-def bridge(*args):
+def bridge(*args, replies=None):
     java = os.environ.get("XMAGE_JAVA_BIN") or shutil.which("java")
     command = [
         java,
@@ -86,6 +86,7 @@ def bridge(*args):
     ]
     result = subprocess.run(
         command + [str(a) for a in args],
+        input=replies,
         check=False,
         capture_output=True,
         text=True,
@@ -93,6 +94,35 @@ def bridge(*args):
     )
     assert result.returncode == 0, result.stderr[-3000:]
     return [json.loads(line) for line in result.stdout.splitlines()]
+
+
+@pytest.mark.skipif(
+    os.environ.get("XMAGE_INTEGRATION") != "1",
+    reason="Set XMAGE_INTEGRATION=1 with the XMage runtime installed and Java 21",
+)
+def test_only_a_continuation_can_start_after_turn_one(recording, tmp_path):
+    decisions = read_lines(recording / "internal/decisions.jsonl")
+    turn = decisions[-1]["observation"]["view"]["turn"] - 1
+    start = next(
+        d["decision"]
+        for d in decisions
+        if d["observation"]["view"]["turn"] == turn and resumable(d["observation"])
+    )
+    remaining = decisions[start - 1 :]
+    replies = "".join(
+        json.dumps({"decision": i, "action": d["response"]["action"]}) + "\n"
+        for i, d in enumerate(remaining, 1)
+    )
+    output = tmp_path / "continued"
+    bridge("continue", recording, start, f"--output={output}", replies=replies)
+    assert verify(output)["decisions"] == len(remaining)
+
+    path = output / "internal/manifest.json"
+    manifest = json.loads(path.read_text())
+    assert manifest.pop("source_decision") == start
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(AssertionError, match="No turn began"):
+        verify(output)
 
 
 @pytest.mark.skipif(
