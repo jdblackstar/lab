@@ -12,32 +12,41 @@ import re
 
 from ..schema import Menu
 
-_UNIT = r"(?:\s*(?:\+\+|pp|p/p|/\s*(?:person|guest|pp|piece|pc|dozen|doz|bottle|box|couple|plate|tray|head)|per\s+(?:person|guest|piece|dozen|serving|platter|tray|bottle|box|couple|plate|head)|each|ea\.?))?"
+_UNIT = (
+    r"(?:\+\+|ea\b\.?|(?:pp|p/p|each"
+    r"|/\s*(?:person|guest|pp|piece|pc|dozen|doz|bottle|box|couple|plate|tray|head)"
+    r"|per\s+(?:person|guest|piece|dozen|serving|platter|tray|bottle|box|couple|plate|head))\b)"
+)
 PRICE_PATTERNS = [
-    re.compile(r"[$£€]\s?\d[\d,]*(?:\.\d{1,2})?" + _UNIT, re.IGNORECASE),
-    re.compile(r"\b\d[\d,]*(?:\.\d{2})?\s?(?:USD|dollars)\b" + _UNIT, re.IGNORECASE),
+    re.compile(rf"[$£€]\s?\d[\d,]*(?:\.\d{{1,2}})?(?:\s*{_UNIT})?", re.IGNORECASE),
+    # Match the currency and unit before a bare decimal can consume just the number.
     re.compile(
-        r"\b\d+(?:\.\d{2})?\s*(?:pp|p/p|/\s*(?:person|guest|pp|piece|pc|dozen|doz|bottle|box|couple|plate|tray|head)|per\s+(?:person|guest|piece|dozen|serving|platter|tray|bottle|box|couple|plate|head)|each|ea\.?)\b",
+        r"\b\d[\d,]*(?:[.,]\d{1,2})?\s?(?:[$£€](?!\w)|(?:USD|dollars)\b)"
+        rf"(?:\s*{_UNIT})?",
         re.IGNORECASE,
     ),
-    re.compile(r"\b\d+(?:\.\d{2})?\s?\+\+"),  # "125++" = plus tax and service
+    re.compile(r"\b\d+(?:,\d{3})*(?:[.,]\d{2})?\s*" + _UNIT, re.IGNORECASE),
     re.compile(r"\bmarket\s+price\b|\(\s*MP\s*\)|\bMP\b|\bM\.P\.(?!\w)", re.IGNORECASE),
-    # A bare decimal amount at the end of any line ("Burrata ... 14.50").
-    re.compile(r"(?:\s*[|·•]\s*|\s+)\d{1,4}\.\d{2}\s*$", re.MULTILINE),
-    # A bare decimal amount mid-text ("Ribeye steak, 85.00, with fries").
-    re.compile(r"(?:\s*[|·•,;]\s*|\s+)\d{1,4}\.\d{2}(?!\.?\d)"),
-    # Symbol after the amount ("Pasta 12€", German "12,50 €").
-    re.compile(r"\b\d[\d,]*(?:[.,]\d{1,2})?\s?[$£€](?!\w)"),
+    # Bare prices can fill a cell or appear anywhere on a line. Keep portion sizes.
+    re.compile(
+        r"(?:^|\s*[|·•,;]\s*|\s+)\d+(?:,\d{3})*[.,]\d{2}\b"
+        r"(?!\.\d|\s*(?:%|(?:oz|lbs?|g|kg|ml|l)\b))",
+        re.IGNORECASE,
+    ),
 ]
 CONTACT_PATTERNS = [
-    re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\b"),  # any word@word address
-    re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b"),
-    re.compile(r"\+\d[\d\s.-]{7,}\b"),  # international numbers
-    re.compile(r"(?<!\d)\d{3}[\s.-]\d{4}(?!\d)"),  # 7-digit local "555-0134"
-    re.compile(r"(?<!\d)\d{7}(?!\d)"),  # bare 7 digits "5550134"
+    re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\b"),
+    # Allow parentheses and horizontal spaces, but don't eat the next dish's digits.
+    re.compile(r"\+\d(?:(?:[^\S\r\n]|[().-])*\d){7,}\b"),
+    re.compile(r"(?<!\d)(?:\b1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b"),
+    re.compile(r"(?<!\d)\d{3}[\s.-]?\d{4}(?!\d)"),  # 7-digit local "555-0134"
     re.compile(r"\b(?:ext\.?|x)\s?\d{3,4}\b", re.IGNORECASE),  # "x1234", "ext. 204"
     re.compile(r"\bhttps?://\S+|\bwww\.\S+", re.IGNORECASE),
-    re.compile(r"(?<![\w@.-])[\w-]+\.[A-Za-z]{2,}(?:\.[A-Za-z]{2,})*\b"),  # bare domains
+    # Keep abbreviated saint names ("St.Louis ribs"), but not "St.Louis.com".
+    re.compile(
+        r"(?<![\w@.-])(?!(?:St|Ste)\.[A-Z][a-z]+\b(?!\.\w))"
+        r"[\w-]+\.[A-Za-z]{2,}(?:\.[A-Za-z]{2,})*\b"
+    ),
 ]
 
 _MONTH = (
@@ -74,12 +83,12 @@ FLAG_PATTERNS = [
     ),
     (
         re.compile(
-            r"(?i)\b(?:the\s+)?"
+            r"(?i)\b"
             r"(?!garden\b|spring\b|summer\b|autumn\b|fall\b|winter\b|seaside\b|barn\b|harvest\b|rooftop\b|office\b|holiday\b"
             r"|cocktail\b|benefit\b|corporate\b|mediterranean\b|rehearsal\b|anniversary\b|graduation\b|retirement\b"
             r"|birthday\b|chicken\b|beef\b|pork\b|fish\b|salmon\b|steak\b|pasta\b|salad\b|soup\b|dessert\b|cake\b"
             r"|wedding\b|reception\b|dinner\b|party\b|celebration\b|gala\b|brunch\b|lunch\b|supper\b"
-            r"|at\b|of\b|in\b|for\b|to\b|with\b|on\b|by\b|from\b)"
+            r"|the\b|at\b|of\b|in\b|for\b|to\b|with\b|on\b|by\b|from\b)"
             r"[a-z]+(?:[-\s](?!at\b|of\b|in\b|for\b|to\b|with\b|on\b|by\b|from\b)[a-z]+)?\s+(?:wedding|reception|dinner|party|celebration|gala|brunch|lunch|supper|bar mitzvah|bat mitzvah)\b"
         ),
         "family name",
@@ -110,6 +119,7 @@ FLAG_PATTERNS = [
     (_i(r"\b\w+\s*\(\s*at\s*\)"), "obfuscated email"),
     (_i(r"\b\w+\s+dot\s+\w+(?:\s+dot\s+\w+)*\s+at\b"), "obfuscated email"),
     (_i(rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b"), "exact date without year"),
+    (_i(rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH}\b"), "exact date without year"),
     (_i(rf"\b{_MONTH}\s+\d{{4}}\b"), "exact date without year"),
 ]
 
@@ -117,10 +127,11 @@ FLAG_PATTERNS = [
 def scrub(text: str) -> tuple[str, int]:
     """Remove prices, contact details and exact dates. Returns the cleaned text and removal count."""
     count = 0
-    for pattern in PRICE_PATTERNS + CONTACT_PATTERNS + DATE_PATTERNS:
+    # A date like 10.21-2025 starts with what looks like a decimal price.
+    for pattern in CONTACT_PATTERNS + DATE_PATTERNS + PRICE_PATTERNS:
         text, n = pattern.subn("", text)
         count += n
-    text = re.sub(r"\s{2,}", " ", text).strip(" ,;|·•-–—")
+    text = re.sub(r"\s{2,}", " ", text).strip(" \t\r\n,;|·•-–—")
     return text, count
 
 

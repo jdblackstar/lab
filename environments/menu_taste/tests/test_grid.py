@@ -176,6 +176,8 @@ def test_import_scrubs_listed_names_and_skips_duplicate_rows(tmp_path):
         "from Acme Smokehouse",
         "Country Bread, Acme Bakery",
         "",
+        "",
+        "delivery to the main kitchen door, Acme Bakery 4155550123",
     ]
     wb.active.append(row)
     wb.active.append(row)
@@ -185,11 +187,13 @@ def test_import_scrubs_listed_names_and_skips_duplicate_rows(tmp_path):
     scrub = tmp_path / "scrub.txt"
     scrub.write_text("# private\nAcme Catering Co.\nAcme Bakery\nAcme Smokehouse\n")
 
-    menus, report = import_grid(path, scrub_file=scrub, pair_columns=3)
+    menus, report = import_grid(path, scrub_file=scrub, pair_columns=4)
     assert report["exact duplicate rows skipped"] == 1
     text = " ".join(m.model_dump_json() for m in menus)
     assert "Acme" not in text
     first = menus[0]
+    assert any("delivery to the main kitchen door" in w for w in first.warnings)
+    assert not any("415" in w for w in first.warnings)
     assert [(i.name, i.description) for i in first.items()] == [
         ("Smoked Sturgeon Rillette", None),
         ("Country Bread", None),

@@ -375,7 +375,7 @@ def parse_row(
             kind = MenuKind.sample if kind is MenuKind.event else kind
             continue
         if not title:
-            scrubbed_desc, _ = scrub_pii(desc)
+            scrubbed_desc, _ = scrub_pii(scrub_names(desc, scrub) or "")
             warnings.append(f"description without a dish: {scrubbed_desc[:40]!r}")
             continue
         head, rest = split_inline_header(title)

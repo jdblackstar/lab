@@ -28,9 +28,17 @@ def test_scrub_removes_prices_and_contacts(text, expected):
         "Tomato salad, 3 ways",
         "Chocolate 70% torte",
         "Dry-aged 40 days ribeye",
+        "Pork 1.25 lb",
+        "Caviar 1.25oz",
+        "Wine 12.50%",
     ],
 )
 def test_scrub_keeps_numbers_that_belong_to_dishes(dish):
+    assert scrub(dish) == (dish, 0)
+
+
+@pytest.mark.parametrize("dish", ["St.Louis ribs", "Coquilles St.Jacques"])
+def test_dish_abbreviations_are_not_domains(dish):
     assert scrub(dish) == (dish, 0)
 
 
@@ -129,6 +137,8 @@ def test_item_whose_name_is_only_a_price_or_contact_is_dropped():
         "10.21.25",
         "10-21-25",
         "10/21-2025",
+        "10.21-2025",
+        "2025.10-21",
         "2025-10-21",
         "2025/10/21",
         "Oct. 21 '25",
@@ -153,9 +163,14 @@ def test_dish_numbers_that_are_not_dates_survive():
         ("Wagyu beef\n42.00\nserved rare", "Wagyu beef\nserved rare"),
         ("Burrata 14.50\nduck", "Burrata\nduck"),
         ("Dish line\nBurrata · 14.50\nnext line", "Dish line\nBurrata\nnext line"),
+        ("12.50\nSteak", "Steak"),
+        ("12,50", ""),
+        ("Dinner 12500.00", "Dinner"),
+        ("Dinner 1,200.00", "Dinner"),
         # A bare decimal mid-text.
         ("Ribeye steak, 85.00, with fries", "Ribeye steak, with fries"),
         ("Burrata | 14.50 | served", "Burrata | served"),
+        ("Schnitzel 12,50 mit Pommes", "Schnitzel mit Pommes"),
         # Bare amounts with units outside the old list.
         ("Steak 85 per plate", "Steak"),
         ("Steak 85/head", "Steak"),
@@ -168,6 +183,8 @@ def test_dish_numbers_that_are_not_dates_survive():
         # Symbol after the amount, comma decimals.
         ("Pasta 12€", "Pasta"),
         ("Schnitzel 12,50 €", "Schnitzel"),
+        ("Schnitzel 12.50 €", "Schnitzel"),
+        ("Schnitzel 12,50 per person", "Schnitzel"),
         # Market price without parentheses.
         ("Fish MP", "Fish"),
         ("Fish m.p.", "Fish"),
@@ -175,11 +192,18 @@ def test_dish_numbers_that_are_not_dates_survive():
         # Short and international phones.
         ("call 555-0199", "call"),
         ("call 5550199", "call"),
+        ("c1 4155550123", "c1"),
+        ("call (415)555-0123", "call"),
         ("call +44 20 7946 0958", "call"),
+        ("+44\u00a0(0)20 7946 0958\n72-hour short rib", "72-hour short rib"),
         ("call x1234", "call"),
         ("call ext. 204", "call"),
-        # Bare domains.
+        # Bare domains and short email addresses.
         ("see goldbergcatering.com", "see"),
+        ("see events.example.co.uk", "see"),
+        ("see example.catering", "see"),
+        ("see St.Louis.com", "see"),
+        ("contact chef+events@kitchen", "contact"),
     ],
 )
 def test_scrub_removes_the_review_leaks(text, expected):
@@ -210,6 +234,7 @@ def test_lowercase_and_title_client_details_are_flagged(text):
         "Lobster Thermidor",
         "Spring Garden Wedding",
         "Seaside Summer Wedding",
+        "The Spring Wedding",
         "Toast at dinner",
     ],
 )
@@ -220,7 +245,7 @@ def test_generic_titles_and_dishes_are_still_not_flagged(text):
 def test_year_less_exact_dates_are_flagged_for_review():
     # Not removed (a day-month dish like "12 June peas" must survive), but flagged
     # so a person reviews them instead of letting them pass silently.
-    for text in ["on June 14th", "June 14 without year", "June 2025"]:
+    for text in ["on June 14th", "June 14 without year", "June 2025", "on 14 June"]:
         out, n = scrub(text)
         assert n == 0 and out == text
         assert flags(text)
