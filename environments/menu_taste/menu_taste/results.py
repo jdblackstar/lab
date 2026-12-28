@@ -30,8 +30,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from .questions import load_meta, load_question_set
-from .scoring import load_run, report
+from .questions import load_meta
+from .scoring import load_run, report, scoring_questions
 
 ENV_DIR = Path(__file__).resolve().parents[1]
 RUNNER = ENV_DIR.parents[1] / "scripts" / "prime_rl_eval.sh"
@@ -53,10 +53,14 @@ def decompress(run_dir: Path, out: Path) -> bool:
     return True
 
 
-def problems(rows: list[dict], asked: int, repeats: int) -> list[str]:
+def problems(
+    rows: list[dict], question_ids: set[str], asked: int, repeats: int
+) -> list[str]:
     errored = sum(r["error"] for r in rows)
     out = [f"{errored} rollout(s) errored"] if errored else []
     counts = Counter(r["id"] for r in rows)
+    if unknown := counts.keys() - question_ids:
+        out.append(f"{len(unknown)} question(s) outside the frozen set")
     if len(counts) != asked or set(counts.values()) - {repeats}:
         out.append(
             f"{len(rows)} rollouts over {len(counts)} questions, "
@@ -145,7 +149,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("zstd is required to read prime-rl's traces")
 
     questions = Path(args.questions).resolve()
-    total = len(load_question_set(questions))
+    records, skipped = scoring_questions(questions)
+    if skipped or not records:
+        parser.error(
+            f"{questions}: {len(records)} valid questions, {skipped} malformed"
+        )
+    question_ids = set(records)
+    total = len(question_ids)
     asked = min(args.limit or total, total)
     out = (
         Path(args.out) if args.out else questions.parent / "results" / questions.stem
@@ -172,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
             stamp.exists()
             and json.loads(stamp.read_text()) == {**settings, "model": model}
             and decompress(run_dir, run_file)
-            and not problems(load_run(run_file), asked, args.repeats)
+            and not problems(load_run(run_file), question_ids, asked, args.repeats)
         ):
             print(f"==> {model}: reusing {run_dir}", file=sys.stderr)
         else:
@@ -181,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
             if not decompress(run_dir, run_file):
                 failed[model] = [f"eval exited {code} without traces"]
                 continue
-            found = problems(load_run(run_file), asked, args.repeats)
+            found = problems(load_run(run_file), question_ids, asked, args.repeats)
             if code:
                 found.insert(0, f"eval exited {code}")
             if found:
@@ -194,7 +204,9 @@ def main(argv: list[str] | None = None) -> int:
             runs.append((model, run_file))
 
     if not runs:
-        print("no model produced traces: " + repr(failed), file=sys.stderr)
+        print(
+            "no complete runs; results.md not updated: " + repr(failed), file=sys.stderr
+        )
         return 1
     text = header(questions, [m for m, _ in runs], args.repeats, command) + report(
         str(questions), [str(f) for _, f in runs], [m for m, _ in runs]

@@ -7,7 +7,13 @@ import pytest
 from menu_taste.batches import collect, write_sheet
 from menu_taste.cloze import LETTERS
 from menu_taste.schema import sample_corpus_path
-from menu_taste.questions import build, load_question_set, main, to_row
+from menu_taste.questions import (
+    build,
+    load_question_set,
+    main,
+    to_row,
+    write_question_set,
+)
 from menu_taste.scoring import CUTS, extract_letter, grade, report, word_cuts
 
 
@@ -20,8 +26,14 @@ from menu_taste.scoring import CUTS, extract_letter, grade, report, word_cuts
         ("<answer>**B**</answer>", "B"),
         ("<answer>B) Plum tart</answer>", "B"),
         ("<answer> Option B </answer>", "B"),
+        ("<answer>Options: B</answer>", "B"),
+        ("<answer>The answer is B</answer>", "B"),
+        ("<answer>I think (C)</answer>", "C"),
         ("<answer>A</answer> no, wait: <answer>C</answer>", "C"),
         ("<answer>Plum tart</answer>", None),
+        ("<answer>A plum tart</answer>", None),
+        ("<answer>The menu has a dessert</answer>", None),
+        ("<answer>E) a plum tart</answer>", None),
         ("<answer>E</answer>", None),
         ("The answer is B", None),
     ],
@@ -89,6 +101,61 @@ def test_an_empty_run_reports_zero_answered(question_set, tmp_path):
     assert f"| empty | 0 of {n} | – | – | 0 |" in report(
         str(question_set), [str(empty)]
     )
+
+
+def test_report_counts_bad_rows_separately_from_failed_rollouts(question_set, tmp_path):
+    rec = load_question_set(question_set)[0]
+    qid = rec["id"]
+    rows = [
+        {"id": qid, "completion": f"<answer>{to_row(rec)['answer']}</answer>"},
+        {"task": {"data": {"id": qid}}, "traces": [], "ok": False},
+        {"task": {"data": {"id": "unknown"}}, "traces": [], "ok": False},
+        {"id": [qid], "completion": ""},
+        {"id": qid, "rotation": "bad", "completion": ""},
+    ]
+    run = tmp_path / "run.jsonl"
+    run.write_text("".join(json.dumps(row) + "\n" for row in rows) + "{\n")
+    text = report(str(question_set), [str(run)])
+    assert "| 100.0% | 100.0%–100.0% | 0 | 1 |" in text
+    assert "run: skipped 4 rows" in text
+
+
+def test_report_excludes_invalid_questions_from_all_scores(question_set, tmp_path):
+    rec = load_question_set(question_set)[0]
+    questions = tmp_path / "mixed.jsonl"
+    records = [
+        rec,
+        dict(rec, id="bad-info", info="bad"),
+        dict(rec, id="no-menu", info={"course": "main"}),
+        dict(rec, id="bad-course", info={"menu_id": "m", "course": ["main"]}),
+    ]
+    write_question_set(questions, records, {})
+    run = tmp_path / "run.jsonl"
+    run.write_text(
+        "".join(json.dumps({"id": r["id"], "completion": ""}) + "\n" for r in records)
+    )
+    text = report(str(questions), [str(run)])
+    assert "| run | 1 of 1 |" in text
+    assert "3 malformed question record(s) skipped" in text
+    assert "run: skipped 3 rows" in text
+
+
+def test_report_selects_the_best_valid_baseline(question_set, tmp_path):
+    questions = tmp_path / "mixed.jsonl"
+    baselines = {
+        "most words shared with the menu": {"accuracy": 0.4, "low": 0.3, "high": 0.5},
+        "fewest words shared with the menu": {"low": 0, "high": 1},
+        "most common dish in the corpus": {"accuracy": 0.9, "high": 1},
+        "least common dish in the corpus": {"accuracy": 0.8, "low": "bad", "high": 1},
+    }
+    write_question_set(
+        questions, load_question_set(question_set), {"baselines": baselines}
+    )
+    run = tmp_path / "empty.jsonl"
+    run.write_text("")
+    text = report(str(questions), [str(run)])
+    assert "baseline (bar): most words shared with the menu | all | 40.0%" in text
+    assert "3 malformed baseline row(s) skipped" in text
 
 
 @pytest.mark.parametrize("labels", [["a"], ["a", "a"]])

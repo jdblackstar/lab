@@ -374,6 +374,13 @@ def test_results_command_scores_each_model_and_fails_on_errored_rollouts(
     assert results.main([*argv, "-m", "good/", "--", "--seed", "1"]) == 0
     assert len((episodes / "calls.txt").read_text().split()) == calls + 2
 
+    # The runner still returns the first four traces. Their count matches this
+    # four-question set, but none of the questions do.
+    other = tmp_path / "other.jsonl"
+    other.write_text("".join(json.dumps(r) + "\n" for r in records[-4:]))
+    assert results.main([str(other), "-m", "good", "-r", "1"]) == 1
+    assert not (tmp_path / "results/other/results.md").exists()
+
 
 def test_results_refuses_monitors_prime_before_any_eval(tmp_path, monkeypatch):
     """--monitors.prime uploads traces that contain whole menus; refuse before running."""

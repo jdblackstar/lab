@@ -29,11 +29,13 @@ from .questions import load_meta, load_question_set, rotate
 from .schema import Season
 
 _ANSWER = re.compile(r"<answer>(.*?)</answer>", re.IGNORECASE | re.DOTALL)
+# Match a choice marker, never a stray article in prose or a dish description.
 _LETTER = re.compile(
-    r"^[\s*_`\"'(\[]*(?:(?:options?|choices?|answers?)\s*:?\s*)?([a-z])(?![a-z])",
+    r"^[\s*_`\"'(\[]*(?:I\s+(?:think|choose|pick)\s+)?"
+    r"(?:(?:(?:the|my)\s+)?(?:options?|choices?|answers?)\b(?:\s+is)?\s*:?)?"
+    r"[\s*_`\"'(\[]*([a-z])(?=\s*(?:$|[.)\]:,*_`\"'–-]))",
     re.IGNORECASE,
 )
-_STANDALONE = re.compile(r"(?<![a-z])[a-z](?![a-z])", re.IGNORECASE)
 
 
 _SEASON_LINE = re.compile(r"^Season: (\w+)$", re.MULTILINE)
@@ -66,18 +68,9 @@ def extract_letter(text: str, num_options: int = 4) -> str | None:
     tags = _ANSWER.findall(text or "")
     if not tags:
         return None
-    content = tags[-1]
-    m = _LETTER.match(content)
+    m = _LETTER.match(tags[-1])
     letter = m.group(1).upper() if m else None
-    if letter and letter in LETTERS[:num_options]:
-        return letter
-    # No valid leading letter: the first standalone letter in range anywhere in the
-    # tag (a leading word such as "I think" must not hide the answer's letter).
-    allowed = set(LETTERS[:num_options])
-    for ch in _STANDALONE.findall(content):
-        if ch.upper() in allowed:
-            return ch.upper()
-    return None
+    return letter if letter and letter in LETTERS[:num_options] else None
 
 
 def _content_parts(content) -> list[str]:
@@ -123,18 +116,18 @@ def load_run(path: str | Path) -> list[dict]:
     episode per line) or from a JSONL of ``{id, rotation, completion}``. ``error`` is
     true for a rollout that failed (e.g. the provider refused the request); evals exit
     0 even then."""
+    rows, _skipped = _read_run(path)
+    return rows
+
+
+def _read_run(path: str | Path) -> tuple[list[dict], int]:
+    """The run's rows and how many lines or traces were skipped as malformed."""
     if str(path).endswith(".zst"):
         raise ValueError(
             f"{path} is compressed; prime-rl writes its traces as zstd. Run "
             "`zstd -dc <out>/<run>/monitors/file/traces/stream/*.jsonl.zst > run.jsonl` "
             "and score run.jsonl."
         )
-    rows, _skipped = _read_run(path)
-    return rows
-
-
-def _read_run(path: str | Path) -> tuple[list[dict], int]:
-    """The run's rows and how many lines were skipped as malformed."""
     rows: list[dict] = []
     skipped = 0
     with open(path) as f:
@@ -143,7 +136,7 @@ def _read_run(path: str | Path) -> tuple[list[dict], int]:
                 continue
             try:
                 r = json.loads(line)
-            except Exception:
+            except json.JSONDecodeError:
                 skipped += 1
                 continue
             if not isinstance(r, dict):
@@ -152,23 +145,29 @@ def _read_run(path: str | Path) -> tuple[list[dict], int]:
             if "traces" in r and "task" in r:  # verifiers v1 episode
                 try:
                     part, bad = _episode_rows(r)
-                except Exception:
+                except (KeyError, TypeError, AttributeError):
                     skipped += 1
                     continue
                 rows.extend(part)
                 skipped += bad
+            elif "completion" in r:
+                rows.append(
+                    {
+                        **r,
+                        "completion": completion_text(r["completion"]),
+                        "error": False,
+                    }
+                )
             else:
-                try:
-                    rows.append(
-                        {
-                            **r,
-                            "completion": completion_text(r.get("completion")),
-                            "error": False,
-                        }
-                    )
-                except Exception:
-                    skipped += 1
-    return rows, skipped
+                skipped += 1
+    valid = [
+        r
+        for r in rows
+        if isinstance(r.get("id"), str)
+        and r["id"]
+        and type(r.get("rotation", 0)) is int
+    ]
+    return valid, skipped + len(rows) - len(valid)
 
 
 def _episode_rows(episode: dict) -> tuple[list[dict], int]:
@@ -177,7 +176,7 @@ def _episode_rows(episode: dict) -> tuple[list[dict], int]:
 
     data = episode["task"]["data"]
     failed = episode.get("ok") is False or bool(episode.get("errors"))
-    row = {"id": data.get("id"), "rotation": data.get("rotation") or 0}
+    row = {"id": data.get("id"), "rotation": data.get("rotation", 0)}
     rows: list[dict] = []
     skipped = 0
     for trace in episode.get("traces") or []:
@@ -185,17 +184,17 @@ def _episode_rows(episode: dict) -> tuple[list[dict], int]:
             skipped += 1
             continue
         try:
-            ok = trace.get("ok") is False or bool(trace.get("errors"))
+            trace_failed = trace.get("ok") is False or bool(trace.get("errors"))
             rows.append(
                 {
                     **row,
                     "completion": vf.Trace.model_validate(trace).last_reply,
-                    "error": failed or ok,
+                    "error": failed or trace_failed,
                 }
             )
-        except Exception:
+        except ValueError:
             skipped += 1
-    if not rows:
+    if not episode.get("traces"):
         rows = [{**row, "completion": "", "error": True}]
     return rows, skipped
 
@@ -212,26 +211,25 @@ def grade(records: dict[str, dict], run: list[dict]) -> list[dict]:
             rec = records.get(r.get("id"))
             if rec is None:
                 continue
-            rotation = r.get("rotation") or 0
+            rotation = r.get("rotation", 0)
             options, answer = rotate(rec, rotation)
             letter = extract_letter(r.get("completion") or "", len(options))
             chosen = None
             if letter is not None:
                 shown = LETTERS.index(letter)
                 chosen = (shown + rotation) % len(options)  # back to stored order
-            info = rec.get("info") or {}
             out.append(
                 {
-                    "id": r.get("id"),
-                    "menu_id": info.get("menu_id"),
-                    "course": info.get("course"),
+                    "id": r["id"],
+                    "menu_id": rec["info"]["menu_id"],
+                    "course": rec["info"]["course"],
                     "letter": letter,
                     "chosen": chosen,
                     "correct": chosen == rec.get("answer_index"),
                     "answer_letter": LETTERS[answer],
                 }
             )
-        except Exception:
+        except (KeyError, TypeError, IndexError, ZeroDivisionError):
             continue
     return out
 
@@ -354,50 +352,62 @@ def adjudication_sheet(records: dict[str, dict], wrong: dict[str, int], runs) ->
     return "".join(parts)
 
 
+def scoring_questions(questions: str | Path) -> tuple[dict[str, dict], int]:
+    """Questions with a usable answer key and menu cluster, plus the number skipped."""
+    records: dict[str, dict] = {}
+    skipped_questions = 0
+    for r in load_question_set(questions):
+        if not isinstance(r, dict):
+            skipped_questions += 1
+            continue
+        info, options, index = r.get("info"), r.get("options"), r.get("answer_index")
+        if (
+            isinstance(r.get("id"), str)
+            and r["id"]
+            and isinstance(info, dict)
+            and all(
+                isinstance(info.get(k), str) and info[k] for k in ("menu_id", "course")
+            )
+            and isinstance(r.get("menu_text"), str)
+            and isinstance(options, list)
+            and 2 <= len(options) <= len(LETTERS)
+            and all(isinstance(option, str) for option in options)
+            and type(index) is int
+            and 0 <= index < len(options)
+        ):
+            records[r["id"]] = r
+        else:
+            skipped_questions += 1
+    return records, skipped_questions
+
+
 def report(
     questions: str,
     runs: list[str],
     labels: list[str] | None = None,
     agreed_wrong_out: str | None = None,
 ) -> str:
-    records: dict[str, dict] = {}
-    skipped_questions = 0
-    for r in load_question_set(questions):
-        if isinstance(r, dict) and r.get("id"):
-            records[r["id"]] = r
-        else:
-            skipped_questions += 1
-    meta = load_meta(questions)
+    records, skipped_questions = scoring_questions(questions)
     if not records:
+        if skipped_questions:
+            raise ValueError(
+                f"question set {questions} holds no valid questions with 2..26 options"
+            )
         raise ValueError(f"question set {questions} holds no questions")
-    k = meta.get("num_options") or len(
-        next(iter(records.values())).get("options") or []
-    )
-    if not k:
-        raise ValueError(
-            f"question set {questions} holds questions with 0 options; cannot score"
-        )
+    k = len(next(iter(records.values()))["options"])
     labels = labels or [Path(r).stem for r in runs]
     if len(labels) != len(runs) or len(set(labels)) != len(labels):
         raise ValueError(
             f"need one unique label per run: {len(runs)} run(s), labels {labels}"
         )
-    loaded: dict[str, list[dict]] = {}
+    graded: dict[str, list[dict]] = {}
+    errored: dict[str, int] = {}
     skipped_rows: dict[str, int] = {}
     for label, path in zip(labels, runs):
         rows, skipped = _read_run(path)
-        known = [r for r in rows if isinstance(r, dict) and r.get("id") in records]
-        skipped += len(rows) - len(known)
-        loaded[label] = rows
-        skipped_rows[label] = skipped
-    errored = {
-        label: sum(bool(r.get("error")) for r in run if isinstance(r, dict))
-        for label, run in loaded.items()
-    }
-    graded = {
-        label: grade(records, [r for r in run if isinstance(r, dict) and not r.get("error")])
-        for label, run in loaded.items()
-    }
+        graded[label] = grade(records, [r for r in rows if not r["error"]])
+        errored[label] = sum(r["error"] and r["id"] in records for r in rows)
+        skipped_rows[label] = skipped + len(rows) - len(graded[label]) - errored[label]
 
     lines = [
         (
@@ -418,18 +428,22 @@ def report(
         lines.append(
             f"| {label} | {answered} | {acc} | {interval} | {unparsed} | {errored[label]} |"
         )
-    base = meta.get("baselines", {})
+    baselines = load_meta(questions).get("baselines", {})
     skipped_baselines = 0
-    try:
-        order = bar(base)
-    except Exception:
-        order = []
-        skipped_baselines = len(base) or 1
-    for i, name in enumerate(order):  # the first, higher row is the bar to clear
-        b = base.get(name) or {}
-        if not all(key in b for key in ("accuracy", "low", "high")):
+    if not isinstance(baselines, dict):
+        skipped_baselines = 1
+        baselines = {}
+    base = {}
+    for name, b in baselines.items():
+        if isinstance(b, dict) and all(
+            type(b.get(key)) in (int, float) and 0 <= b[key] <= 1
+            for key in ("accuracy", "low", "high")
+        ):
+            base[name] = b
+        else:
             skipped_baselines += 1
-            continue
+    for i, name in enumerate(bar(base)):
+        b = base[name]
         lines.append(
             f"| baseline{' (bar)' if i == 0 else ''}: {name} | all | "
             f"{b['accuracy']:.1%} | {b['low']:.1%}–{b['high']:.1%} | | |"
@@ -447,35 +461,20 @@ def report(
                 cells.append(f"{np.mean(hits):.0%} ({len(hits)})" if hits else "–")
             lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
 
-    with_course = [
-        r for r in records.values() if (r.get("info") or {}).get("course")
-    ]
-    skipped_questions += len(records) - len(with_course)
-    courses = Counter(r["info"]["course"] for r in with_course)
+    courses = Counter(r["info"]["course"] for r in records.values())
     table("By course", "Course", courses.most_common(), lambda x: x["course"])
     # Season is part of what the task asks about, so this splits rather than removes it:
     # a model strong only on the first row knows produce, not composition.
-    cues: dict[str, str] = {}
-    for i, rec in records.items():
-        try:
-            cues[i] = season_cue(rec)
-        except Exception:
-            skipped_questions += 1
+    cues = {i: season_cue(rec) for i, rec in records.items()}
     counts = Counter(cues.values())
     table(
         "By season cue",
         "Season cue",
         [(c, counts[c]) for c in SEASON_CUES],
-        lambda x: cues.get(x["id"]),
+        lambda x: cues[x["id"]],
     )
 
-    cuts: dict[str, list[str]] = {}
-    for qid, rec in records.items():
-        try:
-            cuts[qid] = word_cuts(rec)
-        except Exception:
-            cuts[qid] = []
-            skipped_questions += 1
+    cuts = {qid: word_cuts(rec) for qid, rec in records.items()}
     lines += [
         "",
         f'Sensitivity: accuracy (95% interval) by whether the no-taste rule "{RULE}" '
@@ -537,8 +536,7 @@ def report(
         )
         diff = defaultdict(list)
         for i in shared:
-            rec = records.get(i) or {}
-            menu_id = (rec.get("info") or {}).get("menu_id")
+            menu_id = records[i]["info"]["menu_id"]
             diff[menu_id].append(
                 np.mean([x["correct"] for x in ga[i]])
                 - np.mean([x["correct"] for x in gb[i]])
