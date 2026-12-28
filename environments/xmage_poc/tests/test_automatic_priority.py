@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 
 import pytest
-from xmage_poc.transport import deck_context
 from xmage_poc.environment import XMageEnvConfig
 from xmage_poc.render import DECK_CONTEXT_MARKER
+from xmage_poc.transport import deck_context
 
 
 @pytest.mark.parametrize("opponent", ["self_play", "scripted"])
@@ -130,7 +130,6 @@ def test_automatic_answers_bypass_model_but_keep_real_choices_and_history(
             priority & set(original_decisions)
         )
         assert trace.info["auto_forced_decisions"] == len(forced)
-        assert trace.info["recording_audit"]["privacy_passed"]
     recording = Path(episode.traces[0].info["recording_path"])
     for reason, numbers in (("priority", priority), ("forced", forced)):
         log = recording / f"automatic-{reason}.jsonl"

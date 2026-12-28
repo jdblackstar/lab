@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from xmage_poc.transport import deck_context
 from xmage_poc.environment import XMageEnvConfig
 from xmage_poc.render import DECK_CONTEXT_MARKER
+from xmage_poc.transport import deck_context
 
 
 @pytest.mark.parametrize("history_decisions", [1, 2])

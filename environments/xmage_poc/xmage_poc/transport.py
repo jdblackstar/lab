@@ -50,10 +50,15 @@ def deck_context(lines: list[str], player: str) -> dict:
 def check_java_version(java: str) -> None:
     try:
         result = subprocess.run(
-            [java, "-version"], capture_output=True, text=True, timeout=30
+            [java, "-version"], check=True, capture_output=True, text=True, timeout=30
         )
         reported = re.search(r'version "([^"]+)"', result.stderr).group(1)
-    except (OSError, subprocess.TimeoutExpired, AttributeError) as exc:
+    except (
+        OSError,
+        subprocess.TimeoutExpired,
+        subprocess.CalledProcessError,
+        AttributeError,
+    ) as exc:
         raise RuntimeError(f"Could not read the version of Java at {java}") from exc
     version = tuple(int(part) for part in re.split(r"[-+_]", reported)[0].split("."))
     floor = PATCHED_JAVA.get(version[0])
@@ -96,12 +101,9 @@ class GameSession:
         if engine_ai_seat not in {None, *SEATS}:
             raise ValueError("engine_ai_seat must be player_a, player_b, or None")
         self.output = output.resolve()
-        self.output.mkdir(parents=True, exist_ok=False)
+        if self.output.exists():
+            raise RuntimeError(f"output dir already exists: {self.output}")
         java = resolve_java(java_bin)
-        if (ROOT / "runtime/build.json").is_file():
-            shutil.copyfile(
-                ROOT / "runtime/build.json", self.output / "runtime-build.json"
-            )
         deck_paths = [
             (deck_a or ROOT / "decks/white.txt").resolve(),
             (deck_b or ROOT / "decks/red.txt").resolve(),
@@ -110,6 +112,11 @@ class GameSession:
             player: deck_context(path.read_text().splitlines(), player)
             for player, path in zip(SEATS, deck_paths, strict=True)
         }
+        self.output.mkdir(parents=True)
+        if (ROOT / "runtime/build.json").is_file():
+            shutil.copyfile(
+                ROOT / "runtime/build.json", self.output / "runtime-build.json"
+            )
         # Capture the registered lists before the engine starts and shuffles.
         (self.output / "players").mkdir()
         for player, context in self.deck_contexts.items():
@@ -160,10 +167,17 @@ class GameSession:
     def send(self, observation: dict, action: int) -> None:
         if type(action) is not int or not 0 <= action < len(observation["actions"]):
             raise ValueError("Action must be an index in this observation's actions")
-        self.process.stdin.write(
-            json.dumps({"decision": observation["decision"], "action": action}) + "\n"
-        )
-        self.process.stdin.flush()
+        try:
+            self.process.stdin.write(
+                json.dumps({"decision": observation["decision"], "action": action})
+                + "\n"
+            )
+            self.process.stdin.flush()
+        except OSError as exc:
+            # The engine already exited (receive() raises RuntimeError on EOF); a
+            # broken pipe must surface the same way so environment.py's ValueError
+            # retry contract keeps holding instead of an unrelated OSError escaping.
+            raise RuntimeError("engine closed the pipe") from exc
 
     def close(self) -> None:
         if self.process.poll() is None:
@@ -284,9 +298,6 @@ class PilotSession:
                     observation, policy_action(observation, self.opponent, self.random)
                 )
                 self.opponent_decisions += 1
-            elif self.auto_forced and len(observation["actions"]) == 1:
-                self.game.send(observation, 0)
-                self.forced_pilot_decisions += 1
             else:
                 return message
 

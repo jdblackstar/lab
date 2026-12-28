@@ -85,7 +85,11 @@ def bridge(*args):
         "lab.xmage.PocMain",
     ]
     result = subprocess.run(
-        command + [str(a) for a in args], capture_output=True, text=True, timeout=900
+        command + [str(a) for a in args],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=900,
     )
     assert result.returncode == 0, result.stderr[-3000:]
     return [json.loads(line) for line in result.stdout.splitlines()]

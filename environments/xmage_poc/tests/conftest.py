@@ -16,15 +16,25 @@ def stub_bridge_runtime(tmp_path, monkeypatch):
     (runtime / "xmage-poc.jar").touch()
     monkeypatch.setattr("xmage_poc.environment.ROOT", tmp_path)
     monkeypatch.setattr("xmage_poc.transport.ROOT", tmp_path)
-    return fake_java(tmp_path, "21.0.13.1")
+    return make_fake_java(tmp_path, "21.0.13.1")
 
 
-def fake_java(directory, version):
+def make_fake_java(directory, version):
     """A `java` executable that only reports `version`, as `java -version` does."""
     java = directory / f"java-{version}"
     java.write_text(f"#!/bin/sh\necho 'openjdk version \"{version}\" 2026-11-18' >&2\n")
     java.chmod(0o755)
     return str(java)
+
+
+@pytest.fixture
+def fake_java(tmp_path):
+    """Factory fixture: `fake_java(version)` builds a version-reporting `java`."""
+
+    def make(version):
+        return make_fake_java(tmp_path, version)
+
+    return make
 
 
 @pytest.fixture

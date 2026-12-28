@@ -1,0 +1,46 @@
+{
+  "player": "player_a",
+  "deck_size": 60,
+  "decklist": [
+    {
+      "name": "Healer's Hawk",
+      "count": 4
+    },
+    {
+      "name": "Mighty Leap",
+      "count": 4
+    },
+    {
+      "name": "Pacifism",
+      "count": 4
+    },
+    {
+      "name": "Plains",
+      "count": 24
+    },
+    {
+      "name": "Priest of Ancient Lore",
+      "count": 4
+    },
+    {
+      "name": "Reprisal",
+      "count": 4
+    },
+    {
+      "name": "Savannah Lions",
+      "count": 4
+    },
+    {
+      "name": "Serra Angel",
+      "count": 4
+    },
+    {
+      "name": "Shelter",
+      "count": 4
+    },
+    {
+      "name": "Youthful Knight",
+      "count": 4
+    }
+  ]
+}

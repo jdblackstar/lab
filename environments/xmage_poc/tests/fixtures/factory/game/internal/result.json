@@ -1,0 +1,1 @@
+{"type":"result","ended":true,"winner":"Player player_b is the winner","starting_player":"player_a","errors":0,"technical_failure":null,"decisions":340,"snapshots":1425,"players":[{"id":"30d2d4ff-7de7-43a8-ace4-1d9df8ce4ecf","name":"player_a","won":false,"lost":true},{"id":"cc27054e-414d-4968-98fb-37185aa08e18","name":"player_b","won":true,"lost":false}]}

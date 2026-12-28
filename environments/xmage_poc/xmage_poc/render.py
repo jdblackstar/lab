@@ -31,6 +31,9 @@ SYSTEM = (
     "with one usable source, are answered automatically between your decisions. "
     "Choose actions to win the game."
 )
+# Bump whenever SYSTEM or the rendered observation format changes; recordings made
+# under an older version no longer pass the prompt audit without re-recording.
+PROMPT_VERSION = "1"
 DECK_CONTEXT_MARKER = "\nRegistered deck (your seat only):\n"
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TEXT_INSTRUCTIONS = (
@@ -99,10 +102,19 @@ def system_message(deck_context: dict, glossary: dict[str, str] | None) -> str:
 
 COLORS = tuple(zip(("white", "blue", "black", "red", "green"), "WUBRG"))
 MANA = (*COLORS, ("colorless", "C"))
-CARD_FLAGS = (
-    "summoningSickness faceDown transformed flipped copy isToken morphed disguised "
-    "manifested cloaked mutated"
-).split()
+CARD_FLAGS = [
+    "summoningSickness",
+    "faceDown",
+    "transformed",
+    "flipped",
+    "copy",
+    "isToken",
+    "morphed",
+    "disguised",
+    "manifested",
+    "cloaked",
+    "mutated",
+]
 SPLIT_FIELDS = [
     f"{side}Split{part}"
     for side in ("left", "right")

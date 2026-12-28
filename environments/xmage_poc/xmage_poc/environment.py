@@ -18,7 +18,12 @@ from verifiers.v1.dialects.chat import message_to_wire
 from verifiers.v1.harnesses.null import NullHarness
 from verifiers.v1.runtimes import ProgramResult
 
-from .render import public_card_rules, render_observation, system_message
+from .render import (
+    PROMPT_VERSION,
+    public_card_rules,
+    render_observation,
+    system_message,
+)
 from .transport import (
     ROOT,
     SEATS,
@@ -30,9 +35,14 @@ from .transport import (
 )
 from .verify import verify
 
-FACTORS = set(
-    "seed pilot_seat pilot_deck opponent_deck pilot_play_order starting_player".split()
-)
+FACTORS = {
+    "seed",
+    "pilot_seat",
+    "pilot_deck",
+    "opponent_deck",
+    "pilot_play_order",
+    "starting_player",
+}
 
 
 class InvalidAnswerError(ValueError):
@@ -129,7 +139,90 @@ class XMageData(vf.TaskData):
 
 
 class XMageTask(vf.Task[XMageData]):
-    pass
+    """Scoring lives on the task, not inside `Env.run`: the decorated signals below
+    delegate to the module-level helpers, so `defer_scoring()` and judge wiring see
+    the same rewards the rollout recorded imperatively before."""
+
+    @vf.reward
+    async def seat_win(self, trace: vf.Trace):
+        """Each self-play seat's own win, gated on a complete audited recording."""
+        info = trace.info
+        if info.get("opponent") != "self_play":
+            return {}
+        return seat_win(info, info["seat"])
+
+    @vf.reward
+    async def pilot_win(self, trace: vf.Trace):
+        """The pilot's win against an in-engine opponent."""
+        info = trace.info
+        if info.get("opponent") == "self_play":
+            return {}
+        return pilot_win(info)
+
+    @vf.reward(weight=0.0)
+    async def recording_validity(self, trace: vf.Trace):
+        """Whether the recording completed and passed the privacy audit."""
+        return recording_validity(trace.info)
+
+    @vf.metric
+    async def seat_metrics(self, trace: vf.Trace):
+        """Per-seat attempt counters, stashed by `XMageEnv.run` under `seat_metrics`."""
+        metrics = trace.info.get("seat_metrics")
+        return metrics if isinstance(metrics, dict) else {}
+
+    @vf.stop
+    async def match_finished(self, trace: vf.Trace) -> bool:
+        """Stop once the recorded match finished; mid-game the trace's info is empty,
+        so this stays False until `XMageEnv.run` lands the match at run end."""
+        match = trace.info.get("match")
+        return bool(match.get("finished")) if isinstance(match, dict) else False
+
+    async def validate(self, runtime: vf.Runtime) -> bool:
+        """Model-free gold check: the scoring helpers must agree with hand-built
+        ground truth (an audited win scores, an unaudited one does not, an untouched
+        rollout earns nothing) and the task names a real seat. No engine needed."""
+        audited = {
+            "seed": 7,
+            "recording_path": "/tmp/gold-recording",
+            "pilot_seat": "player_a",
+            "opponent": "random",
+            "recording_audit": {"privacy_passed": True},
+            "game_result": {
+                "ended": True,
+                "players": [
+                    {"name": "player_a", "won": True},
+                    {"name": "player_b", "won": False},
+                ],
+            },
+        }
+        unaudited = {
+            **audited,
+            "recording_audit": {"privacy_passed": False},
+        }
+        untouched = {
+            "seed": 7,
+            "recording_path": "/tmp/gold-untouched",
+            "pilot_seat": "player_a",
+            "opponent": "random",
+        }
+        checks = [
+            pilot_win(audited) == 1.0,
+            seat_win(audited, "player_a") == 1.0,
+            seat_win(audited, "player_b") == 0.0,
+            recording_validity(audited) == 1.0,
+            pilot_win(unaudited) == 0.0,
+            seat_win(unaudited, "player_a") == 0.0,
+            recording_validity(unaudited) == 0.0,
+            pilot_win(untouched) == 0.0,
+            recording_validity(untouched) == 0.0,
+            match_record(audited)["finished"] is True,
+            match_record(audited)["winner"] == "player_a",
+            match_record(audited)["bots"] == {"player_b": "random"},
+            match_record(untouched)["finished"] is False,
+            match_record(untouched)["winner"] is None,
+            self.data.pilot_seat in SEATS,
+        ]
+        return all(checks)
 
 
 class XMageConfig(vf.TasksetConfig):
@@ -470,6 +563,10 @@ class XMageGame:
         }
         exhausted = attempt >= self.config.max_action_attempts
         if exhausted:
+            if not obs["actions"]:
+                raise InvalidAnswerError(
+                    "The decision offers no actions; no fallback action exists"
+                )
             # Avoid a fresh shuffle or strategic help from advance_action.
             # Some decisions (targets, mana, etc.) have no pass option.
             action = next(
@@ -556,6 +653,7 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
             "auto_pass_priority": config.auto_pass_priority,
             "auto_forced": config.auto_forced,
             "observation_format": config.observation_format,
+            "prompt_version": PROMPT_VERSION,
             "history_decisions": config.history_decisions,
             "max_action_attempts": config.max_action_attempts,
             "invalid_action_fallback": "pass_no_cancel_else_first",
@@ -585,28 +683,23 @@ class XMageEnv(vf.Env[XMageEnvConfig]):
                 game = XMageGame(config, data, session)
                 await game.play(interactions)
                 traces = {seat: i.trace for seat, i in interactions.items()}
+                info = {
+                    "seed": data.seed,
+                    "pilot_seat": data.pilot_seat,
+                    "opponent": config.opponent,
+                    "recording_path": str(path),
+                    "auto_passed_priority": game.automatic["priority"],
+                    "auto_forced_decisions": game.automatic["forced"],
+                }
+                if game.result is not None:
+                    info["game_result"] = game.result
+                    info["recording_audit"] = game.audit
+                info["match"] = match_record(info)
+                for seat, trace in traces.items():
+                    trace.info.update(seat=seat, **info)
+                    # Task scoring is decorated on XMageTask; the per-seat counters
+                    # the seat_metrics metric reads ride along in the trace's info.
+                    trace.info["seat_metrics"] = game.metrics(seat)
         finally:
             if session is not None:
                 await asyncio.to_thread(session.close)
-        info = {
-            "seed": data.seed,
-            "pilot_seat": data.pilot_seat,
-            "opponent": config.opponent,
-            "recording_path": str(path),
-            "auto_passed_priority": game.automatic["priority"],
-            "auto_forced_decisions": game.automatic["forced"],
-        }
-        if game.result is not None:
-            info["game_result"] = game.result
-            info["recording_audit"] = game.audit
-        info["match"] = match_record(info)
-        for seat, trace in traces.items():
-            trace.info.update(seat=seat, **info)
-            if config.opponent == "self_play":
-                trace.record_reward("seat_win", seat_win(info, seat))
-            else:
-                trace.record_reward("pilot_win", pilot_win(info))
-            trace.record_reward(
-                "recording_validity", recording_validity(info), weight=0.0
-            )
-            trace.record_metrics(game.metrics(seat))

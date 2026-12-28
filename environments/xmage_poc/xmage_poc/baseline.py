@@ -45,7 +45,7 @@ def summarize(records):
     ):
         groups = {}
         for record in records:
-            label = "/".join(record[key] for key in keys) or "all"
+            label = "/".join(record.get(key, "") for key in keys) or "all"
             group = groups.setdefault(label, {"games": 0, "wins": 0, "losses": 0})
             group["games"] += 1
             group["wins"] += int(record["won"])
@@ -103,9 +103,18 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     shutil.copyfile(ROOT / "runtime/build.json", output / "runtime-build.json")
     records = []
+    failures = []
     log_lock = Lock()
 
     def exercise(case):
+        index, data = case
+        try:
+            _run_case(case)
+        except Exception as exc:  # noqa: BLE001 - one bad game must not lose the rest
+            failures.append((index, exc))
+            print(f"Case {index} failed: {exc!r}", flush=True)
+
+    def _run_case(case):
         index, data = case
         recording = output / f"game-{index:04d}"
         deck_a, deck_b = taskset.decks_for(data)
@@ -168,6 +177,21 @@ def main():
     ):
         for _ in executor.map(exercise, enumerate(cases)):
             pass
+        if failures:
+            # Every case ran and its audited records are persisted; mark the
+            # partial run before surfacing the first failed case.
+            (output / "summary.json").write_text(
+                json.dumps(
+                    {
+                        "partial": True,
+                        "failed_cases": [index for index, _ in failures],
+                        "games": len(records),
+                    },
+                    indent=2,
+                )
+                + "\n"
+            )
+            raise failures[0][1]
 
     summary = {
         "controller": f"{args.pilot_policy} vs {args.opponent}",
@@ -181,6 +205,8 @@ def main():
             )
         },
         "recordings_kept": not args.discard_recordings,
+        "failed_cases": [index for index, _ in failures],
+        "partial": bool(failures),
         "caveat": "Cases within a seed are paired, not independent trials; binomial 95% Wilson intervals ignore this dependence. Base rates describe only these decks and this controller.",
         "strata": summarize(records),
     }

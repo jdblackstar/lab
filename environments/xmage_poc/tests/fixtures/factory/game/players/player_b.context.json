@@ -1,0 +1,46 @@
+{
+  "player": "player_b",
+  "deck_size": 60,
+  "decklist": [
+    {
+      "name": "Blood Ogre",
+      "count": 4
+    },
+    {
+      "name": "Brute Strength",
+      "count": 4
+    },
+    {
+      "name": "Dangerous Wager",
+      "count": 4
+    },
+    {
+      "name": "Fire Elemental",
+      "count": 4
+    },
+    {
+      "name": "Keldon Raider",
+      "count": 4
+    },
+    {
+      "name": "Lightning Strike",
+      "count": 4
+    },
+    {
+      "name": "Monastery Swiftspear",
+      "count": 4
+    },
+    {
+      "name": "Mountain",
+      "count": 24
+    },
+    {
+      "name": "Shock",
+      "count": 4
+    },
+    {
+      "name": "Viashino Pyromancer",
+      "count": 4
+    }
+  ]
+}
