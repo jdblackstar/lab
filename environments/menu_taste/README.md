@@ -138,8 +138,8 @@ uv run menu-taste-questions build private/menus.jsonl -o private/questions-v1.js
 
 It also writes `questions-v1.meta.json`: the corpus hash, the build settings, and the
 no-taste baselines for exactly these questions, which the score report shows next to
-each model. The questions are deterministic; the meta file also carries a creation date,
-so its bytes differ on an identical rebuild.
+each model. The questions are deterministic. Rebuilding on a different day changes the
+`created` date in the meta file.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ Spreadsheets where each row is a menu of (title, description) column pairs, with
 section headers written into the dish cells, import without any model:
 
 ```bash
-uv run menu-taste-ingest layout private/raw/menus.xlsx --headers   # first label row shown — check before sharing
+uv run menu-taste-ingest layout private/raw/menus.xlsx --headers   # shows the first label row per sheet; check before sharing
 uv run menu-taste-ingest import-grid private/raw/menus.xlsx -o private/menus.jsonl \
   --scrub-file private/scrub.txt --pairs 20
 ```
@@ -222,10 +222,10 @@ and venue names to remove, one per line; it identifies the caterer, so keep it i
 
 `run` is resumable and skips files it has already processed (matched by content hash),
 so you can add files and re-run it. Raw model output is cached in
-`private/.extract-cache/`. `run --batch` sends every new document through Anthropic's
-Message Batches API, chunked into batches, at half price and waits for them (usually under
-an hour, at most 24); batches don't
-support server-side fallbacks, so a refused document fails and is listed in the review
+`private/.extract-cache/`. `run --batch` sends only documents that need model extraction
+to Anthropic's Message Batches API at half price. It splits them into batches as needed
+and waits for them (usually under an hour, at most 24). Batches don't support
+server-side fallbacks, so a refused document fails and is listed in the review
 file. Read `private/menus.review.md` before using a corpus: it lists
 files that failed and menus flagged for possible client details.
 
@@ -531,7 +531,8 @@ cd environments/menu_taste
 uv run menu-taste-score private/questions-v1.jsonl private/runs/<run>.jsonl
 ```
 
-Use `-n N` to ask the first N questions and `-s` (`--select.shuffle`; seed via `--select.seed`) to shuffle them.
+Use `-n N` to ask the first N questions. Add `-s` (`--select.shuffle`) to shuffle the
+question set before taking N. Set the shuffle seed with `--select.seed`.
 `menu-taste-score` also reads the `traces.jsonl` a verifiers `run_eval` writes.
 
 The taskset takes two arguments (`--env.taskset.<name>` for evals, `--taskset.<name>`
