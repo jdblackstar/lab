@@ -31,14 +31,14 @@ def _rx(pattern: str) -> re.Pattern:
 # A string must contain one of these to be read as a header at all.
 HEADER_WORDS = _rx(
     r"\b(small bites?|bites|h/?d'?s?|hors d'?oeuvres|canap[eé]s|amuse|passed|tray|stationa?r?y|"
-    r"stations?|stationed|course|salad|soup|entr[eé]es?|main|sides?|desserts?|sweets|"
+    r"stations?|stationed|course|salads?|soups?|entr[eé]es?|mains?|sides?|desserts?|sweets|"
     r"buffet|family[- ]style|plated|pre-?set|seated|pre-?selected|pre-?ordered|choice of|"
     r"late night|snacks?|grazing|board|platter(ed|s)?|reception|delivery|pick ?up|to go|boxed|"
     r"boxes|lunch(es)?|dinner|brunch|breakfast|option|vegetarian|vegan|allergy|veg\.?|"
-    r"cart|bar|pizza|pasta|taco|carving|active|at the table|on the table|served with|"
+    r"cart|bar|pizza|pastas?|taco|carving|active|at the table|on the table|served with|"
     r"included in|included with|each box contains|client|vendor|invoice|sample menu|cheese|ice cream|"
     r"gelato|sundae|bowls|beverages|restaurant style|duet|pairing|tasting|activation|"
-    r"kitchen|flatbreads|potatoes)\b"
+    r"kitchen|flatbreads|potatoes|breads|kids?[- ]?(menu|meals?)|children'?s?[- ]?menu)\b"
 )
 
 MIXED_CASE_HEADER_VOCAB = frozenset(
@@ -52,7 +52,8 @@ entrees entrée entrées vegetarian vegan veg option options menu reception
 welcome grazing board mini at on the table of choice pre-selected pre-ordered
 alfresco al fresco included with continental to go pick up delivery and cocktail
 hour active chef chef's pizza oven from cart bar platter platters plattered
-pasta each ea
+pasta each ea soups salads pastas mains breads cheese crudite crudités mezze raw
+kids children children's meals
 """.split()
 )
 
@@ -114,19 +115,22 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
         {"course": Course.hors_doeuvres},
     ),
     (_rx(r"\breception\b"), {"course": Course.hors_doeuvres}),
-    (_rx(r"\b(grazing|board|cheese station)\b"), {"course": Course.display}),
+    (_rx(r"\b(grazing|board|cheese station|crudit[eé]s?|mezze)\b"), {"course": Course.display}),
     (_rx(r"\bcheese course\b"), {"course": Course.cheese}),
-    (_rx(r"\bsalad\b"), {"course": Course.salad}),
-    (_rx(r"\bsoup\b"), {"course": Course.soup}),
+    (_rx(r"\bsalads?\b"), {"course": Course.salad}),
+    (_rx(r"\bsoups?\b"), {"course": Course.soup}),
     (_rx(r"\b(first course|pre-?set first)\b"), {"course": Course.appetizer}),
     (_rx(r"\bsecond course\b"), {"course": Course.appetizer}),
     (_rx(r"\b(third|fourth|duet) course\b"), {"course": Course.main}),
     (_rx(r"\b(sides?|potatoes)\b"), {"course": Course.side}),
-    (_rx(r"\bpasta\b(?!.*\bmain\b)"), {"course": Course.pasta}),
+    (_rx(r"\bbreads?\b"), {"course": Course.bread}),
+    (_rx(r"\braw\s+bars?\b"), {"course": Course.raw_bar}),
+    (_rx(r"\b(kids|children'?s)\s+(menu|meals?)\b"), {"course": Course.kids}),
+    (_rx(r"\bpastas?\b(?!.*\bmains?\b)"), {"course": Course.pasta}),
     (_rx(r"\bbeverages\b"), {"course": Course.non_alcoholic}),
     (
         _rx(
-            r"\b(entr[eé]es?|main|dinner|lunch(es)?|brunch|breakfast|buffet|stations?|bowls|"
+            r"\b(entr[eé]es?|mains?|dinner|lunch(es)?|brunch|breakfast|buffet|stations?|bowls|"
             r"taco|carving|pizza|flatbreads|kitchen|activation|platters|boxed)\b"
         ),
         {"course": Course.main},

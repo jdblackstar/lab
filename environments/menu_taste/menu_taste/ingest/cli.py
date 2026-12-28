@@ -30,6 +30,14 @@ from .sources import SourceDoc, load_path
 def iter_files(paths: list[str]) -> list[Path]:
     files: list[Path] = []
     for p in map(Path, paths):
+        if p.is_symlink():
+            # A link passed directly could point at any file the user can read,
+            # and its bytes would go to the model provider.
+            print(
+                f"warning: skipping {p}: symlink, pass the file it points at",
+                file=sys.stderr,
+            )
+            continue
         if p.is_dir():
             root = p.resolve()
             for f in sorted(p.rglob("*")):
@@ -43,6 +51,15 @@ def iter_files(paths: list[str]) -> list[Path]:
                         file=sys.stderr,
                     )
                     continue
+                if (
+                    "private" in f.relative_to(root).parts
+                    and "private" not in root.parts
+                ):
+                    print(
+                        f"warning: skipping {f}: inside a private/ folder",
+                        file=sys.stderr,
+                    )
+                    continue
                 if f.is_file():
                     files.append(f)
         elif p.is_file():
@@ -52,8 +69,10 @@ def iter_files(paths: list[str]) -> list[Path]:
     return files
 
 
-def load_docs(paths: list[str]) -> list[SourceDoc]:
-    return [doc for f in iter_files(paths) for doc in load_path(f)]
+def load_docs(paths: list[str]):
+    """Stream documents one file at a time instead of holding every file in RAM."""
+    for f in iter_files(paths):
+        yield from load_path(f)
 
 
 def cmd_inspect(args) -> int:
@@ -83,7 +102,8 @@ def _menus_from_json(doc: SourceDoc) -> list[Menu]:
             "source",
             {"sha256": doc.sha256, "media_type": doc.media_type, "index_in_source": i},
         )
-        menus.append(redact_menu(Menu.model_validate(record)))
+        menu = redact_menu(Menu.model_validate(record))
+        menus.append(menu)
     return menus
 
 
@@ -140,14 +160,38 @@ def _process(
     return menus, result.document_notes
 
 
+def _assembled(
+    kept: list, todo: list, results_by_doc: dict
+) -> list:
+    """Replace-not-append, in todo order: a rerun keeps canonical records' provenance."""
+    replaced = set()
+    per_doc = []
+    for i, doc in enumerate(todo):
+        result = results_by_doc.get(i)
+        if result is None:
+            continue
+        new, _notes = result
+        replaced.update(m.menu_id for m in new)
+        per_doc.append(new)
+    kept = [m for m in kept if m.menu_id not in replaced]
+    out = list(kept)
+    for new in per_doc:
+        out.extend(new)
+    return out
+
+
 def cmd_run(args) -> int:
     out = Path(args.output)
     existing = load_menus(out) if out.exists() else []
+    # Redaction fixes never apply to already-ingested corpora, so re-scrub on load.
+    existing = [redact_menu(m) for m in existing]
     done = {m.source.sha256 for m in existing if m.source}
-    docs = load_docs(args.paths)
     todo, skipped = [], []
     doc_notes: dict[str, list[str]] = {}
-    for doc in docs:
+    total = 0
+    seen_todo: set[str] = set()
+    for doc in load_docs(args.paths):
+        total += 1
         if doc.error:
             skipped.append(f"{doc.path}: {doc.error}")
         elif doc.sha256 in done and not args.force:
@@ -159,12 +203,15 @@ def cmd_run(args) -> int:
                     doc_notes[doc.path] = notes
             continue
         else:
+            if doc.sha256 in seen_todo:
+                continue  # the same file attached twice is processed once
+            seen_todo.add(doc.sha256)
             todo.append(doc)
-            done.add(doc.sha256)  # the same file attached twice is processed once
     if args.force:
         redo = {d.sha256 for d in todo}
         existing = [m for m in existing if not m.source or m.source.sha256 not in redo]
 
+    failures = list(skipped)
     client = None
     if any(d.menus_json is None for d in todo):
         import os
@@ -176,9 +223,17 @@ def cmd_run(args) -> int:
         )
 
     print(
-        f"{len(todo)} document(s) to process, {len(docs) - len(todo) - len(skipped)} already done or duplicate, "
+        f"{len(todo)} document(s) to process, {total - len(todo) - len(skipped)} already done or duplicate, "
         f"{len(skipped)} unreadable"
     )
+    if args.cache_dir:
+        cache_dir = Path(args.cache_dir)
+        if not any(part.lower() == "private" for part in cache_dir.parts):
+            print(
+                f"warning: cache dir {cache_dir} is outside private/ and holds raw "
+                "unredacted model output",
+                file=sys.stderr,
+            )
     batched = {}
     if args.batch:
         from .extract import extract_menus_batch
@@ -194,43 +249,49 @@ def cmd_run(args) -> int:
                 f"submitting {len(need)} document(s) as Message Batches; this waits "
                 "until they end (usually under an hour, at most 24)"
             )
-            batched = extract_menus_batch(
-                need,
-                client=client,
-                model=args.model,
-                effort=args.effort,
-                on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
-                on_results=lambda results: _cache_results(results, args.cache_dir),
-            )
+            try:
+                batched = extract_menus_batch(
+                    need,
+                    client=client,
+                    model=args.model,
+                    effort=args.effort,
+                    on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
+                    on_results=lambda results: _cache_results(results, args.cache_dir),
+                )
+            except Exception as e:  # noqa: BLE001 - batches already billed stay cached
+                failures.append(f"batch: {type(e).__name__}: {e}")
+                print(f"FAIL  batch: {e}", file=sys.stderr)
+                batched = {}
     menus = list(existing)
-    failures = list(skipped)
+    results_by_doc: dict[int, tuple[list, list] | Exception] = {}
+    CHECKPOINT_EVERY = 25
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {
-            pool.submit(_process, d, args, client, batched.get(d.sha256)): d
-            for d in todo
+            pool.submit(_process, d, args, client, batched.get(d.sha256)): i
+            for i, d in enumerate(todo)
         }
         for fut in as_completed(futures):
-            doc = futures[fut]
+            i = futures[fut]
+            doc = todo[i]
             try:
                 new, notes = fut.result()
             except Exception as e:  # noqa: BLE001 - one bad document shouldn't stop a batch
                 failures.append(f"{doc.path}: {type(e).__name__}: {e}")
                 print(f"FAIL  {doc.path}: {e}", file=sys.stderr)
                 continue
-            # Replace, not append: canonical JSON keeps its records' original
-            # provenance, so a rerun can't tell it was done and reprocesses it.
-            ids = {m.menu_id for m in new}
-            menus = [m for m in menus if m.menu_id not in ids] + new
+            results_by_doc[i] = (new, notes)
             if notes:
                 doc_notes[doc.path] = notes
             print(f"done  {doc.path}: {len(new)} menu(s)")
-            write_menus(menus, out)  # checkpoint after every document
+            if len(results_by_doc) % CHECKPOINT_EVERY == 0:
+                write_menus(_assembled(menus, todo, results_by_doc), out)
 
+    menus = _assembled(menus, todo, results_by_doc)
     write_menus(menus, out)
     review = out.with_suffix(".review.md")
     review.write_text(review_report(menus, doc_notes, failures))
     print(f"wrote {len(menus)} menu(s) to {out}; review notes in {review}")
-    return 1 if failures and not menus else 0
+    return 1 if failures else 0
 
 
 def review_report(

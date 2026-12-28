@@ -9,10 +9,13 @@ bold 12-character string.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 from pathlib import Path
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
+
+from .redact import flags, scrub
 
 LEGEND = (
     "T<n> text of n chars (b=bold, i=italic, U=all caps, :=ends with colon, "
@@ -55,13 +58,21 @@ def _cell_code(cell) -> str:
     return code
 
 
+def _safe_name(path: str | Path) -> str:
+    """A file's name can name a client ("Goldberg_menu.pdf"), and this report is
+    documented as safe to share, so print a hash of it instead."""
+    name = Path(path).name
+    digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:12]
+    return f"{digest}{Path(name).suffix}"
+
+
 def describe_workbook(
     path: str | Path, *, max_rows: int = 40, show_headers: bool = False
 ) -> str:
     # formulas: data_only=True reads cached values; F marks formulas never calculated.
     wb = load_workbook(path, data_only=True)
     lines = [
-        f"# {Path(path).name}: {len(wb.worksheets)} sheet(s)",
+        f"# {_safe_name(path)}: {len(wb.worksheets)} sheet(s)",
         f"legend: {LEGEND}",
         "",
     ]
@@ -95,7 +106,9 @@ def describe_workbook(
                 + " ".join(f"{c:>5}" for c in codes)
             )
             if show_headers and not shown_header and r_idx <= 15:
-                # A header row: at least three short labels and nothing else.
+                # A header row: at least three short labels and nothing else. Client
+                # details in a row of names must not print, so skip rows whose labels
+                # flag for review, and scrub what does print.
                 labels = [str(c.value).strip() for c in row if c.value is not None]
                 if (
                     len(labels) >= 3
@@ -103,8 +116,10 @@ def describe_workbook(
                         isinstance(c.value, str) for c in row if c.value is not None
                     )
                     and all(len(t) <= 20 for t in labels)
+                    and not any(flags(label) for label in labels)
                 ):
-                    lines.append("     header text: " + " | ".join(labels))
+                    cleaned = [scrub(label)[0].strip() for label in labels]
+                    lines.append("     header text: " + " | ".join(cleaned))
                     shown_header = True
         if ws.max_row > max_rows:
             lines.append(f"... {ws.max_row - max_rows} more row(s)")
