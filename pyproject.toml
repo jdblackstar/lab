@@ -1,18 +1,28 @@
 [project]
 name = "lab"
 version = "0.1.0"
-description = "Open verifiers v1 evals: xmage-poc, dbt-debugger, and menu-taste"
+description = "Open verifiers v1 evals: xmage-poc, dbt-debugger, menu-taste, and sql-traps"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
+    # AGENTS.md says the root project "only holds workspace tooling such as ruff", but
+    # scripts/smoke_xmage_poc_eval.py imports verifiers.v1, so the root venv carries it.
     "verifiers>=0.4.0",
 ]
 
 [dependency-groups]
 dev = [
-    "ruff>=0.15.8",
+    "ruff==0.15.8",
 ]
 
 [tool.ruff]
 extend-exclude = ["external"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = [
+    # Deliberate: E501 line-too-long stays unenforced (205 latent over-long lines);
+    # recorded here so the exclusion is explicit instead of version-dependent.
+    "E501",
+]

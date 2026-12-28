@@ -48,7 +48,7 @@ smoke_artifact() {
   uv venv --python "$SMOKE_PYTHON_BIN" "$venv_dir"
 
   echo "==> [$env_id] install Prime CLI into isolated venv"
-  uv pip install --python "$venv_dir/bin/python" prime
+  uv pip install --python "$venv_dir/bin/python" 'prime==0.14.0'
 
   echo "==> [$env_id] install built wheel into isolated venv"
   uv pip install --python "$venv_dir/bin/python" "$wheel"
@@ -67,9 +67,14 @@ import os
 import sys
 
 summary = json.load(open(sys.argv[1]))
-unchecked = summary["total"] > 0 and summary["outcomes"]["unchecked"] == summary["total"]
-if summary["valid_rate"] != 1.0 and not (os.environ["SMOKE_ALLOW_UNCHECKED"] == "1" and unchecked):
-    sys.exit(f"vf-validate: not every task is valid: {summary['checks']}")
+outcomes = summary.get("outcomes", {})
+unchecked = outcomes.get("unchecked", 0)
+allowed = os.environ.get("SMOKE_ALLOW_UNCHECKED") == "1"
+all_unchecked = summary.get("total", 0) > 0 and unchecked == summary.get("total", 0)
+if summary.get("valid_rate") != 1.0 and not (allowed and all_unchecked):
+    sys.exit(f"vf-validate: not every task is valid: {summary.get('checks')}")
+if unchecked and not allowed:
+    sys.exit(f"vf-validate: {unchecked} unchecked task(s) need SMOKE_ALLOW_UNCHECKED=1: {summary.get('checks')}")
 PY
   )
 }
@@ -84,10 +89,19 @@ smoke_artifact sql_traps sql_traps sql-traps --runtime.type subprocess -n 1
 # xmage-poc needs Python 3.12+. Building its wheel downloads the pinned runtime; this
 # checks that the installed wheel resolves (it has no gold or noop checks). The
 # xmage-smoke CI job checks the wheel's contents and starts its engine with Java.
-if "$SMOKE_PYTHON_BIN" -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+xmage_artifact_leg() {
   SMOKE_ALLOW_UNCHECKED=1 smoke_artifact xmage_poc xmage_poc xmage-poc --runtime.type subprocess
+}
+if "$SMOKE_PYTHON_BIN" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+  xmage_artifact_leg
 else
-  echo "==> skip xmage-poc: it needs Python 3.12+, but $SMOKE_PYTHON_BIN is $("$SMOKE_PYTHON_BIN" -V)"
+  xmage_py="$(uv python find 3.12 2>/dev/null || true)"
+  if [[ -n "$xmage_py" ]] && "$xmage_py" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+    SMOKE_PYTHON_BIN="$xmage_py" xmage_artifact_leg
+  else
+    echo "==> FAIL skip xmage-poc: it needs Python 3.12+, but $SMOKE_PYTHON_BIN is $("$SMOKE_PYTHON_BIN" -V 2>&1)" >&2
+    exit 1
+  fi
 fi
 
 echo "==> OK"

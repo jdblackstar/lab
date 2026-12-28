@@ -6,18 +6,29 @@ XMAGE_SMOKE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$XMAGE_SMOKE_ROOT"
 export PATH="$XMAGE_SMOKE_ROOT/.venv/bin:$PATH"
 
+# xmage_poc requires Python 3.12+; fail fast instead of cryptic import errors later.
+python -c 'import sys; sys.exit(sys.version_info < (3, 12))' || {
+  echo "smoke_xmage_poc.sh needs Python 3.12+, found $(python -V 2>&1)" >&2
+  exit 1
+}
+
 # Installing downloads the JAR pinned in release.json and verifies its checksum.
 prime env install xmage-poc --no-upgrade --plain
 # The pinned release must be built from this checkout's bridge and XMage revision;
 # otherwise cut a new xmage-runtime-v* release and pin it.
 python - <<'PY'
-import json, sys
+import hashlib, json, sys
 sys.path.insert(0, 'scripts')
 from build_xmage_poc import REVISION, bridge_source_sha256
 build = json.loads(open('environments/xmage_poc/xmage_poc/runtime/build.json').read())
 assert build['xmage_revision'] == REVISION, build['xmage_revision']
 assert build['bridge_source_sha256'] == bridge_source_sha256(), (
-    'release.json pins a runtime built from other bridge sources; release and pin a new one'
+    'build.json pins a runtime built from other bridge sources; release and pin a new one'
+)
+jar = 'environments/xmage_poc/xmage_poc/runtime/xmage-poc.jar'
+actual = hashlib.sha256(open(jar, 'rb').read()).hexdigest()
+assert build['jar_sha256'] == actual, (
+    f'build.json pins jar sha256 {build["jar_sha256"]}, runtime carries {actual}'
 )
 PY
 # Resolve the v1 plugin, then check Java and the bridge as an eval's startup does.
