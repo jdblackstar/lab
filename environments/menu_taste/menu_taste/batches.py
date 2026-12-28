@@ -53,16 +53,21 @@ def _family_members(records: list[dict]) -> dict[str, frozenset[str]]:
     return {menu: frozenset(members[find(menu)]) for menu in parent}
 
 
-def make_batches(records: list[dict], size: int, seed: int = 0) -> list[list[dict]]:
+def make_batches(
+    records: list[dict], size: int, seed: int = 0, limit: int | None = None
+) -> list[list[dict]]:
     """Group questions for a reader that answers several at once (one subagent per batch).
 
     Two questions from the same menu (or versions of it, transitively) never share a
     batch: one would show the dish the other hides. Nor does a question share a batch
     with any question whose text contains its hidden dish.
     """
-    order = list(records)
-    random.Random(f"{seed}:batches").shuffle(order)
+    # A version left out of the sample can still connect two sampled menus.
     families = _family_members(records)
+    order = list(records)
+    if limit:
+        order = random.Random(f"{seed}:limit").sample(records, min(limit, len(records)))
+    random.Random(f"{seed}:batches").shuffle(order)
     batches: list[list[dict]] = []
     for rec in order:
         related = families.get(rec["info"]["menu_id"], frozenset())
@@ -109,14 +114,10 @@ def write_batches(
     questions: str, out: str, size: int, rotation: int, limit: int | None, seed: int
 ) -> list[Path]:
     records = load_question_set(questions)
-    if limit:
-        records = random.Random(f"{seed}:limit").sample(
-            records, min(limit, len(records))
-        )
     out_dir = Path(out)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths, ids = [], {}
-    for i, batch in enumerate(make_batches(records, size, seed)):
+    for i, batch in enumerate(make_batches(records, size, seed, limit)):
         path = out_dir / f"batch-{i:03d}.md"
         header = BATCH_HEADER.format(system=SYSTEM_PROMPT, n=len(batch))
         path.write_text(header + "".join(_question(r, rotation) for r in batch))

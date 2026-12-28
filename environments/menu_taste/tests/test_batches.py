@@ -77,6 +77,26 @@ def test_two_questions_from_one_menu_never_share_a_batch():
     )
 
 
+def test_batch_limit_preserves_links_through_unsampled_versions(tmp_path):
+    # Seed 0 samples A and D. Only the unsampled B and C link their families.
+    menus = ["A", "B", "C", "D"]
+    records = [
+        {
+            "id": f"q-{i:010}",
+            "info": {"menu_id": m, "target": f"Tart {m}"},
+            "related_menu_ids": menus[max(0, i - 1) : i + 2],
+            "menu_text": "- Toast",
+            "options": [f"Tart {m}", "Cake"],
+            "answer_index": 0,
+        }
+        for i, m in enumerate(menus)
+    ]
+    questions = tmp_path / "questions.jsonl"
+    questions.write_text("".join(json.dumps(r) + "\n" for r in records))
+    paths = write_batches(str(questions), str(tmp_path), 2, rotation=0, limit=2, seed=0)
+    assert len(paths) == 2
+
+
 def _run_rows(text):
     """The ``| Run | ...`` table as {label: {column: cell}}, keyed by header."""
     lines = text.splitlines()
