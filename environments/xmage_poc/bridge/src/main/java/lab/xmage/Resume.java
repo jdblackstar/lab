@@ -593,6 +593,161 @@ final class Resume {
         }
     }
 
+
+    /**
+     * Continue a recorded game from a decision checkpoint with live seats: the
+     * engine state is exactly the losing position, and both bridge players talk
+     * to their controllers over stdin/stdout like a fresh game. By default the
+     * rest of the game (hidden hands and library order included) is the
+     * recorded one, not resampled.
+     *
+     * <p>With --shuffle-seed=N, what the deciding seat cannot see is resampled
+     * as {@link #rollout} does it ({@link #determinize}, seeded through
+     * RandomUtil), so continuations from one checkpoint draw differently. Both
+     * seats' later in-game shuffles are reseeded too: BridgePlayer canonicalizes
+     * the library before each shuffle, so its recorded shuffle stream would
+     * otherwise restore the recorded order.
+     */
+    static JsonObject continueGame(Recording rec, int number, Map<String, String> opt) throws Exception {
+        JsonObject start = rec.decision(number);
+        JsonObject observation = start.getAsJsonObject("observation");
+        if (!resumable(observation)) {
+            throw new IllegalArgumentException("Decision " + number + " cannot be resumed: " + observation.get("query_type"));
+        }
+        // Only create a temp directory when no --output was given.
+        Path out = opt.containsKey("output") ? Paths.get(opt.get("output")) : Files.createTempDirectory("xmage-continue-");
+        boolean tempOut = !opt.containsKey("output");
+        boolean keepRecording = false;
+        String exception = null;
+        boolean recorded = false;
+        try {
+            String mode = opt.getOrDefault("recording-mode", "full_audit");
+            if (!mode.equals("full_audit") && !mode.equals("benchmark")) throw new IllegalArgumentException("Unknown recording mode: " + mode);
+            int turnCap = Integer.parseInt(opt.getOrDefault("turn-cap", "0"));
+            Long shuffleSeed = opt.containsKey("shuffle-seed") ? Long.valueOf(opt.get("shuffle-seed")) : null;
+            RecordedGame game = new RecordedGame(rec.saved(start));
+            if (turnCap > 0) {
+                game.getOptions().stopOnTurn = game.getTurnNum() + turnCap;
+                game.getOptions().stopAtStep = PhaseStep.UNTAP;
+            }
+            Channel channel = new Channel();
+            channel.decision = number - 1;
+            List<UUID> seats = new ArrayList<>();
+            for (JsonElement id : rec.manifest.getAsJsonArray("players")) seats.add(UUID.fromString(id.getAsString()));
+            for (UUID id : seats) channel.objectOrder.put(id, channel.objectOrder.size());
+            requireBridgeSeats(rec.manifest, seats);
+            for (UUID id : seats) {
+                Player saved = game.getPlayer(id);
+                if (!(saved instanceof BridgePlayer)) throw new IllegalArgumentException("Seat " + id + " is not a bridge player: " + saved.getClass().getName());
+                BridgePlayer bridgeSaved = (BridgePlayer) saved;
+                List<Map.Entry<UUID, Integer>> order = new ArrayList<>(bridgeSaved.cardOrder.entrySet());
+                order.sort(Map.Entry.comparingByValue());
+                for (Map.Entry<UUID, Integer> e : order) channel.objectOrder.put(e.getKey(), channel.objectOrder.size());
+                game.getState().getPlayers().put(id, new BridgePlayer(bridgeSaved, channel));
+            }
+            if (shuffleSeed != null) {
+                // Determinize relative to the seat that owns the start decision, as rollout does.
+                UUID actor = UUID.fromString(observation.get("player_id").getAsString());
+                JsonElement before = playerView(game, actor);
+                stripClock(before);
+                RandomUtil.setSeed(shuffleSeed);
+                determinize(game, actor);
+                for (UUID id : seats) {
+                    BridgePlayer seat = (BridgePlayer) game.getPlayer(id);
+                    seat.deckSeed = seat.deckSeed * 1_000_003L + shuffleSeed + 1;
+                }
+                // Determinize only touches what the actor cannot see; a revealed top
+                // card or a visible opponent hand would make it change the seat's view.
+                JsonElement after = playerView(game, actor);
+                stripClock(after);
+                if (!before.equals(after)) {
+                    throw new IllegalArgumentException("Decision " + number + ": --shuffle-seed would change what the deciding seat sees");
+                }
+            }
+            game.addPlayerQueryEventListener(e -> { if (e.getQueryType() != PlayerQueryEvent.QueryType.PERSONAL_MESSAGE) channel.pending = e; });
+            out.resolve("internal").toFile().mkdirs();
+            Files.write(out.resolve("internal/manifest.json"), GSON.toJson(recordingManifest(rec.manifest, mode)).getBytes(StandardCharsets.UTF_8));
+            try (Recorder recorder = new Recorder(out, game, mode)) {
+                recorded = true;
+                channel.recorder = recorder;
+                game.recorder = recorder;
+                recorder.capture(game, "start", new JsonObject());
+                try {
+                    finishBeginStep(game);
+                    if (!game.checkIfGameIsOver()) game.resume();
+                } catch (RuntimeException e) {
+                    exception = String.valueOf(e.getCause() != null ? e.getCause() : e);
+                    System.err.println(exception);
+                    keepRecording = true;
+                }
+                recorder.capture(game, "end", new JsonObject());
+                if (game.technicalFailure != null) keepRecording = true;
+                JsonObject result = object("type", "result", "ended", game.hasEnded(),
+                    "winner", game.getWinner(), "starting_player", rec.manifest.get("starting_player").getAsString(),
+                    "errors", game.getTotalErrorsCount(), "technical_failure", game.technicalFailure,
+                    "decisions", channel.decision, "snapshots", recorder.sequence, "shuffle_seed", shuffleSeed);
+                if (exception != null) result.addProperty("exception", exception);
+                if (tempOut && keepRecording) result.addProperty("output", out.toString());
+                JsonArray outcomes = new JsonArray();
+                for (Player p : game.getPlayers().values()) {
+                    outcomes.add(object("id", p.getId(), "name", p.getName(), "won", p.hasWon(), "lost", p.hasLost()));
+                }
+                result.add("players", outcomes);
+                Files.write(out.resolve("internal/result.json"), GSON.toJson(result).getBytes(StandardCharsets.UTF_8));
+                System.out.println(GSON.toJson(result));
+                System.out.flush();
+                return result;
+            }
+        } catch (Exception e) {
+            if (recorded) keepRecording = true;
+            throw e;
+        } finally {
+            if (tempOut && !keepRecording) {
+                try { deleteTree(out); } catch (IOException ignored) { /* best effort */ }
+            }
+        }
+    }
+
+    /**
+     * The source run's manifest copied for a continuation, with the keys that
+     * describe the recording rewritten for {@code mode}: the source is always
+     * full_audit (Recording requires it), so copying it verbatim would report
+     * full_audit checkpoints that a benchmark continuation never writes.
+     * PocMain.manifest writes the same keys per mode for a fresh game.
+     */
+    static JsonObject recordingManifest(JsonObject source, String mode) {
+        JsonObject manifest = source.deepCopy();
+        boolean fullAudit = mode.equals("full_audit");
+        manifest.addProperty("recording_mode", mode);
+        manifest.addProperty("checkpoint_format", fullAudit
+            ? "gzip Java serialization of complete Game graph; transport fields are transient"
+            : "none; decision projections are not restorable engine checkpoints");
+        manifest.addProperty("coverage", fullAudit
+            ? "two 60-card decks; limited query adapter; full checkpoints at game events, updates, decisions, start and end"
+            : "two 60-card decks; limited query adapter; JSON projections at every decision, start and end; compact event log; no restoration or hidden-state counterfactual audit");
+        manifest.addProperty("privacy_audit", fullAudit
+            ? "all delivered observations/actions compared to paired decision projections; hidden IDs and public counts checked; fixture-limited"
+            : "benchmark privacy audit retains every decision's engine projection, not event/update projections or restorable engine graphs");
+        return manifest;
+    }
+
+    /**
+     * Every seat must be a bridge controller seat named by the manifest: an
+     * engine AI seat or an unlisted player would die with ClassCastException
+     * where the code casts to BridgePlayer.
+     */
+    static void requireBridgeSeats(JsonObject manifest, List<UUID> seats) {
+        Set<UUID> bridge = new HashSet<>();
+        JsonElement listed = manifest.get("bridge_players");
+        if (listed != null) for (JsonElement id : listed.getAsJsonArray()) bridge.add(UUID.fromString(id.getAsString()));
+        else bridge.addAll(seats);
+        for (UUID id : seats) {
+            if (!bridge.contains(id)) {
+                throw new IllegalArgumentException("Seat " + id + " is not a bridge controller seat; continuing needs live bridge seats for every player");
+            }
+        }
+    }
+
     static JsonObject rollout(Recording rec, int number, Map<String, String> opt) throws Exception {
         JsonObject start = rec.decision(number);
         JsonObject observation = start.getAsJsonObject("observation");
@@ -766,6 +921,9 @@ final class Resume {
                 System.out.println(GSON.toJson(report));
                 System.out.flush();
             }
+        } else if (args[0].equals("continue")) {
+            Map<String, String> opt = PocMain.options(args, 3, "output", "turn-cap", "recording-mode", "shuffle-seed");
+            continueGame(rec, Integer.parseInt(args[2]), opt);
         } else {
             Map<String, String> opt = PocMain.options(args, 3, "playouts", "seed", "policy", "skill", "turn-cap", "determinize", "candidates");
             System.out.println(GSON.toJson(rollout(rec, Integer.parseInt(args[2]), opt)));

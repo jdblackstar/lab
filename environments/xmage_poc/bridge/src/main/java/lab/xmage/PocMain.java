@@ -36,6 +36,8 @@ import static lab.xmage.Json.object;
  * verify &lt;output&gt;                       restore and audit a full_audit recording
  * inspect &lt;checkpoint.game.gz&gt;          print one checkpoint's engine summary
  * replay &lt;output&gt; &lt;decision&gt;...|all|resumable   resume decisions with the recorded answers
+ * continue &lt;output&gt; &lt;decision&gt; [--output=DIR --turn-cap=N --recording-mode=M --shuffle-seed=S]
+ *     resume with live seats from a checkpoint; --shuffle-seed resamples what the deciding seat cannot see
  * rollout &lt;output&gt; &lt;decision&gt; [--playouts=N ...]  play out every candidate action
  * &lt;output&gt; &lt;seed&gt; &lt;deck_a&gt; &lt;deck_b&gt; [--recording-mode=full_audit|benchmark]
  *     [--starting-player=player_a|player_b] [--engine-ai-seat=none|player_a|player_b]
@@ -60,6 +62,7 @@ public final class PocMain {
                 return;
             case "replay":
             case "rollout":
+            case "continue":
                 Resume.main(args);
                 return;
             default:
