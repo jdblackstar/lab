@@ -65,7 +65,7 @@ The eval exits 0 even when rollouts fail, so check each run's trace index as the
 | --- | --- |
 | [`environments/`](environments) | One project per eval, each with its own `pyproject.toml`, `uv.lock`, README, and tests |
 | [`packages/ratings/`](packages/ratings) | `lab-ratings`, a tool that fits Elo ratings from the match records the evals write to their traces |
-| [`configs/`](configs) | Eval configs for xmage-poc; GEPA config for menu-taste; RL configs for menu-taste and xmage-poc |
+| [`configs/`](configs) | Eval configs for xmage-poc, and GEPA and RL configs for menu-taste |
 | [`scripts/`](scripts) | The pinned prime-rl eval runner, an OpenAI-compatible proxy to Anthropic's Message Batches API, the XMage runtime build, and CI smoke tests |
 | [`.github/workflows/`](.github/workflows) | Tests for every project, Prime install and validation smoke tests, and the XMage runtime release |
 | [`.prime/skills/`](.prime/skills) | Agent skills for building and evaluating environments, copied unchanged from verifiers v0.4.0 |

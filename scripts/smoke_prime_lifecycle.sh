@@ -5,9 +5,9 @@
 # Usage (from repo root):
 #   ./scripts/smoke_prime_lifecycle.sh
 #
-# Optional: set PRIME_API_KEY to also run a minimal prime-rl eval (one task, one rollout,
-# uploaded to the Prime platform) through scripts/prime_rl_eval.sh, which needs Python
-# 3.12. Without it, only install + model-free ``vf-validate`` (setup, gold, noop) run.
+# Optional: set PRIME_API_KEY to also run a minimal prime-rl eval (one task, one rollout)
+# through scripts/prime_rl_eval.sh, which needs Python 3.12. Without the key, only
+# install + model-free ``vf-validate`` (setup, gold, noop) run.
 
 set -euo pipefail
 
@@ -107,7 +107,10 @@ if python -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; the
 else
   xmage_py="$(uv python find 3.12 2>/dev/null || true)"
   if [[ -n "$xmage_py" ]] && "$xmage_py" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
-    PATH="$(dirname "$xmage_py"):$PATH" xmage_leg
+    # Prime picks the project venv for installs; PATH selects its vf-validate.
+    xmage_venv="$OUT_ROOT/xmage-venv"
+    uv venv --python "$xmage_py" "$xmage_venv"
+    UV_PROJECT_ENVIRONMENT="$xmage_venv" VIRTUAL_ENV="$xmage_venv" PATH="$xmage_venv/bin:$PATH" xmage_leg
   else
     echo "==> FAIL skip xmage-poc: it needs Python 3.12+, but $(command -v python) is $(python -V 2>&1)" >&2
     exit 1
