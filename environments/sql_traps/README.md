@@ -27,16 +27,16 @@ A task is one trap on one seed (`<trap>-<seed>`). Its prompt shows that seed's s
 | Name | Kind | Meaning |
 | --- | --- | --- |
 | `execution_match` | reward (weight 1) | 1 if the answer's rows match the gold rows on **both** the task's warehouse and a check warehouse, else 0 |
-| `sql_error` | metric | 1 if the reply has no ```` ```sql ```` block or the query fails |
+| `sql_error` | metric | 1 if the reply has no ```` ```sql ```` block, the query fails, or it returns more than 10,000 rows |
 | `timeout` | metric | 1 if the query hit the 10 s timeout |
 | `trap_hit` | metric | 1 if the answer matches the naive query's answer on both warehouses |
-| `trivial` | metric | 1 if the answer returns no rows or a single 0, 1 or NULL |
+| `trivial` | metric | 1 if the answer returns no rows or a single 0, 1 or NULL on the task warehouse |
 
 Metrics are logged and do not count toward the reward.
 
-The check warehouse is the first seed from `seed + 1,000,000` up whose gold answer differs from the task warehouse's. A number read off the sample rows, or the right answer hard-coded as a literal, therefore fails on one of the two. Rows compare as sets: row order and duplicate rows are ignored, column names are ignored, and column order counts. Numbers compare as floats within half a cent, so `7` equals `7.0` and a value rounded to 2 decimals matches the unrounded one. A timestamp at midnight equals its date.
+The check warehouse is the first seed from `seed + 1,000,000` up (at most 20 candidates) whose gold answer differs from the task warehouse's; when none does, the reply is scored `sql_error` instead of crashing the rollout. A number read off the sample rows, or the right answer hard-coded as a literal, therefore fails on one of the two. Rows compare as sets: row order and duplicate rows are ignored, column names are ignored, and column order counts. Numbers compare as floats within half a cent, so `7` equals `7.0` and a value rounded to 2 decimals matches the unrounded one. A timestamp at midnight equals its date; a tz-aware one is converted to UTC wall clock first, so it equals its UTC date.
 
-Each query runs on a fresh DuckDB file opened read-only. File access, extensions and settings changes are disabled, memory is capped at 512 MB, the session time zone is UTC, and a query is interrupted after 10 s. An answer must be exactly one statement.
+Each query runs on its own read-only connection to the task's warehouse database file. File access, extensions and settings changes are disabled, memory is capped at 512 MB, the session time zone is UTC, and a query is interrupted after 10 s. An answer must be exactly one statement.
 
 ## Results
 

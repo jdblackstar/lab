@@ -12,9 +12,9 @@ import asyncio
 from typing import Any
 
 import verifiers.v1 as vf
+from pydantic import Field
 
 from sql_traps.scoring import extract_sql, grade
-from sql_traps.validate import validate_spec
 from sql_traps.warehouse import TRAPS, build_spec, render_prompt
 
 METRICS = ("sql_error", "timeout", "trap_hit", "trivial")
@@ -55,6 +55,8 @@ class SqlTrapsTask(vf.Task[SqlTrapsData]):
         """Gold check: the spec validates, the gold query scores 1, and the naive
         query scores 0 with ``trap_hit``."""
         data = self.data
+        from sql_traps.validate import validate_spec
+
         if errors := validate_spec(build_spec(data.trap, data.seed)):
             raise ValueError(f"invalid spec: {errors}")
         trap = TRAPS[data.trap]
@@ -73,7 +75,7 @@ class SqlTrapsTask(vf.Task[SqlTrapsData]):
 class SqlTrapsConfig(vf.TasksetConfig):
     seeds_per_trap: int = 4
     """Tasks per trap, one per warehouse seed."""
-    base_seed: int = 0
+    base_seed: int = Field(0, ge=0)
     """First warehouse seed; tasks use ``base_seed`` to ``base_seed + seeds_per_trap - 1``."""
 
 
@@ -122,5 +124,5 @@ class SqlTrapsEnv(vf.SingleAgentEnv, vf.Env[SqlTrapsEnvConfig]):
                 raise ValueError(
                     f"sql-traps needs a harness that can't run code; {role!r} uses "
                     f"{harness_config.id!r}, which could read the gold queries. Use "
-                    "--env.agent.harness.id null."
+                    f"--env.{role}.harness.id null."
                 )
