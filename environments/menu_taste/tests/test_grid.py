@@ -217,8 +217,8 @@ def test_dishes_that_name_another_course_leave_an_entree_list_without_headers():
     ]
     assert by_course[Course.salad] == ["Market Greens Salad"]
     assert by_course[Course.dessert] == ["Oatmeal Cookies"]
-    chicken = menu.sections[0].items[0]
-    assert (chicken.description, chicken.dietary) == (
+    quail = menu.sections[0].items[0]
+    assert (quail.description, quail.dietary) == (
         "romesco",
         [Dietary.gluten_free, Dietary.dairy_free],
     )
