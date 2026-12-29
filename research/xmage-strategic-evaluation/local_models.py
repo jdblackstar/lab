@@ -35,6 +35,8 @@ PLANS = {
     "smoke1": (Q1, None, 99031, 1, 2),
     "label4": (Q4, None, 99031, 1, 2),
     "label1": (Q1, None, 99031, 1, 2),
+    "commit4": (Q4, None, 99031, 1, 2),
+    "commit1": (Q1, None, 99031, 1, 2),
 }
 PIN = "d61df5690af1ccc2019c844403f8d2f2c5ed3273"
 MARKER = "\nActions (choose index):\n"
@@ -48,16 +50,22 @@ def grammar(text, mode="index"):
     indices = [int(row.split(":", 1)[0].strip()) for row in rows]
     if sorted(indices) != list(range(len(rows))) or len(indices) < 2:
         raise ValueError("Ambiguous or automatic action list")
-    if mode == "label":
+    if mode in ("label", "commit"):
         # The prefix comes entirely from the offered option, verb first.
         # The answer index disambiguates duplicates even after truncation.
         options = []
         for i, row in zip(indices, rows, strict=True):
             label = row.split(":", 1)[1].strip().split(" [", 1)[0][:52]
+            if mode == "commit" and label.startswith(
+                ("remove_attacker |", "remove_blocker |")
+            ):
+                continue
             option = (
                 " " + label + ". <answer>" + json.dumps({"action": i}) + "</answer>"
             )
             options.append(json.dumps(option))
+        if not options:
+            raise ValueError("No remaining legal choice")
         return 'root ::= "I choose" (' + " | ".join(options) + ")", len(rows)
     if mode != "index":
         raise ValueError(mode)
@@ -242,8 +250,12 @@ def run(phase):
     import httpx
 
     plan = PLANS[phase]
-    mode = "label" if phase.startswith("label") else "index"
-    limit = 96 if mode == "label" else 32
+    mode = (
+        "index"
+        if phase.startswith("smoke")
+        else ("label" if phase.startswith("label") else "commit")
+    )
+    limit = 32 if mode == "index" else 96
     if plan[1] and not (STUDY / "results/local_forecasts.json").is_file():
         raise RuntimeError("Record model forecasts before direct play")
     folder = PRIVATE / phase
