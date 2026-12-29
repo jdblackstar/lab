@@ -1,0 +1,3 @@
+phase,seed,role,left,right,seat,attempt,status,reason,resolution
+mirror_bots,2028,0,scripted_v1,scripted_v1,player_a,1,incomplete,JSONDecodeError during termination,rerun same cell
+mirror_bots,2028,0,scripted_v1,scripted_v1,player_a,2,audited,,first valid game

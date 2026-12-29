@@ -80,15 +80,13 @@ def dense(scores, model, X, edge):
     d = X.shape[-1]
     y = scores[:, training].sum(0).ravel()
     A = X[training].reshape(-1, d)
-    weight = np.full(len(y), len(scores), float)
+    # One virtual draw per non-script player split over the four roles,
+    # shared by all dense designs, including those with a ridge penalty.
+    virtual = np.repeat([0.25 if pair in SPOKES else 0.0 for pair in TRAIN], 4)
+    weight = len(scores) + virtual[np.repeat(training, 4)]
+    y = y + 0.5 * (weight - len(scores))
     ridge = np.zeros(d)
     if model in ("scalar", "common"):
-        # Exactly one virtual draw per agent vs the script, split over roles.
-        # Use a zero role offset for the virtual game.
-        virtual = np.eye(len(PANEL), d)
-        y = np.r_[y, np.full(len(virtual), 0.5)]
-        weight = np.r_[weight, np.ones(len(virtual))]
-        A = np.vstack((A, virtual))
         ridge[len(PANEL) :] = 1
     else:
         ridge[: 4 * len(POOL)] = 1

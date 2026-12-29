@@ -67,3 +67,9 @@ Full model calibration began after f65284c, pinned local inference. The first Q4
 ### 08:16–08:21 · Independent position proxy
 
 Reviewed the deck-dependent canonical shuffle and compared bridge code and deck files to bd0ea88. The additional secondary study in [DIFFICULTY.md](DIFFICULTY.md) was committed at 6f2e238 before launching fresh scripted mirrors on the three extra panels. The arena change only extends retention of scripted opening examples for this assessment. The question is whether a separate game on the same shuffle adds predictive information beyond knowing the roles. The position proxy is unavailable to the players. Wrote the opening, model and optimization analyses. Ran 31 tests including synthetic balanced panels in temporary directories, with leave-one-out logic, strict audit handling and structural repeats.
+
+### 08:26–08:31 · Selection rule, figures and a technical stop
+
+Recorded [a second optimization question](SELECTION.md) in d6f0e9b before the first search stage completed. That rule only compares members of the menu produced by search. Wrote and visually checked the historical, failure-map, decision and power figures. Aligned all dense calibration models on one virtual draw per spoke, split equally among its four roles. An earlier draft only applied the virtual draw to scalar dense models. No heuristic calibration scores had been examined, and no validation fit had been computed.
+
+The two-worker scripted mirror process exited 143 at 08:29:42 with 108 valid games and one incomplete JSON message on seed 2028 White/play. Cause of the termination is unknown. Preserved the recorded error, private directory and all valid rows. Resumed the same manifest at 08:30:22. The previously missing cell passed the audit on retry, with no changes to the policies or seed. See data/attempts.csv. Check for any new errors at panel completion. No inference was used by this control.

@@ -208,3 +208,20 @@ def test_all_omissions_preserve_the_role_intercept():
     y = np.array([0.12, 0.15, 0.20, 0.37]) + x * 0.4
     weights = (1 - np.eye(len(y))) / (len(y) - 1)
     np.testing.assert_allclose(coefficient(x, y, weights), 0.4)
+
+
+def test_fixed_menu_uses_disjoint_positions(monkeypatch, tmp_path):
+    import selection
+    import common
+
+    monkeypatch.setattr(common, "OUT", tmp_path)
+    scores = np.zeros((64, 3, 5))
+    scores[:32, 1, 0] = 1
+    scores[:32, 2, 1:3] = 1
+    scores[32:, 2, 3:] = 0.75
+    scores[32:, 1, 3:] = 0.25
+    selection.compare(scores, ["a", "b", "c"])
+    observed = common.csv_rows(tmp_path / "menu_observed.csv")
+    assert [r["chosen"] for r in observed] == ["a", "b", "c", "c"]
+    assert float(observed[2]["raid_swarm_vs_script"]) == 0.5
+    assert len(common.csv_rows(tmp_path / "menu_resampling.csv")) == 12
