@@ -81,6 +81,7 @@ def rebuild(tmp, *, baseline=False):
         run("confirm.py", "freeze")
         run("confirm.py", "results")
         run("split.py", "freeze")
+        run("rematch.py", "freeze")
         run("split.py", "results")
         run("model_choice.py", "freeze")
         run("localfit.py")
@@ -96,6 +97,7 @@ def rebuild(tmp, *, baseline=False):
         run("allocation.py")
         run("ordering.py")
         run("cycle_strength.py")
+        run("rematch.py", "results")
         run("combined.py")
         # Derive the trajectory from search scores, without starting any JVM.
         run(

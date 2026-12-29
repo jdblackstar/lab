@@ -32,6 +32,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
 | How strong a cycle could be hiding in these data? | [All lengths on balanced and role graphs](results/cycle_strength.csv), [algorithm](cycle_strength.py) |
+| Can one densely measured rating vector predict all rematches? | [Design](REMATCH.md), [package ratings](results/rematch_forecasts.json), [fresh rematches](results/rematch_edges.csv), [tests on two fixed orders](results/rematch.json) |
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
 | Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
@@ -108,10 +109,13 @@ set -e
 .venv/bin/python repeats.py
 .venv/bin/python confirm.py freeze
 .venv/bin/python split.py freeze
+.venv/bin/python rematch.py freeze
 # Save the three selected hypotheses and the fixed-budget forecasts before the new games.
 ./local.sh confirm.py a --workers 8
 ./local.sh confirm.py b --workers 8
 ./local.sh split.py play --workers 2
+./local.sh rematch.py script --workers 8
+./local.sh rematch.py peers --workers 8
 .venv/bin/python confirm.py results
 .venv/bin/python split.py results
 
@@ -196,6 +200,7 @@ done
 .venv/bin/python allocation.py
 .venv/bin/python ordering.py
 .venv/bin/python cycle_strength.py
+.venv/bin/python rematch.py results
 .venv/bin/python combined.py
 .venv/bin/python panel_figures.py
 ```

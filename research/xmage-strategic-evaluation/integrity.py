@@ -196,6 +196,8 @@ def main():
         "confirm_a",
         "confirm_b",
         "split",
+        "rematch_script",
+        "rematch_peers",
         *PLANS,
     ]
     if size(json.loads(CLOCK.read_text())["available_seconds"]):

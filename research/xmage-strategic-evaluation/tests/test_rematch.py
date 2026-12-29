@@ -1,0 +1,102 @@
+"""Test bounded claims and packing of the fresh, overlapping samples."""
+
+import json
+import math
+import numpy as np
+import pytest
+
+import rematch
+
+
+def test_full_fit_forecasts_reproduce_and_schedules_disjoint():
+    d = rematch.forecast()
+    assert json.loads(rematch.LOCK.read_text()) == d
+    expected = {(tuple(p), s) for p in d["pairs"] for s in range(9001, 9257)}
+    for start, n, fixtures in d["panels"].values():
+        for p in fixtures:
+            for s in range(start, start + n):
+                expected.remove((tuple(p), s))
+    assert not expected
+    assert len(d["predictions"]["dense"]) == 21
+    assert d["ratings"]["dense"]["scripted_v1"] == 0
+    for i, (a, b) in enumerate(d["pairs"]):
+        if b == "scripted_v1":
+            assert (
+                abs(d["predictions"]["star"][i] - d["predictions"]["frequency"][i])
+                < 1e-7
+            )
+
+
+def test_cell_assembly_once_per_fixture(monkeypatch):
+    import panels
+
+    plan = rematch.forecast()
+
+    def generated(key, start, n, pairs):
+        return np.stack(
+            [
+                np.broadcast_to(
+                    (np.arange(start, start + n) - 9001)[:, None] / 256, (n, 4)
+                )
+                + plan["pairs"].index(list(pair))
+                for pair in pairs
+            ],
+            axis=1,
+        )
+
+    monkeypatch.setattr(panels, "panel", generated)
+    table = rematch.sample(plan)
+    assert table.shape == (256, 21)
+    np.testing.assert_array_equal(table, np.arange(256)[:, None] / 256 + np.arange(21))
+    plan["panels"]["rematch_peers"][0] -= 1
+    with pytest.raises(AssertionError):
+        rematch.sample(plan)
+
+
+def test_inversion_at_boundaries_and_exact_size_on_bernoulli_grid():
+    t = np.array([0.0, 0.0, -0.5, 0.5])
+    x = np.tile([0.0, 1.0, 0.0, 1.0], (32, 1))
+    p = rematch.low_null(x, t)
+    assert p[0] == 1 and p[1] == 0 and p[2] == 0
+    assert p[3] == pytest.approx(
+        1 / np.mean((1 + np.array([0.25, 0.50, 0.75, 0.9])) ** 32)
+    )
+    lo = rematch.lower(x)
+    assert lo[0] == lo[2] == 0 and lo[1] == lo[3] > 0.5
+    assert rematch.low_null(x, lo)[1] == pytest.approx(0.025)
+    n = 36
+    # Average over all possible counts, without Monte Carlo uncertainty.
+    y = (np.arange(n)[:, None] < np.arange(n + 1)).astype(float)
+    lower = rematch.lower(y)
+    for mu in np.arange(1, 100) / 100:
+        odds = rematch.low_null(y, mu)
+        probability = np.array(
+            [math.comb(n, k) * mu**k * (1 - mu) ** (n - k) for k in range(n + 1)]
+        )
+        assert probability[odds < 0.05].sum() <= 0.05
+        np.testing.assert_array_equal(lower > mu, odds < 0.025)
+
+
+def test_order_direction_omissions_and_intersection_union():
+    x = np.full((256, 3), [0.75, 0.125, 0.75])
+    pairs = [("a", "b"), ("c", "a"), ("b", "c")]
+    forecasts = dict(dense=[0.75, 0.125, 0.75])
+
+    def analyze():
+        return rematch.check("artificial", x, 1, pairs, ["a", "b", "c"], forecasts)
+
+    s, rows, omits = analyze()
+    assert s["order_p"] < 0.001 and s["agreement_p"] < 0.001
+    assert s["worst_backward"] == 0.25 and s["inside"] == 3
+    assert len(omits) == len(x)
+    x[:128, 2] = 0.25
+    x[1, 0] = 0
+    s, rows, omits = analyze()
+    assert s["agreement_p"] == 1 and s["inside"] == 2
+    assert s["worst_backward"] == 0.5
+    for i, r in enumerate(omits):
+        v = np.delete(x, i, axis=0).mean(0)
+        assert r["worst_dense"] == pytest.approx(abs(v - forecasts["dense"]).max())
+        assert r["worst_backward"] == pytest.approx(1 - v[2])
+    x[:, 1] = 0.75
+    assert analyze()[0]["order_p"] == 1
