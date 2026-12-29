@@ -116,10 +116,14 @@ set -e
 
 The local study used an existing 12 GB NVIDIA GPU, a Linux x86-64 CUDA 12.8 build of llama.cpp and three public GGUF files. [fetch-local.sh](fetch-local.sh) downloads only pinned software and public weights and verifies SHA-256 values. The guarded mock primes the runner cache. During actual local play the runner uses offline dependency resolution, credential-isolated subprocesses, authenticated loopback, disabled dashboards and locally recorded sampling seeds. There is no paid fallback. The runner's dependency checkout needs to have been installed before offline evaluation. Allow substantial private storage for JVM recordings. The lengthy game runs are the main resource cost.
 
+The optional [two-seat smoke](tests/dual_stop.py) uses two scripts, synthetic usage counts and a real JVM. It checks both possible seats as the only source of an input-cap stop, independent of any model or expense. Keep the calibration outcomes closed until the predeclared controller decision is written. Inspect the plan and error counts after each stage.
+
 ```bash
 set -e
 ./local.sh collect.py mock
 .venv/bin/python hosted.py mock
+./local.sh tests/dual_stop.py run
+.venv/bin/python tests/dual_stop.py check
 ./fetch-local.sh
 ./local.sh probe_sources.py
 ./local.sh probe.py both
@@ -127,12 +131,13 @@ set -e
 for phase in smoke4 smoke1 label4 label1 commit4 commit1 commitk commitp cal4 cal1 calp calk
 do
   ./local.sh local_models.py "$phase"
-  .venv/bin/python trace_data.py "$phase"
+  .venv/bin/python trace_data.py "$phase" > "private/trace-$phase.log"
 done
+.venv/bin/python model_choice.py freeze
+# Save the split-sample decision before inspecting either controller's held-out score.
 .venv/bin/python cancel_probe.py extract
 ./local.sh cancel_probe.py run
 .venv/bin/python cancel_results.py
-.venv/bin/python model_choice.py freeze
 .venv/bin/python localfit.py
 .venv/bin/python difficulty.py local
 .venv/bin/python pooled.py local --freeze
