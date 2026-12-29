@@ -30,18 +30,37 @@ WEIGHTS = {
     Q4: "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
     Q1: "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
 }
-PLANS = {"smoke4": (Q4, None, 99031, 1, 2), "smoke1": (Q1, None, 99031, 1, 2)}
+PLANS = {
+    "smoke4": (Q4, None, 99031, 1, 2),
+    "smoke1": (Q1, None, 99031, 1, 2),
+    "label4": (Q4, None, 99031, 1, 2),
+    "label1": (Q1, None, 99031, 1, 2),
+}
 PIN = "d61df5690af1ccc2019c844403f8d2f2c5ed3273"
+MARKER = "\nActions (choose index):\n"
+ANSWER = re.compile(r'<answer>\{"action": (\d+)\}</answer>$')
 
 
-def grammar(text):
-    marker = "\nActions (choose index):\n"
-    if marker not in text:
+def grammar(text, mode="index"):
+    if MARKER not in text:
         raise ValueError("Missing action list")
-    rows = text.rsplit(marker, 1)[1].splitlines()
+    rows = text.rsplit(MARKER, 1)[1].splitlines()
     indices = [int(row.split(":", 1)[0].strip()) for row in rows]
-    if indices != list(range(len(rows))) or len(indices) < 2:
+    if sorted(indices) != list(range(len(rows))) or len(indices) < 2:
         raise ValueError("Ambiguous or automatic action list")
+    if mode == "label":
+        # The prefix comes entirely from the offered option, verb first.
+        # The answer index disambiguates duplicates even after truncation.
+        options = []
+        for i, row in zip(indices, rows, strict=True):
+            label = row.split(":", 1)[1].strip().split(" [", 1)[0][:52]
+            option = (
+                " " + label + ". <answer>" + json.dumps({"action": i}) + "</answer>"
+            )
+            options.append(json.dumps(option))
+        return 'root ::= "I choose" (' + " | ".join(options) + ")", len(rows)
+    if mode != "index":
+        raise ValueError(mode)
     offered = " | ".join(json.dumps(str(i)) for i in indices)
     return "root ::= " + json.dumps(
         '<answer>{"action": '
@@ -132,7 +151,7 @@ def engine(name, tokenfile, folder, client):
                     proc.wait()
 
 
-def adapter(token, client, local, trace):
+def adapter(token, client, local, trace, mode, limit):
     from verifiers.v1.dialects.chat import ChatDialect
 
     dialect = ChatDialect()
@@ -160,9 +179,13 @@ def adapter(token, client, local, trace):
                 data = json.loads(self.rfile.read(size))
                 messages = data["messages"]
                 model = data["model"]
-                if model not in local or not data["stream"] or data["max_tokens"] != 32:
+                if (
+                    model not in local
+                    or not data["stream"]
+                    or data["max_tokens"] != limit
+                ):
                     raise ValueError("Unexpected model, streaming or reply cap")
-                gr, k = grammar(messages[1]["content"])
+                gr, k = grammar(messages[1]["content"], mode)
                 seed = secrets.randbelow(2**31)
                 body = dict(
                     model=model,
@@ -173,7 +196,7 @@ def adapter(token, client, local, trace):
                     top_k=20,
                     min_p=0.0,
                     seed=seed,
-                    max_tokens=32,
+                    max_tokens=limit,
                     grammar=gr,
                     chat_template_kwargs={"enable_thinking": False},
                 )
@@ -185,14 +208,13 @@ def adapter(token, client, local, trace):
                 result = reply.json()
                 choice = result["choices"][0]
                 answer = choice["message"]["content"]
-                matched = re.fullmatch(
-                    r'<answer>\{"action": (\d+)\}</answer>', answer or ""
-                )
+                matched = ANSWER.search(answer or "")
                 row = dict(
                     model=model,
                     seed=seed,
                     choices=k,
                     valid=bool(matched and int(matched[1]) < k),
+                    index=int(matched[1]) if matched else None,
                     input=result["usage"]["prompt_tokens"],
                     output=result["usage"]["completion_tokens"],
                     finish=choice.get("finish_reason"),
@@ -220,6 +242,8 @@ def run(phase):
     import httpx
 
     plan = PLANS[phase]
+    mode = "label" if phase.startswith("label") else "index"
+    limit = 96 if mode == "label" else 32
     if plan[1] and not (STUDY / "results/local_forecasts.json").is_file():
         raise RuntimeError("Record model forecasts before direct play")
     folder = PRIVATE / phase
@@ -246,7 +270,9 @@ def run(phase):
         }
         trace = stack.enter_context((folder / "local-requests.jsonl").open("w"))
         server = stack.enter_context(
-            ThreadingHTTPServer(("127.0.0.1", 0), adapter(token, client, loc, trace))
+            ThreadingHTTPServer(
+                ("127.0.0.1", 0), adapter(token, client, loc, trace, mode, limit)
+            )
         )
         server.daemon_threads = False
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -254,7 +280,7 @@ def run(phase):
         stack.callback(thread.join)
         stack.callback(server.shutdown)
         argv = runner_command(
-            plan, folder, f"http://127.0.0.1:{server.server_port}/v1", reply_limit=32
+            plan, folder, f"http://127.0.0.1:{server.server_port}/v1", reply_limit=limit
         )
         argv.extend(["--sampling.temperature", "0.7", "--sampling.top-p", "0.8"])
         env = {
