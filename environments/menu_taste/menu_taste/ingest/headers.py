@@ -120,6 +120,7 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
         ),
         {"course": Course.hors_doeuvres},
     ),
+    (_KIDS, {"course": Course.kids, "role": ItemRole.kids}),
     (_rx(r"\breception\b"), {"course": Course.hors_doeuvres}),
     (
         _rx(r"\b(grazing|board|cheese station|crudit[eé]s?|mezze)\b"),
@@ -134,7 +135,6 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
     (_rx(r"\b(sides?|potatoes)\b"), {"course": Course.side}),
     (_rx(r"\bbreads?\b"), {"course": Course.bread}),
     (_rx(r"\braw\s+bars?\b"), {"course": Course.raw_bar}),
-    (_KIDS, {"course": Course.kids, "role": ItemRole.kids}),
     (_rx(r"\bpastas?\b(?!.*\bmains?\b)"), {"course": Course.pasta}),
     (_rx(r"\bbeverages\b"), {"course": Course.non_alcoholic}),
     (
@@ -183,7 +183,12 @@ def _only_header_words(text: str) -> bool:
 def looks_like_header(text: str, description: str = "") -> bool:
     """A header has header vocabulary and reads like a label, not a dish."""
     t = clean_header(text)
-    if _KIDS.fullmatch(t) or _DISPLAY_HEADER.fullmatch(t):
+    # "Plated Kids Menu" and "Kids Menu - Plated" are both section labels.
+    service, kids = _KIDS.subn("", t, count=1)
+    if kids:
+        service = service.strip(" :-–")
+        return not service or any(p.fullmatch(service) for p, _ in _SERVICE_RULES)
+    if _DISPLAY_HEADER.fullmatch(t):
         return True
     if not t or not HEADER_WORDS.search(t):
         return False

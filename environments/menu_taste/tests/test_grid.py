@@ -154,6 +154,10 @@ def test_mixed_case_headings_keep_dishes_and_kids_meals_distinct():
             "Kids Pizza",
             "Children's Meals",
             "Buttered Noodles",
+            "Plated Kids Menu",
+            "Chicken Tenders",
+            "Kids Menu - Family Style",
+            "Mini Burgers",
         ),
         menu_id="m",
     )
@@ -163,9 +167,13 @@ def test_mixed_case_headings_keep_dishes_and_kids_meals_distinct():
         (Course.main, ["Cheese Pizza"]),
         (Course.kids, ["Kids Pizza"]),
         (Course.kids, ["Buttered Noodles"]),
+        (Course.kids, ["Chicken Tenders"]),
+        (Course.kids, ["Mini Burgers"]),
     ]
     assert menu.sections[2].items[0].description == "mozzarella, basil"
-    assert menu.sections[3].items[0].role is ItemRole.kids
+    assert all(s.items[0].role is ItemRole.kids for s in menu.sections[3:])
+    assert menu.sections[5].service is ServiceStyle.plated
+    assert menu.sections[6].service is ServiceStyle.family_style
 
 
 def test_sides_listed_with_entrees_become_their_own_course():
