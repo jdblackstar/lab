@@ -1,0 +1,73 @@
+{
+  "first": 9001,
+  "blocks": 256,
+  "star": {
+    "pair": [
+      "Trade",
+      "Swarm"
+    ],
+    "forecast": 0.7290356304306843,
+    "error": -0.1411450054306843,
+    "sign": -1
+  },
+  "reversal": {
+    "players": [
+      "Race",
+      "Guard"
+    ],
+    "references": [
+      "Swarm",
+      "Raid"
+    ],
+    "gaps": [
+      0.0546875,
+      0.123046875
+    ]
+  },
+  "cycle": {
+    "players": [
+      "Race",
+      "Swarm",
+      "Guard"
+    ],
+    "margins": [
+      0.068359375,
+      -0.013671875,
+      0.044921875
+    ]
+  },
+  "fixtures": [
+    [
+      "Race",
+      "Raid"
+    ],
+    [
+      "Race",
+      "Guard"
+    ],
+    [
+      "Race",
+      "Swarm"
+    ],
+    [
+      "Raid",
+      "Guard"
+    ],
+    [
+      "Guard",
+      "Swarm"
+    ],
+    [
+      "Trade",
+      "Swarm"
+    ],
+    [
+      "Trade",
+      "scripted_v1"
+    ],
+    [
+      "Swarm",
+      "scripted_v1"
+    ]
+  ]
+}
