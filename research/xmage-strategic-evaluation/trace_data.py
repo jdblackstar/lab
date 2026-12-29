@@ -76,6 +76,35 @@ def prompts(folder, sent):
     return expected, unused
 
 
+def interrupted(top, retained, sent):
+    """Account for every duplicate attempt separately after a native resume."""
+    extra = set((top / "games").iterdir()) - retained
+    if extra and not any((top / "eval/monitors").glob("file.attempt_*")):
+        raise ValueError("Unexpected extra recording without a resumed attempt")
+    rows = []
+    for path in sorted(extra):
+        info = json.loads((path / "internal/manifest.json").read_text())
+        color = info["deck_a"][0].split()[1]
+        assert color in ("Red", "White") and info["starting_player"] in SEATS
+        role = 2 * int(color == "Red") + int(info["starting_player"] == SEATS[1])
+        used, unused = (
+            prompts(path, sent) if (path / "model-prompts.jsonl").exists() else ({}, {})
+        )
+        rows.append(
+            dict(
+                seed=info["seed"],
+                role=role,
+                attempts=len(used),
+                input=sum(r["input"] for _, r in used.values()),
+                output=sum(r["output"] for _, r in used.values()),
+                unsent=sum(unused.values()),
+                engine_result=int((path / "internal/result.json").exists()),
+            )
+        )
+    assert not any(sent.values()), "Unmatched request receipts"
+    return sorted(rows, key=lambda r: tuple(r.values()))
+
+
 def counters(folder, expected):
     counts = defaultdict(Counter)
     turn = 0
@@ -218,6 +247,7 @@ def convert(phase):
     sent = defaultdict(deque)
     with (top / "local-requests.jsonl").open() as f:
         for q in map(json.loads, f):
+            assert not sent[q["prompt_sha"]], "Ambiguous prompt digest"
             sent[q["prompt_sha"]].append(q)
     monitor = top / "eval/monitors/file"
     _, _, start, n, _ = plan
@@ -233,11 +263,14 @@ def convert(phase):
     }
     assert count == 4 * n == len(index)
     rows = []
+    retained = set()
     for record in records(monitor):
         meta = index.pop(record["id"])
         assert meta["ok"] and not meta["num_errors"] and not meta["timeout"]
+        retained.add(Path(record["traces"][0]["info"]["recording_path"]))
         rows.append(extract(record, plan, top, sent))
-    assert not index and not any(sent.values())
+    assert not index and len(retained) == 4 * n
+    extras = interrupted(top, retained, sent)
 
     def key(r):
         return (r["seed"], r["role"])
@@ -246,6 +279,16 @@ def convert(phase):
         (s, r) for s in range(start, start + n) for r in range(4)
     ]
     rows.sort(key=key)
+    if extras:
+        assert set(map(key, extras)) <= set(map(key, rows))
+        write_csv(DATA / (phase + "_interrupted.csv"), extras)
+        print(
+            phase,
+            "interrupted",
+            len(extras),
+            "calls",
+            sum(r["attempts"] for r in extras),
+        )
     write_csv(DATA / (phase + ".csv"), rows)
     print(
         phase,

@@ -156,7 +156,7 @@ def engine(name, tokenfile, folder, client):
     env = dict(
         PATH="/usr/bin:/bin", HOME=str(folder), LD_LIBRARY_PATH=f"{LLAMA}:{CUDA}"
     )
-    with (folder / (name + ".log")).open("wb") as log:
+    with (folder / (name + ".log")).open("ab") as log:
         proc = subprocess.Popen(argv, env=env, cwd=folder, stdout=log, stderr=log)
         try:
             for _ in range(360):
@@ -270,7 +270,19 @@ def adapter(token, client, local, trace, mode, limit):
     return Handler
 
 
-def run(phase):
+def previous_port(folder):
+    """Keep native prime-rl resume checks, including the old adapter address."""
+    saved = folder / "eval/monitors/file/eval.json"
+    url = json.loads(saved.read_text())["client"]["base_url"]
+    address = re.fullmatch(r"http://127\.0\.0\.1:([0-9]+)/v1", url)
+    if not address or not 1024 <= int(address[1]) <= 65535:
+        raise ValueError("Invalid saved loopback URL")
+    if not (folder / "local-requests.jsonl").is_file():
+        raise ValueError("Missing original request ledger")
+    return int(address[1])
+
+
+def run(phase, resume=False):
     import httpx
 
     plan = PLANS[phase]
@@ -283,14 +295,23 @@ def run(phase):
     if plan[1] and not (STUDY / "results/local_forecasts.json").is_file():
         raise RuntimeError("Record model forecasts before direct play")
     folder = PRIVATE / phase
-    folder.mkdir(mode=0o700, parents=True, exist_ok=False)
+    if resume:
+        port = previous_port(folder)
+    else:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=False)
+        port = 0
     token = secrets.token_hex(32)
     server_token = secrets.token_hex(32)
-    tokenfile = folder / ".loopback"
-    tokenfile.write_text(server_token + "\n")
-    tokenfile.chmod(0o600)
+    tokenfile = folder / (".loopback-" + secrets.token_hex(8))
+    with tokenfile.open("x") as key:
+        tokenfile.chmod(0o600)
+        key.write(server_token + "\n")
     with ExitStack() as stack:
         stack.callback(tokenfile.unlink, missing_ok=True)
+        # Reserve the same authenticated loopback address before loading weights.
+        server = stack.enter_context(
+            ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler)
+        )
         client = stack.enter_context(
             httpx.Client(
                 timeout=120,
@@ -304,12 +325,8 @@ def run(phase):
             for n in plan[:2]
             if n
         }
-        trace = stack.enter_context((folder / "local-requests.jsonl").open("w"))
-        server = stack.enter_context(
-            ThreadingHTTPServer(
-                ("127.0.0.1", 0), adapter(token, client, loc, trace, mode, limit)
-            )
-        )
+        trace = stack.enter_context((folder / "local-requests.jsonl").open("a"))
+        server.RequestHandlerClass = adapter(token, client, loc, trace, mode, limit)
         server.daemon_threads = False
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -319,6 +336,8 @@ def run(phase):
             plan, folder, f"http://127.0.0.1:{server.server_port}/v1", reply_limit=limit
         )
         argv.extend(["--sampling.temperature", "0.7", "--sampling.top-p", "0.8"])
+        if resume:
+            argv.append("--resume")
         env = {
             k: v
             for k, v in os.environ.items()
@@ -366,4 +385,6 @@ def run(phase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=PLANS)
-    run(parser.parse_args().phase)
+    parser.add_argument("--resume", action="store_true")
+    args = parser.parse_args()
+    run(args.phase, args.resume)

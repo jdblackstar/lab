@@ -1,0 +1,68 @@
+"""Offline resume must retain the plan and match every request to a recording."""
+
+from collections import defaultdict, deque
+from hashlib import sha256
+import json
+
+import pytest
+
+from local_models import previous_port
+from trace_data import interrupted
+
+
+def test_reuse_original_loopback_only(tmp_path):
+    path = tmp_path / "eval/monitors/file"
+    path.mkdir(parents=True)
+    config = path / "eval.json"
+
+    def write(url):
+        config.write_text(json.dumps({"client": {"base_url": url}}))
+
+    write("http://127.0.0.1:48103/v1")
+    with pytest.raises(ValueError, match="ledger"):
+        previous_port(tmp_path)
+    (tmp_path / "local-requests.jsonl").touch()
+    assert previous_port(tmp_path) == 48103
+    for url in (
+        "https://127.0.0.1:48103/v1",
+        "http://localhost:48103/v1",
+        "http://127.0.0.1:42/v1",
+        "http://127.0.0.1:65536/v1",
+        "http://127.0.0.1:48103/v1/chat",
+    ):
+        write(url)
+        with pytest.raises(ValueError, match="loopback"):
+            previous_port(tmp_path)
+
+
+def test_interrupted_game_requires_resume_archive_and_linked_attempts(tmp_path):
+    used = tmp_path / "games/done"
+    used.mkdir(parents=True)
+    extra = tmp_path / "games/extra"
+    (extra / "internal").mkdir(parents=True)
+    (extra / "internal/manifest.json").write_text(
+        json.dumps(dict(seed=100, deck_a=["# Red spells"], starting_player="player_b"))
+    )
+    messages = [{"content": "opening"}]
+    prompt = dict(decision=1, player="player_a", messages=messages)
+    (extra / "model-prompts.jsonl").write_text(
+        json.dumps(prompt)
+        + "\n"
+        + json.dumps(dict(prompt, decision=2, messages=[{"content": "next"}]))
+        + "\n"
+    )
+    digest = sha256(json.dumps(messages, sort_keys=True).encode()).hexdigest()
+    sent = defaultdict(deque)
+    sent[digest].append(dict(input=52, output=17))
+    with pytest.raises(ValueError, match="Unexpected extra"):
+        interrupted(tmp_path, {used}, sent)
+    (tmp_path / "eval/monitors/file.attempt_1").mkdir(parents=True)
+    assert interrupted(tmp_path, {used}, sent) == [
+        dict(
+            seed=100, role=3, attempts=1, input=52, output=17, unsent=1, engine_result=0
+        )
+    ]
+    assert not any(sent.values())
+    sent["orphan"].append(dict(input=52, output=17))
+    with pytest.raises(AssertionError, match="Unmatched"):
+        interrupted(tmp_path, {used}, sent)

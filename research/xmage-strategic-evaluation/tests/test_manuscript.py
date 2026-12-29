@@ -60,7 +60,7 @@ def test_historical_forecasts_and_omissions():
 
 
 def test_historical_headlines():
-    report = matching(r"^\| [SH][45]5 \|")
+    report = matching(r"^\| [SH][45]5 \| \d+ \|")
     data = json.loads((OUT / "historical.json").read_text())
     assert len(report) == 4
     for name, wins, w, b, deck, play, elo in report:
@@ -79,3 +79,15 @@ def test_historical_headlines():
         assert list(map(int, re.findall(r"\d+", elo))) == [
             round(x) for x in [rank["elo"], *rank["elo95"]]
         ]
+
+
+def test_historical_mirror_table():
+    report = matching(r"^\| [SH][45]5 \| [01]?\.\d+ \|")
+    data = csv_rows(OUT / "historical_script.csv")
+    assert len(report) == len(data) == 4
+    for (name, win, loss), row in zip(report, data, strict=True):
+        assert name.strip() == row["model"]
+        assert float(win) == float(row["win_if_script_wins"])
+        assert float(loss) == float(row["win_if_script_loses"])
+        assert int(row["script_wins"]) == int(row["script_losses"]) == 50
+    assert len(csv_rows(OUT / "historical_difficulty_loo.csv")) == 25
