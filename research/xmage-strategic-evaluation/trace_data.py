@@ -116,6 +116,25 @@ def interrupted(top, retained, sent):
     return sorted(rows, key=lambda r: tuple(r.values()))
 
 
+def check_previous(monitor, index):
+    """Every successful episode in every archived attempt must be retained."""
+    for path in monitor.parent.glob("file.attempt_*/traces/stream.index.jsonl"):
+        with path.open() as archive:
+            for r in map(json.loads, archive):
+                if r["ok"] and not r["num_errors"] and not r["timeout"]:
+                    kept = index[r["id"]]
+                    for key in (
+                        "trace_ids",
+                        "reward",
+                        "stop_condition",
+                        "truncated",
+                        "input_tokens",
+                        "output_tokens",
+                        "turns",
+                    ):
+                        assert kept[key] == r[key], f"Resumed episode changed {key}"
+
+
 def repetitions(moves):
     """Adjacent cast/cancel pairs and longest consecutive run for one card and turn."""
     count = longest = run = 0
@@ -297,6 +316,7 @@ def convert(phase):
         )
     }
     assert count == 4 * n == len(index)
+    check_previous(monitor, index)
     rows = []
     retained = set()
     for record in records(monitor):

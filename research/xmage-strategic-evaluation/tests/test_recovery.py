@@ -7,7 +7,7 @@ import json
 import pytest
 
 from local_models import previous_port
-from trace_data import interrupted, repetitions
+from trace_data import check_previous, interrupted, repetitions
 
 
 def test_reuse_original_loopback_only(tmp_path):
@@ -84,3 +84,30 @@ def test_repetition_needs_same_card_turn_and_contiguous_cast_cancel_pairs():
     assert repetitions(a * 3 + [(5, "pass", None)] + a * 2) == (5, 3)
     assert repetitions(a[:1] + c[1:]) == (0, 0)
     assert repetitions(a * 5 + a[:1]) == (5, 5)
+
+
+def test_resume_retains_truncated_episodes(tmp_path):
+    folder = tmp_path / "file.attempt_1/traces"
+    folder.mkdir(parents=True)
+    good = dict(
+        id="g",
+        ok=True,
+        num_errors=0,
+        timeout=False,
+        trace_ids=["a", "b"],
+        reward=0,
+        stop_condition="max_input_tokens",
+        truncated=True,
+        input_tokens=299034,
+        output_tokens=2031,
+        turns=134,
+    )
+    bad = dict(id="h", ok=False)
+    (folder / "stream.index.jsonl").write_text(
+        json.dumps(good) + "\n" + json.dumps(bad)
+    )
+    check_previous(tmp_path / "file", {"g": good, "new": {}})
+    with pytest.raises(AssertionError, match="trace_ids"):
+        check_previous(tmp_path / "file", {"g": dict(good, trace_ids=["x", "y"])})
+    with pytest.raises(KeyError):
+        check_previous(tmp_path / "file", {"new": {}})
