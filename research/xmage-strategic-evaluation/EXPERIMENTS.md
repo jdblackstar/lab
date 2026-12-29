@@ -59,3 +59,7 @@ Both servers completed 1,764/1,764 valid probe requests. Q4 P(index 0) increased
 ### 08:06 · Enrollment decision
 
 The 99031 Q1K and Phi pilots finished all eight games (two and one wins respectively). The server warned that Phi sliding window attention was disabled in this build. Scope all estimates to this exact stack. Adopted the full [model panel](MODEL_PANEL.md), 64 calibration blocks, 64 test blocks per edge, four local controllers, 10 edges plus a mirror. The data-selected opening hypothesis has its own secondary analyses. No direct model games before the calibration freeze. No incremental charges.
+
+### 08:06–08:14 · Launch and review of analyses
+
+Full model calibration began after f65284c, pinned local inference. The first Q4 cap in calibration was an extended cast/cancel sequence. The anti-undo control does not prevent this. Do not change its grammar or silently rerun forfeits. The scripted mirror began separately. In d69b7ea froze the [reversal selection rule](POPULATION.md) before reading any calibration results from the heuristic panel. Played no direct model games and opened no heuristic validation data. A review of the 99011 implementation traces confirmed early tricks in upkeep for Race and play after blocks for Guard and Raid. The full heuristic analysis passed an end-to-end test on temporary synthetic scores, alongside counterexamples, leakage tests, equality against the D simulation and known equilibrium tests. 27/27 study tests.
