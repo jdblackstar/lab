@@ -317,3 +317,7 @@ After all three tests on synthetic panels passed, ran `.venv/bin/python split.py
 ### 14:32–14:34 · Check the source of predictive gain
 
 Post hoc [six nested and adjacent forecast comparisons](results/bot_increments.csv) using Bonferroni intervals across these six. Introducing common offsets to the dense scalar helps .04628 Brier, individual offsets help .00290 more and adding the fixed attack, block, timing and burn interactions another .00007. The simple incremental contrasts describe the committed fits. Deleting every individual training or validation seed in turn left the primary gain between .04441 and .04987. In the 7,680 test games across the 15 non-script pairs, White scored .71693 and the starting player .51276. The [worked example](TEACH_ME.md) uses the subset eligible for the pooled comparison. Eight manuscript tests passed, including independent reconstruction of the primary gain, t interval, exact role counts and reported loss tables.
+
+### 14:35 · First seat repeated
+
+[Repeat A](data/repeat_a.csv) finished 14:35:21, 1,344 audited games with 642,374 decisions. No differences from the first 16 validation blocks in any retained field. This does not establish identical actions in every position. Started the second swapped run at 14:35:29 with `./local.sh arena.py repeat_b --workers 2`.
