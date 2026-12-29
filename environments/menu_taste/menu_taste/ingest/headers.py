@@ -187,7 +187,12 @@ def looks_like_header(text: str, description: str = "") -> bool:
     service, kids = _KIDS.subn("", t, count=1)
     if kids:
         service = service.strip(" :-–")
-        return not service or any(p.fullmatch(service) for p, _ in _SERVICE_RULES)
+        if (
+            not service
+            or any(p.fullmatch(service) for p, _ in _SERVICE_RULES)
+            or _is_service_label(service)  # compound labels such as "Boxed Lunch"
+        ):
+            return True
     if _DISPLAY_HEADER.fullmatch(t):
         return True
     if not t or not HEADER_WORDS.search(t):

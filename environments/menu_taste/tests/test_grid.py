@@ -176,6 +176,19 @@ def test_mixed_case_headings_keep_dishes_and_kids_meals_distinct():
     assert menu.sections[6].service is ServiceStyle.family_style
 
 
+def test_boxed_lunch_kids_heading_ends_the_main_section():
+    for heading in ("BOXED LUNCH KIDS MENU", "Kids Menu - Boxed Lunch"):
+        menu, _ = parse_row(
+            _row("PLATED DINNER", "Roast Chicken", heading, "Kids Pizza"), menu_id="m"
+        )
+        assert _sections(menu) == [
+            (Course.main, ["Roast Chicken"]),
+            (Course.kids, ["Kids Pizza"]),
+        ]
+        assert menu.sections[1].service is ServiceStyle.drop_off
+        assert menu.sections[1].items[0].role is ItemRole.kids
+
+
 def test_sides_listed_with_entrees_become_their_own_course():
     menu, _ = parse_row(
         _row(
