@@ -58,6 +58,7 @@ def rebuild(tmp, *, baseline=False):
         run("population.py")
         run("difficulty.py", "bot")
         run("bot_results.py")
+        run("repeats.py")
         run("model_choice.py", "freeze")
         run("localfit.py")
         run("difficulty.py", "local")

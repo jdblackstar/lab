@@ -28,6 +28,8 @@ STAGES = {
     "train": (1001, 64, PAIRS + [(SCRIPT, SCRIPT)]),
     "test": (2001, 128, PAIRS),
     "seats": (2001, 16, PAIRS),
+    "repeat_a": (2001, 16, PAIRS),
+    "repeat_b": (2001, 16, PAIRS),
     "smoke": (99011, 1, [(a, SCRIPT) for a in PANEL] + [("Start", "Guard")]),
 }
 KEYS = ("left", "right", "seed", "role", "seat")
@@ -296,7 +298,7 @@ def main():
     parser.add_argument("--folder", type=Path)
     a = parser.parse_args()
     if (
-        a.stage in ("test", "seats")
+        a.stage in ("test", "seats", "repeat_a", "repeat_b")
         and not (HERE / "results/bot_forecasts.csv").is_file()
     ):
         parser.error("Freeze calibration forecasts before validation")
@@ -306,7 +308,7 @@ def main():
         start,
         n,
         pairs,
-        "player_b" if a.stage == "seats" else "player_a",
+        "player_b" if a.stage in ("seats", "repeat_b") else "player_a",
         {**STYLES, SCRIPT: None},
         a.workers,
         keep=a.stage == "smoke",

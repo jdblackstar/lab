@@ -131,3 +131,7 @@ The heuristic calibration command exited 143 around 09:24 during seed 1057. The 
 ### 09:28–09:31 · Local interruption safeguards
 
 The worker interruption motivated checking the pinned prime-rl recovery code. Added an offline-only `--resume` option reusing the stored authenticated loopback port, with the runner's full configuration checks and separate reporting of interrupted recordings. Default mode still refuses existing folders. Two synthetic tests checked addresses, ledger presence and reconciliation of interrupted requests. Reprocessed all 32 pilot games from the private logs, byte-identical to the recorded rows. No pilot was replayed. No live resume needed so far. A manuscript test first detected a second historical table with the same model labels. Split its rows by their numerical fields and checked the new table independently. All 61 study tests passed.
+
+### 09:32–09:33 · Replication control
+
+Added [a control for seat comparisons](SEATS.md) before opening calibration results. A swap can disagree because of engine ordering or ties even without a systematic seat effect. Repeat both orientations on the same 16 validation blocks to identify the baseline disagreement and a repeated estimate of the squared seat effect. Two synthetic tests check all 16 binary outcome combinations, expected values under independent repetitions, draw scores and the conservative treatment of a constant sample. No additional model inference.

@@ -133,6 +133,8 @@ def main():
         "train",
         "test",
         "seats",
+        "repeat_a",
+        "repeat_b",
         "mirror",
         "mirror_archive",
         "mirror_bots",

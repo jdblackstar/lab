@@ -73,7 +73,10 @@ set -e
 # Freeze the calibration outputs here.
 ./local.sh arena.py test --workers 8
 ./local.sh arena.py seats --workers 8
+./local.sh arena.py repeat_a --workers 8
+./local.sh arena.py repeat_b --workers 8
 .venv/bin/python bot_results.py
+.venv/bin/python repeats.py
 
 ./local.sh optimize.py train --workers 4
 ./local.sh optimize.py check
