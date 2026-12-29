@@ -276,6 +276,22 @@ There is a catch. On the 157 menus with more than one target, the integer decode
 
 ## 6. Heuristic cross-play and the shape of the payoff table
 
+### How different were the opponents?
+
+The policies share the same approximate card values and single-creature combat rules. The [design](DESIGN.md) varies how they decide to attack, trade, block, spend damage spells, time tricks, mulligan and choose creatures. In the table, a block is a choice during combat. The last two columns count [actual menu selections](results/bot_behavior.csv) per game over all six opponents, including the script.
+
+| Policy | Distinguishing rule | Attacks | Blocks |
+|---|---|---:|---:|
+| Race | Attack with everything and save blocking for lethal threats | 7.75 | .25 |
+| Raid | Attack with everything and take favorable blocks or trades | 9.65 | .69 |
+| Guard | Attack cautiously and block even at a cost | 6.02 | 2.33 |
+| Trade | Accept roughly even exchanges and use tricks early | 8.03 | 1.17 |
+| Tempo | Attack more readily with a lead and hold damage for creatures | 8.78 | .73 |
+| Swarm | Attack more readily with numerical superiority | 6.32 | .88 |
+| Script | Take the first available attack or block | 5.58 | 1.53 |
+
+Race and Raid follow the same attack rule, yet Raid chose nearly two more attackers per game. Frequency depends on which creatures survive, which menus arise and how long games last. The reference mixture spans observed styles within a closely related family. These counts cannot identify a causal effect of attacking more often.
+
 ### Which part of the forecast improved?
 
 The [10,752-game validation panel](data/test.csv) covers 128 new seeds, 21 pairs and four roles. All games finished and passed audit. The forecast comparison uses only the 7,680 games on the 15 non-script pairs, with 128 independent blocks. White won **71.7%** [67.5, 75.9] and the starting player won 51.3% [49.9, 52.7]. The script mirror alone understates the White advantage here.

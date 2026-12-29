@@ -282,3 +282,32 @@ def test_opening_conditions_respect_answer_polarity():
     for r in effects:
         sign = "+" if r["change"] >= 0 else "−"
         assert f"{sign}{abs(r['change']) * 100:.1f} pp" in TEXT
+
+
+def test_heuristic_actions_from_original_rows():
+    from common import DATA
+
+    lines = (
+        TEXT.split("| Policy | Distinguishing rule |")[1]
+        .split("\n\n")[0]
+        .splitlines()[2:]
+    )
+    assert len(lines) == 7
+    cells = csv_rows(DATA / "test.csv")
+    for line in lines:
+        agent, _, attacks, blocks = [v.strip() for v in line.split("|")[1:-1]]
+        if agent == "Script":
+            agent = "scripted_v1"
+        observed = [
+            [int(r[f"{side}_{kind}"]) for kind in ("attacks", "blocks")]
+            for r in cells
+            for side in ("left", "right")
+            if r[side] == agent
+        ]
+        assert len(observed) == 6 * 4 * 128
+        np.testing.assert_allclose(
+            np.mean(observed, axis=0),
+            [float(attacks), float(blocks)],
+            rtol=0,
+            atol=0.005,
+        )

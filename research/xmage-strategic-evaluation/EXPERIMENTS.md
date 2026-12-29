@@ -448,3 +448,11 @@ Separately, a clean Git archive of `9e24557` with its own environment installed 
 ### 20:13–20:15 · Rehearsals and next-study audit
 
 Passed 137 study tests, then checked the worked Guard–Swarm count example in a further test. A scratch fixture with generated scores for unfinished games exercised the merged 256-block table, two model sample sizes and all six cycle searches. Rechecked two completed pilot phases (`smoke4` and `commit4`) against their private raw recordings after exposing the read-only phase audit to [the proposed follow-up](NEXT_EXPERIMENT.md). All three pending prompts and all retained counts matched the existing records. The follow-up now saves its own per-phase audit files. A new test rejects omissions, independently of the current study. Passed 12 focused audit, follow-up and change tests. No new outcomes inspected.
+
+### 20:22 · Alternative choices collected, confirmation started
+
+The 12,800-game `alternatives` arm finished at 20:22:06. All 50 pairings × 64 seeds × four roles passed audit with 6,209,248 decisions. Ledger SHA-256 `bbf2f66ce02f1cef8e7f0182c05da89e0dbd91e72d1f283ce3f139a555d07ee4`. Only integrity counts and timing checked, with scores closed until the separate checkpoint panel finishes. Launched `./local.sh confirm.py a --workers 8` at 20:22:23 on the eight preselected fixtures and 256 fresh blocks. The nine disjoint pairs in the same seed range continue in `split`. No direct model outcomes viewed.
+
+### 20:31–20:38 · Second secondary model arm
+
+Q4–Phi ended at 20:31:49. All 128 games indexed in 6,789 seconds with 16,912 successful queries and zero invalid answers, no runner errors and 24 truncated episodes (18.75%). No stop seats or winner labels inspected. No dropped observations. The Phi–Q1 pairing began. The [pilot timing estimate](CHANGE.md) now has both required inputs, 4,733 and 6,789 seconds.
