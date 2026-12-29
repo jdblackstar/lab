@@ -201,6 +201,23 @@ A deterministic coordinate search changes the keep rule, attacks, burn, blocks, 
 
 ## 5. Unseen opponents and the local language models
 
+### Calibration and choice of action
+
+<!-- local_calibration -->
+
+**A failure behind the score.** Q4 spent 3,304 of its 13,553 replies on adjacent cast/cancel pairs. In 12 of its 13 input-cap forfeits it ran through 30–81 consecutive pairs casting and canceling the very same card on one engine turn. One cap game had no such pair. Three completed games also reached at least 20 in a row. This counts consecutive model decisions in one seat, allowing intervening automatic and opposing actions. It establishes repetition, with no assumption that canceling once is a bad move. The grammar prevented combat undo loops but left this pathway available.
+
+I followed up with a [paired intervention](CANCEL.md) on Q4's own visited states. From each completed game I took the first same-turn target-or-cancel menu immediately after a cast, regardless of what the model chose. Three completed games had none. The 13 cap games lack the full terminal audit and are excluded from stimulus selection. The remaining 240 decisions span all 64 seeds. Each got four fresh responses, sharing a sampling seed, with all legal options retained. Swapping the first target and cancel changes both the index and the line position. The original example still says zero.
+
+| Decoding rule | Cancel last as in the game | Move cancel first |
+|---|---:|---:|
+| Integer answer only | 0/240 | 0/240 |
+| Label then integer | 94/240 | 36/240 |
+
+All 960 replies parsed. In the original order the label grammar increased cancellation by **39.2 pp** [33.2, 45.3] relative to the integer grammar. The original in-game decisions had 91 cancels on these menus. The predicted index-minus-label difference in response to reordering was +24.2 pp [17.7, 30.6]. That arose entirely from **lower** cancellation when it moved first in the label condition. Both Holm p-values are below 10⁻⁸. We resampled whole seeds and divided by the number of eligible decisions in each draw. The absence of cancellations under one format in this sample does not imply a true probability of zero.
+
+There is a catch. On the 157 menus with more than one target, the integer decoder chose the **same original action** across both orders only 41 times, after restoring the original numbering. Eliminating cancels could change targeting too. This post hoc check illustrates why legal syntax and an apparent reduction in stalling need a separate test on game outcomes. The fixed-state intervention does not advance play. It cannot recover the counterfactual result or even the subsequent menus. [Case ledger](data/cancel_cases.csv) · [Responses](data/cancel_probe.csv) · [Contrasts](results/cancel.json)
+
 <!-- local_results -->
 
 ## 6. Heuristic cross-play and the shape of the payoff table

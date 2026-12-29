@@ -22,6 +22,7 @@ def result(sample, replies):
     seen = {}
     by_seed = np.zeros((len(seeds), len(cells)))
     y = np.full((len(cells), 4), np.nan)
+    action = np.full_like(y, np.nan)
     for index, (s, r) in enumerate(cells):
         by_seed[seeds.index(s), index] = 1
     for r in replies:
@@ -33,7 +34,10 @@ def result(sample, replies):
         assert (k, j) not in seen
         seen[k, j] = int(r["rng"])
         if r["finish"] == "stop" and r["index"] != "" and 0 <= int(r["index"]) < n:
-            y[cells.index(k), j] = int(r["index"]) == (0 if first else n - 1)
+            index = int(r["index"])
+            original = n - 1 - index if first and index in (0, n - 1) else index
+            action[cells.index(k), j] = original
+            y[cells.index(k), j] = original == n - 1
     assert len(seen) == len(cells) * 4
     assert all(len({seen[k, j] for j in range(4)}) == 1 for k in cells)
     counts = by_seed.sum(1)
@@ -63,6 +67,18 @@ def result(sample, replies):
         info["rates"][name] = dict(
             cancelled=int(low[:, j].sum()), bounds=bounds(np.eye(4)[j])
         )
+    # Post hoc. A model that never cancels could still change which target it chooses.
+    if not info["bad"]:
+        size = np.array([eligible[k] for k in cells])
+        info["by_size"] = {}
+        for n in np.unique(size):
+            ids = size == n
+            info["by_size"][str(n)] = dict(
+                count=int(ids.sum()),
+                cancel_counts=low[ids].sum(0).astype(int),
+                same_index_mode=int((action[ids, 0] == action[ids, 1]).sum()),
+                same_label_mode=int((action[ids, 2] == action[ids, 3]).sum()),
+            )
     p = []
     for label, m in CONTRASTS.items():
         r = info["contrasts"][label] = dict(bounds=bounds(m))

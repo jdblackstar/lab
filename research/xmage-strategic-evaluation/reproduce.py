@@ -44,7 +44,14 @@ def rebuild(tmp, *, baseline=False):
         print("  ", args[0], flush=True)
         subprocess.run([sys.executable, *args], cwd=work, env=env, check=True)
 
-    for name in ("historical", "replays", "power", "precision", "probe_results"):
+    for name in (
+        "historical",
+        "replays",
+        "power",
+        "precision",
+        "probe_results",
+        "cancel_results",
+    ):
         run(f"{name}.py")
     if baseline:
         run(

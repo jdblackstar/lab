@@ -24,6 +24,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 |---|---|
 | Can I match the original Claude numbers? | [400 public rows](../../environments/xmage_poc/examples/scripted-v1-100-game-results.csv), [historical.py](historical.py), [per-seed omissions](results/historical_loo.csv), [predictions](results/historical_predictions.csv) |
 | Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
+| Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
@@ -109,6 +110,9 @@ do
   ./local.sh local_models.py "$phase"
   .venv/bin/python trace_data.py "$phase"
 done
+.venv/bin/python cancel_probe.py extract
+./local.sh cancel_probe.py run
+.venv/bin/python cancel_results.py
 .venv/bin/python model_choice.py freeze
 .venv/bin/python localfit.py
 .venv/bin/python difficulty.py local

@@ -47,6 +47,8 @@ def test_unequal_numbers_of_menus_and_invalid_bounds():
     out = result(cases, records)
     a, b = out["contrasts"].values()
     assert out["blocks"] == 3 and out["eligible"] == 4
+    assert out["by_size"]["3"]["same_index_mode"] == 0
+    assert out["by_size"]["3"]["same_label_mode"] == 4
     assert a["mean"] == 0.5 and b["mean"] == 1 and "p" not in b
     # Seed totals [2,0,0], menu counts [2,1,1], estimate .5.
     assert np.isclose(a["se"], np.std([1, -0.5, -0.5], ddof=1) / np.sqrt(3) / (4 / 3))

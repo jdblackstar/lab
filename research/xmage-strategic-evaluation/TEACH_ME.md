@@ -157,6 +157,12 @@ In the old **direct** calibration data, the same row was 48, 45, 18 and 16 wins 
 
 <!-- worked_results -->
 
+### Local correctness and global behavior
+
+The [cancellation experiment](results/cancel.json) is like replaying the same HTTP requests against two parsers. Holding a reached observation fixed lets us isolate how the decoder changes a decision. With cancel last, 94/240 label-first replies canceled, and 0/240 index-only replies did. Changing the choice changes the next game state. The remaining trace is no longer the right input stream. This is why replay can answer a one-step question cleanly and still fail to identify an effect on wins.
+
+There is also a denominator trap. Some shuffles supplied three eligible decisions and others four. A mean of the per-shuffle rates gives every shuffle equal influence. We specified equal influence per eligible decision. For a bootstrap replicate, sample the shuffle IDs together with all their decisions, sum the paired differences and divide by that replicate's number of decisions. Dividing by the original 240 in every draw would treat a variable denominator as a constant.
+
 ## 6. Inspect the whole graph before saying “cycle”
 
 Consider three **illustrative** sets of balanced win probabilities. Assume P(B,A) = 1−P(A,B). All entries are exact in this thought experiment.

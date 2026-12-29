@@ -167,6 +167,10 @@ def main():
         len({r["seed"] for r in csv_rows(DATA / "probe_sources.csv")}),
     )
     print("probe_requests", len(probes))
+    replay = csv_rows(DATA / "cancel_probe.csv")
+    print("cancel_requests", len(replay))
+    for k in ("input", "output"):
+        print("decision_probe_" + k, sum(int(r[k]) for r in probes + replay))
 
 
 if __name__ == "__main__":
