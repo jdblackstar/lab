@@ -80,7 +80,8 @@ def main():
     rows.extend(
         dependence("anchor", loc.games(loc.CAL), [(n, loc.SCRIPT) for n in loc.NAMES])
     )
-    rows.extend(dependence("direct", loc.games(loc.DIRECT), loc.PAIRS))
+    for key, pair in zip(loc.DIRECT, loc.PAIRS, strict=True):
+        rows.extend(dependence("direct", loc.games([key]), [pair]))
     write_csv(OUT / "seed_variance.csv", rows)
 
 

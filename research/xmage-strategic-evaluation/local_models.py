@@ -34,6 +34,30 @@ WEIGHTS = {
     Q1: "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
     PHI: "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
 }
+SECONDARY = ("direct4k", "direct4p", "directp1", "directpk", "directk1")
+COVERAGE = STUDY / "data/direct_coverage.json"
+
+
+def sample_size(elapsed, usable):
+    """Choose from timing alone. See COVERAGE.md. Times are in seconds."""
+    if elapsed <= 0:
+        raise ValueError("Missing the first five timings")
+    if 10 * usable >= 11 * elapsed:
+        return 64
+    return 48 if 20 * usable >= 11 * elapsed else 32
+
+
+def locked_blocks():
+    if not COVERAGE.is_file():
+        return 64  # Original target. Only the first 32 can launch before the lock.
+    spec = json.loads(COVERAGE.read_text())
+    n = sample_size(spec["elapsed_seconds"], spec["usable_seconds"])
+    if n != spec["blocks"]:
+        raise ValueError("Inconsistent time decision")
+    return n
+
+
+SECONDARY_BLOCKS = locked_blocks()
 PLANS = {
     "smoke4": (Q4, None, 99031, 1, 2),
     "smoke1": (Q1, None, 99031, 1, 2),
@@ -49,11 +73,11 @@ PLANS = {
     "calp": (PHI, None, 5001, 64, 4),
     "calk": (KEEP, None, 5001, 64, 4),
     "direct41": (Q4, Q1, 6001, 64, 4),
-    "direct4k": (Q4, KEEP, 6001, 64, 4),
-    "direct4p": (Q4, PHI, 6001, 64, 4),
-    "directp1": (PHI, Q1, 6001, 64, 4),
-    "directpk": (PHI, KEEP, 6001, 64, 4),
-    "directk1": (KEEP, Q1, 6001, 64, 4),
+    "direct4k": (Q4, KEEP, 6001, SECONDARY_BLOCKS, 4),
+    "direct4p": (Q4, PHI, 6001, SECONDARY_BLOCKS, 4),
+    "directp1": (PHI, Q1, 6001, SECONDARY_BLOCKS, 4),
+    "directpk": (PHI, KEEP, 6001, SECONDARY_BLOCKS, 4),
+    "directk1": (KEEP, Q1, 6001, SECONDARY_BLOCKS, 4),
 }
 PIN = "d61df5690af1ccc2019c844403f8d2f2c5ed3273"
 MARKER = "\nActions (choose index):\n"
@@ -299,10 +323,24 @@ def previous_port(folder):
     return int(address[1])
 
 
-def run(phase, resume=False):
+def segments(phase):
+    plan = PLANS[phase]
+    if phase not in SECONDARY:
+        return [(phase, plan)]
+    a, b, first, n, workers = plan
+    pieces = [(phase, (a, b, first, 32, workers))]
+    if COVERAGE.is_file() and n > 32:
+        pieces.append((phase + "-extra", (a, b, first + 32, n - 32, workers)))
+    return pieces
+
+
+def run(phase, resume=False, extend=False):
     import httpx
 
-    plan = PLANS[phase]
+    pieces = segments(phase)
+    if extend and (len(pieces) != 2 or not (PRIVATE / phase).is_dir()):
+        raise ValueError("An extension needs the initial batch and a locked increase")
+    folder_name, plan = pieces[int(extend)]
     mode = (
         "index"
         if phase.startswith("smoke")
@@ -311,7 +349,7 @@ def run(phase, resume=False):
     limit = 32 if mode == "index" else 96
     if plan[1] and not (STUDY / "results/local_forecasts.json").is_file():
         raise RuntimeError("Record model forecasts before direct play")
-    folder = PRIVATE / phase
+    folder = PRIVATE / folder_name
     if resume:
         port = previous_port(folder)
     else:
@@ -403,5 +441,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=PLANS)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--extend", action="store_true")
     args = parser.parse_args()
-    run(args.phase, args.resume)
+    run(args.phase, args.resume, args.extend)

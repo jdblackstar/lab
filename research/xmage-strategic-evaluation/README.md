@@ -130,9 +130,24 @@ done
 ./local.sh local_models.py target4
 .venv/bin/python trace_data.py target4
 .venv/bin/python formats.py results
-for phase in direct41 direct4k direct4p directp1 directpk directk1
+./local.sh local_models.py direct41
+secondary=(direct4k direct4p directp1 directpk directk1)
+for phase in "${secondary[@]}"
 do
   ./local.sh local_models.py "$phase"
+done
+# For replication, reuse the size already chosen in the original experiment.
+cp private/recorded-data/direct_coverage.json data/
+blocks="$(.venv/bin/python -c 'from local_models import locked_blocks; print(locked_blocks())')"
+if (( blocks > 32 ))
+then
+  for phase in "${secondary[@]}"
+  do
+    ./local.sh local_models.py "$phase" --extend
+  done
+fi
+for phase in direct41 "${secondary[@]}"
+do
   .venv/bin/python trace_data.py "$phase"
 done
 .venv/bin/python local_results.py
@@ -145,6 +160,8 @@ done
 .venv/bin/python combined.py
 .venv/bin/python panel_figures.py
 ```
+
+The [coverage rule](COVERAGE.md) protects the 64-block primary. After the first 32 blocks on each secondary edge a single duration decision fixes their common sample. [The lock](data/direct_coverage.json) contains the two elapsed-time inputs to `local_models.sample_size`. Paired comparisons across edges use common blocks. The payoff, omission and transfer tables keep each individual edge's entire sample. In the omission table an empty entry means the indicated seed was never in that particular sample.
 
 The [target-menu intervention](TARGET.md) uses a disjoint pilot. For the optional fresh comparison, choose the number of paired blocks once before new games. In the disposable checkout use `.venv/bin/python formats.py freeze --blocks 16` with the chosen size, then `./local.sh formats.py run`, `.venv/bin/python formats.py extract` and `.venv/bin/python formats.py results`. Run the first two commands only for fresh local sampling. The portable analysis reuses recorded data where present.
 

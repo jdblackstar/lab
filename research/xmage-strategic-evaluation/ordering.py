@@ -174,11 +174,14 @@ def main():
     b = panel("test", 2001, 128, bot.PAIRS)
     h, dh = audit("heuristics", bot.POOL, [(bot.PAIRS, b)])
     cal = local.games(local.CAL)
-    y = local.games(local.DIRECT)
+    direct = [
+        ([pair], local.games([key]))
+        for key, pair in zip(local.DIRECT, local.PAIRS, strict=True)
+    ]
     m, dm = audit(
         "local",
         (*local.NAMES, local.SCRIPT),
-        [([(k, local.SCRIPT) for k in local.NAMES], cal), (local.PAIRS, y)],
+        [([(k, local.SCRIPT) for k in local.NAMES], cal), *direct],
     )
     write_csv(OUT / "ordering.csv", h + m)
     write_json(OUT / "orders.json", dict(heuristics=dh, local=dm))

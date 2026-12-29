@@ -137,7 +137,7 @@ def phase_stats(phases, tag):
     return totals
 
 
-def censoring(c, d, rows):
+def censoring(c, d, rows, indices=INDEX):
     def bounds(data):
         y = field(data, "score")
         gone = field(data, "forfeit").astype(bool)
@@ -155,7 +155,7 @@ def censoring(c, d, rows):
 
     a, b, ca, n = bounds(c)
     x, z, da, _ = bounds(d)
-    i, j = INDEX
+    i, j = indices
     observed = skill(ca, n)
     p = expit(observed[i] - observed[j])
     high_pred = expit(skill(b[i], 4 * len(c)) - skill(a[j], 4 * len(c)))
@@ -200,20 +200,26 @@ def leave_out(anchors, test):
 
     calibration_loo = csv_rows(OUT / "local_forecasts_loo.csv")
     q = fit(anchors.mean(0), np.full(4, 0.5), len(anchors))["star"][:, 0]
-    d = test.mean(-1)
+    d = [x.mean(-1) for x in test]
     out = []
     for ix, r in enumerate(calibration_loo):
         out.append(
             dict(
                 panel="calibration",
                 omitted=int(r["omitted"]),
-                **{k: d[:, j].mean() - float(r[k]) for j, k in enumerate(DIRECT)},
+                **{k: d[j].mean() - float(r[k]) for j, k in enumerate(DIRECT)},
             )
         )
-    for ix, error in enumerate((d.sum(0) - d) / (len(d) - 1) - q):
+    errors = [(z.sum() - z) / (len(z) - 1) - p for z, p in zip(d, q, strict=True)]
+    for ix in range(max(map(len, d))):
         out.append(
             dict(
-                panel="test", omitted=6001 + ix, **dict(zip(DIRECT, error, strict=True))
+                panel="test",
+                omitted=6001 + ix,
+                **{
+                    k: z[ix] if ix < len(z) else ""
+                    for k, z in zip(DIRECT, errors, strict=True)
+                },
             )
         )
     write_csv(OUT / "local_loo.csv", out)
@@ -249,8 +255,10 @@ def main():
     phase_stats(PILOTS, "pilots")
     phase_stats(CAL + DIRECT, "local")
     a, m = calibration()
-    raw = games(DIRECT, keep=True)
-    y = field(raw, "score")
+    raw = [games([key], keep=True) for key in DIRECT]
+    scores = [field(r, "score")[:, 0] for r in raw]
+    n = min(map(len, scores))
+    y = np.stack([z[:n] for z in scores], axis=1)
     saved = json.loads((OUT / "local_forecasts.json").read_text())
     assert [list(k) for k in PAIRS] == saved["direct_order"]
     assert saved["agent_order"] == NAMES and saved["roles"] == list(ROLES)
@@ -258,28 +266,45 @@ def main():
     for k, v in fit(a.mean(0), m.mean(0), len(a)).items():
         np.testing.assert_allclose(p[k], v, rtol=0, atol=1e-12)
     evaluate("local", y, PAIRS, p)
-    evaluate("primary", y[:, :1], PAIRS[:1], {k: v[:1] for k, v in p.items()})
+    evaluate(
+        "primary", scores[0][:, None, :], PAIRS[:1], {k: v[:1] for k, v in p.items()}
+    )
     dist = draws(a, m)
     w = block_weights(len(y), 50000, RNG + 32)
     direct = blocks(w, y)
     observed = direct.mean(-1)
-    tr = transfer_rows(
-        PAIRS, a.mean(-1), y.mean(-1), INDEX, observed, dist["star"][..., 0]
-    )
-    censoring(games(CAL, keep=True), raw, tr)
+    c = games(CAL, keep=True)
+    tr = []
+    for size in sorted(set(map(len, scores)), reverse=True):
+        ids = [e for e, z in enumerate(scores) if len(z) == size]
+        pairs = [PAIRS[e] for e in ids]
+        arms = np.concatenate([raw[e] for e in ids], axis=1)
+        t = field(arms, "score").mean(-1)
+        wt = w if size == n else block_weights(size, 50000, RNG + 32)
+        rows = transfer_rows(
+            pairs, a.mean(-1), t, INDEX[:, ids], wt @ t, dist["star"][:, ids, 0]
+        )
+        censoring(c, arms, rows, INDEX[:, ids])
+        for row in rows:
+            row["test_blocks"] = size
+        tr.extend(rows)
+    assert [(r["first"], r["second"]) for r in tr] == PAIRS
+    for row, adj in zip(
+        tr, holm([r["p"] if r["valid"] else 1 for r in tr]), strict=True
+    ):
+        row["holm"] = adj if row["valid"] else ""
     write_csv(OUT / "local_transfer.csv", tr)
     opening(a, y)
-    leave_out(a, y)
+    leave_out(a, scores)
     rankings(a, y, block_weights(len(a), 50000, RNG + 31) @ a.mean(-1), observed)
     # t/Bonferroni directions are marginal, each edge uses only its own blocks.
     # Do not pair these different seed panels for contrasts or bootstraps.
-    assert len(a) == len(y)
-    combined = np.concatenate([y, a], axis=1)
+    combined = scores + list(np.moveaxis(a, 1, 0))
     edges = PAIRS + [(n, SCRIPT) for n in NAMES]
     first = [0, len(PAIRS) + NAMES.index("Q4"), len(PAIRS) + NAMES.index("Q1")]
     triangle = graph(
         "local_triangle",
-        combined[:, first],
+        [combined[e] for e in first],
         [edges[e] for e in first],
         ["Q4", "Q1", SCRIPT],
         strata=False,
@@ -288,6 +313,7 @@ def main():
     write_json(
         OUT / "local.json",
         dict(
+            common_blocks=n,
             triangle=triangle,
             graph=full,
             conditional=summary(comparison(y, p["star"], p["role_star"])),

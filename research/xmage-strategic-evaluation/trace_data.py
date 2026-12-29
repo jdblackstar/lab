@@ -11,7 +11,17 @@ import subprocess
 import sys
 
 from common import DATA, ROOT, write_csv
-from local_models import PLANS, PRIVATE, Q1, Q4, KEEP, PHI, TARGET, target_menu
+from local_models import (
+    PLANS,
+    PRIVATE,
+    Q1,
+    Q4,
+    KEEP,
+    PHI,
+    TARGET,
+    segments,
+    target_menu,
+)
 
 sys.path.insert(0, str(ROOT / "packages/ratings"))
 from lab_ratings import read_game  # noqa: E402
@@ -295,8 +305,7 @@ def extract(record, plan, top, sent):
     return row
 
 
-def convert(phase):
-    plan = PLANS[phase]
+def batch(phase, plan):
     top = PRIVATE / phase
     sent = defaultdict(deque)
     with (top / "local-requests.jsonl").open() as f:
@@ -334,8 +343,24 @@ def convert(phase):
         (s, r) for s in range(start, start + n) for r in range(4)
     ]
     rows.sort(key=key)
+    assert set(map(key, extras)) <= set(map(key, rows))
+    return rows, extras
+
+
+def convert(phase):
+    _, _, start, n, _ = PLANS[phase]
+    parts = segments(phase)
+    if sum(p[3] for _, p in parts) != n:
+        raise ValueError("Lock the final coverage before extracting secondary matches")
+    rows, extras = [], []
+    for tag, plan in parts:
+        scored, failed = batch(tag, plan)
+        rows.extend(scored)
+        extras.extend(failed)
+    assert [(r["seed"], r["role"]) for r in rows] == [
+        (s, r) for s in range(start, start + n) for r in range(4)
+    ]
     if extras:
-        assert set(map(key, extras)) <= set(map(key, rows))
         write_csv(DATA / (phase + "_interrupted.csv"), extras)
         print(
             phase,

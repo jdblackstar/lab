@@ -118,17 +118,32 @@ def rectangle_cycles(a, b, names):
 
 
 def graph(prefix, y, pairs, names, *, strata=True):
-    """First axis of y may only be a complete seed, never a single game."""
-    q = matrix(y, pairs, names)
-    sample = q.mean(-1)
+    """Accept a cube or one complete seed-by-role matrix per edge.
+
+    Only marginal intervals enter the Bonferroni check. Never align disjoint
+    panels by row or truncate a longer edge to get a rectangular array.
+    """
+    edges = list(np.moveaxis(y, 1, 0)) if isinstance(y, np.ndarray) else list(y)
     n_edges = len(pairs)
-    mean, lo, hi, p = block_test(sample, 0.5)
-    _, sim, sup, _ = block_test(sample, 0.5, alpha=0.05 / n_edges)
-    bl, bh = bounded(sample, 0.05 / n_edges)
+    assert len(edges) == n_edges and all(x.ndim == 2 and x.shape[1] == 4 for x in edges)
+    roles = matrix(np.stack([x.mean(0) for x in edges]), pairs, names)
+    mean = roles.mean(-1)
+    sim = np.full_like(mean, 0.5)
+    bl = np.full_like(mean, 0.5)
+    lower = np.full_like(roles, 0.5)
     rows = []
     for e, (a, b) in enumerate(pairs):
         i, j = names.index(a), names.index(b)
-        y0 = y[:, e]
+        y0 = edges[e]
+        sample = y0.mean(-1)
+        _, lo, hi, p = block_test(sample, 0.5)
+        _, left, right, _ = block_test(sample, 0.5, alpha=0.05 / n_edges)
+        low, high = bounded(sample, 0.05 / n_edges)
+        sim[i, j], sim[j, i] = left, 1 - right
+        bl[i, j], bl[j, i] = low, 1 - high
+        if strata:
+            _, role_low, role_high, _ = block_test(y0, 0.5, alpha=0.05 / (4 * n_edges))
+            lower[i, j], lower[j, i] = role_low, 1 - role_high[OPPOSITE]
         rows.append(
             dict(
                 left=a,
@@ -138,14 +153,14 @@ def graph(prefix, y, pairs, names, *, strata=True):
                 wins=(y0 == 1).sum(),
                 draws=(y0 == 0.5).sum(),
                 losses=(y0 == 0).sum(),
-                lo=lo[i, j],
-                hi=hi[i, j],
-                sim_lo=sim[i, j],
-                sim_hi=sup[i, j],
-                p=p[i, j],
-                kl_lo=bl[i, j],
-                kl_hi=bh[i, j],
-                **dict(zip(ROLES, q[:, i, j].mean(0), strict=True)),
+                lo=lo,
+                hi=hi,
+                sim_lo=left,
+                sim_hi=right,
+                p=p,
+                kl_lo=low,
+                kl_hi=high,
+                **dict(zip(ROLES, roles[i, j], strict=True)),
             )
         )
     write_csv(OUT / f"{prefix}_payoffs.csv", rows)
@@ -164,11 +179,10 @@ def graph(prefix, y, pairs, names, *, strata=True):
         bounded_qualified=int((bl > 0.5).sum()),
     )
     if strata:
-        r, lower, _, _ = block_test(q, 0.5, alpha=0.05 / (4 * n_edges))
-        rect = rectangle_cycles(r, lower, names)
+        rect = rectangle_cycles(roles, lower, names)
         cols.update(
             roles=ROLES,
-            by_role=r,
+            by_role=roles,
             role_rectangles=len(list(rectangles(len(names)))),
             point_role_cycles=len(rect),
             resolved_role_cycles=sum(x["simultaneous"] for x in rect),

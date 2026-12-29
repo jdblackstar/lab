@@ -4,6 +4,7 @@ import csv
 import json
 
 import numpy as np
+import pytest
 from scipy.special import expit
 
 import bot_results
@@ -126,7 +127,8 @@ def test_entire_bot_pipeline_on_mock_games(monkeypatch, tmp_path):
     assert len((tmp_path / "bot_transfer.csv").read_text().splitlines()) == 16
 
 
-def test_entire_local_pipeline_on_mock_games(monkeypatch, tmp_path):
+@pytest.mark.parametrize("secondary", [32, 48, 64])
+def test_entire_local_pipeline_on_mock_games(monkeypatch, tmp_path, secondary):
     import local_results as lr
     import localfit as lf
     from trace_data import COUNT
@@ -135,6 +137,9 @@ def test_entire_local_pipeline_on_mock_games(monkeypatch, tmp_path):
     for mod in [lr, lf, evaluate, payoffs]:
         monkeypatch.setattr(mod, "OUT", tmp_path)
     monkeypatch.setattr(panels, "DATA", tmp_path)
+    for k in lf.DIRECT[1:]:
+        a, b, start, _, w = lr.PLANS[k]
+        monkeypatch.setitem(lr.PLANS, k, (a, b, start, secondary, w))
     rng = np.random.default_rng(8020)
     for key, (a, b, start, n, _) in {
         **lr.PLANS,
@@ -163,13 +168,28 @@ def test_entire_local_pipeline_on_mock_games(monkeypatch, tmp_path):
     check = json.loads((tmp_path / "local.json").read_text())
     assert check["graph"]["edge_count"] == 10
     assert check["triangle"]["edge_count"] == 3
+    assert check["common_blocks"] == secondary
+    assert lf.games(lf.DIRECT).shape == (secondary, 6, 4)
+    assert lf.games(["direct41"]).shape == (64, 1, 4)
+    assert [int(r["n"]) for r in csv_rows(tmp_path / "local_payoffs.csv")] == [64] + [
+        secondary
+    ] * 5 + [64] * 4
+    assert [
+        int(r["test_blocks"]) for r in csv_rows(tmp_path / "local_transfer.csv")
+    ] == [64] + [secondary] * 5
+    assert all(
+        int(r["n"]) == 64 for r in csv_rows(tmp_path / "local_triangle_payoffs.csv")
+    )
     for row in csv_rows(tmp_path / "local_transfer.csv"):
         assert (
             float(row["adverse_low"]) - 1e-10
             <= float(row["error"])
             <= float(row["adverse_high"]) + 1e-10
         )
-    assert len(csv_rows(tmp_path / "local_loo.csv")) == 128
+    loo = csv_rows(tmp_path / "local_loo.csv")
+    assert len(loo) == 128
+    assert sum(bool(r["direct4k"]) for r in loo) == 64 + secondary
+    assert all(r["direct41"] for r in loo)
 
 
 def test_position_information_is_calibrated_and_does_not_leak():

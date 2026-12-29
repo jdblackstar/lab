@@ -37,11 +37,16 @@ PRIORS = {
 
 
 def games(phases, *, keep=False):
+    """All blocks for one edge. Use common seeds when comparing direct edges."""
     data = []
     for k in phases:
         a, b, seed, n, _ = PLANS[k]
         data.append(panel(k, seed, n, [(SHORT[a], SHORT[b])], keep=keep))
-    return np.concatenate(data, axis=1)
+    n = min(map(len, data))
+    if any(len(x) != n for x in data):
+        assert set(phases) <= set(DIRECT)
+        assert len({PLANS[k][2] for k in phases}) == 1
+    return np.concatenate([x[:n] for x in data], axis=1)
 
 
 def fit(anchor, mirror, n, *, all_models=True):
