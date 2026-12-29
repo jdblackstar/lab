@@ -18,6 +18,30 @@ def comparison(y, p, q, metric=0):
     return delta.mean(axis=(1, 2))
 
 
+def decompose(y, baseline, p):
+    """Score the balanced edge means separately from role-specific variation.
+
+    For independent blocks, the squared residual of the sample mean has
+    upward bias Var(X)/B. Estimate this term per edge before averaging.
+    The correction is common to all frozen forecasts and cancels in gains.
+    """
+    x = y.mean(-1)
+    q = p.mean(-1)
+    variance = x.var(0, ddof=1).mean() / len(x)
+    out = dict(
+        sampling_mse=variance,
+        corrected_edge_mse=np.mean((x.mean(0) - q) ** 2) - variance,
+    )
+    marginal = comparison(y, baseline.mean(-1, keepdims=True), q[:, None])
+    within = comparison(y, baseline, p) - marginal
+    for name, gain in [("balanced_gain", marginal), ("role_gain", within)]:
+        mean, lo, hi, _ = block_test(gain)
+        out[name] = mean
+        out[name + "_lo"] = lo if np.isfinite(lo) else ""
+        out[name + "_hi"] = hi if np.isfinite(hi) else ""
+    return out
+
+
 def evaluate(prefix, y, pairs, forecasts, baseline="star"):
     """y[seed,pair,role], predictions[pair,role]. Bins fixed before testing."""
     assert y.shape[1:] == (len(pairs), 4)
@@ -54,6 +78,7 @@ def evaluate(prefix, y, pairs, forecasts, baseline="star"):
             tied=(true * direction == 0).sum(),
             predicted=p.mean(),
             actual=empirical.mean(),
+            **decompose(y, predictor, p),
         )
         for values, label in [(diff, "gain"), (logdiff, "log_gain")]:
             test = summary(values)

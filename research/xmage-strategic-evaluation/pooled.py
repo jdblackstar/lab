@@ -9,6 +9,7 @@ from scipy.special import expit
 import botfit
 import localfit
 from common import OUT, RNG, ROLES, block_weights, ci, losses, write_csv, write_json
+from evaluate import decompose
 from panels import blocks, panel
 
 ROLE = np.array([[1, 0], [0, 1], [0, -1], [-1, 0]])
@@ -112,6 +113,7 @@ def analyse(key, freeze):
             blocks=len(y),
             edge_mae=np.mean(abs(y.mean((0, 2)) - p[k].mean(-1))),
             marginal_brier=losses(y, p[k].mean(-1, keepdims=True))[0].mean(),
+            **decompose(y, p["star"], p[k]),
         )
         for metric, name in enumerate(("brier", "log_loss")):
             estimate = loss(y, p[k], metric)

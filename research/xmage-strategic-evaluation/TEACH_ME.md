@@ -128,6 +128,16 @@ The first term is unavoidable randomness. The second is the squared calibration 
 
 For a fair comparison, score both forecasts on the **same game**, take their loss difference and average those differences within each seed. An observed Brier gain of .005 can reflect a meaningful improvement. On a single homogeneous matchup, eliminating a seven-point error entirely would buy about .0049. Gains averaged over many roles do not have a unique conversion to percentage points.
 
+### Which part of a miss was predictable?
+
+Even a perfect forecast will differ from a finite test win rate. For a particular pair, let $X_b$ be its average score over the four roles on seed $b$. If you freeze a forecast $p$ before sampling $B$ independent test seeds, then
+
+$$
+E[(\bar X-p)^2]=(E[X]-p)^2+\operatorname{Var}(X)/B.
+$$
+
+The first term is the quantity we want. Subtract the sample variance of **seed averages** divided by $B$ from the observed squared miss. Equivalently, average $(X_b-p)(X_c-p)$ over distinct seeds $b,c$. The product has expectation $(E[X]-p)^2$ by independence across seeds, even when the four games on a seed share most of their good or bad luck. The estimate can be negative. Report the signed estimate and avoid taking its square root near zero. A negative estimate is compatible with small error and appreciable sampling noise. The same correction applies to both forecasts and cancels in a comparison. Errors from learning the forecast on too little training data still count against it.
+
 ### Why knowledge of the deck matters
 
 Suppose a player wins 80% in one role and 20% in its complement, with equal exposure. A constant .5 predicts the aggregate perfectly. Conditional forecasts .8 and .2 reduce expected game Brier from .25 to .16. Both predict the same balanced score. This is why the tables report two different losses after either retaining the role or averaging its forecasts.

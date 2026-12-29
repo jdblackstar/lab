@@ -17,6 +17,31 @@ from power import cal_sample, log_stats, BLOCK
 from transfer import triangle, boundary_sensitivity
 
 
+def test_balanced_risk_uses_distinct_whole_seeds_and_retains_its_sign():
+    rng = np.random.default_rng(12)
+    # Shared shocks across pairs, mixed winners and draws within blocks.
+    y = rng.choice([0.0, 0.5, 1.0], (9, 5, 4))
+    y[::3] = 0
+    p = rng.uniform(0.2, 0.8, (5, 4))
+    base = np.full_like(p, 0.5)
+    out = evaluate.decompose(y, base, p)
+    diff = y.mean(-1) - p.mean(-1)
+    products = [a * b for i, a in enumerate(diff) for b in diff[:i]]
+    np.testing.assert_allclose(out["corrected_edge_mse"], np.mean(products))
+    unchanged = evaluate.decompose(y, base, base)
+    np.testing.assert_allclose(
+        out["balanced_gain"],
+        unchanged["corrected_edge_mse"] - out["corrected_edge_mse"],
+    )
+    np.testing.assert_allclose(
+        out["balanced_gain"] + out["role_gain"],
+        evaluate.comparison(y, base, p).mean(),
+    )
+    # A random sample can give a negative unbiased estimate. No clipping.
+    x = np.array([[[0.0] * 4], [[1.0] * 4]])
+    assert evaluate.decompose(x, base[:1], base[:1])["corrected_edge_mse"] == -0.25
+
+
 def test_logit_delta_matches_simulation():
     n = 64
     rng = np.random.default_rng(123)
