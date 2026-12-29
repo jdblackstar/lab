@@ -187,6 +187,8 @@ def main():
         *(f"search{i}" for i in range(1, 7)),
         "optimization",
         "alternatives",
+        "confirm_a",
+        "confirm_b",
         *PLANS,
     ]
     data = [totals(k) for k in jobs]
