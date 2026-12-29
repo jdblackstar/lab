@@ -1,0 +1,215 @@
+# From a game log to a claim you can defend
+
+Read this alongside the [report](REPORT.md). A familiar way into the problem is to imagine signing off on a service-level objective. You would specify the traffic distribution, the unit being counted, the treatment of failed attempts and the uncertainty around the estimate. An evaluation needs the same discipline. Here the clients can adapt to what we deploy.
+
+## 1. Define the number before querying the data
+
+Suppose a dashboard promises a 96% win rate. Ask what you would have to reproduce to put a new point on that same graph.
+
+In this study 96/100 means the **retained** outcomes of one Sonnet 5.5 controller against `scripted_v1`, on two 60-card decks, in seat A, balanced between White/play, White/draw, Red/play and Red/draw on 25 shuffles. The prompt, thinking configuration, history window, retries, automatic decisions, runtime and completion procedure matter. The environment gives a win-only reward. For our main analysis we count half a point for a draw, and the rating package charges a single attributable cap stop as a forfeit.
+
+Four quantities that are easy to confuse are
+
+| Quantity | Example of a decision it serves |
+|---|---|
+| Score against one script | Has our controller regressed on this integration suite? |
+| Expected score against an equal mix of four styles | Which controller should handle that particular workload? |
+| Worst observed opponent score | Where would a known adversary send us? |
+| Inferred chance against a new pairing | Can we skip running an expensive match? |
+
+An *estimand* is the population quantity the experiment aims to estimate. If the workload really is always this script, its expected score is an excellent one-number objective. To change the workload you need a new measurement or a justified model for the change.
+
+### What counts as failure?
+
+Distinguish three events. A player makes an awful legal move and loses. A player loops until it exhausts a cap. The provider fails to answer. The first is gameplay. The second is an operational failure of the measured controller, with unknown uncapped outcome. The third breaks the measurement. Preserve the **attempt** as well as the eventual valid cell. Otherwise the final table can conceal the load required to produce it and a selection mechanism that depends on game length.
+
+In the historical receipt audit the retained 5.5 calls did not account for about $2.37 of recorded cost. Two further failed batches had no receipts. In the new study an interrupted scripted game was rerun on the same cell. [Its attempt log](data/attempts.csv) preserves the incomplete attempt. In either system, an HTTP success code or a clean process exit is insufficient. You want planned tasks, distinct terminal records, audited outcomes and requests to reconcile.
+
+## 2. Reconstruct one rating prediction by hand
+
+The Bradley–Terry model assigns player i a positive merit \(m_i\). It predicts \(p_{ij}=m_i/(m_i+m_j)\). The odds \(p/(1-p)\) then equal \(m_i/m_j\). Take logs and all comparisons become **differences** of \(s_i=\log m_i\). Adding a constant to every s changes nothing. Setting the script's s to zero fixes the origin.
+
+On a graph with only the script at the center, the likelihood separates into one binomial problem per player. A virtual draw contributes half a win and half a loss. Sonnet's estimated odds against the script are 96.5/4.5 = 21.44. Haiku's are 90.5/10.5 = 8.62. Divide the odds to get 2.488. Convert back to probability and you get .713. The six-point gap in their **win rates against the script** has become a prediction of a 21-point advantage over even odds against one another.
+
+Try this with only the standard library.
+
+```python
+from math import log10
+
+s = 96.5 / 4.5
+h = 90.5 / 10.5
+print(round(400 * log10(s)), round(400 * log10(h)))  # 533, 374
+print(s / (s + h))  # 0.713305...
+```
+
+Multiplying natural-log strength by \(400/\log(10)\) gives the usual Elo units here. There is no online update constant. This package fits all games together. The virtual draw makes an unbeatable player finite. It supplies no evidence that the merit model holds. Moving the prior from one draw to ten changes the example forecast to .639. If you change anchor while still attaching pseudo-games to it, you can alter more than the origin.
+
+### Why the old graph cannot check the model
+
+Try writing a strength beside each of the four Claude players that matches its script rate. You can always do it for interior rates. You have used four numbers to fit four independent edge means. No equation remains to check.
+
+Now add Sonnet against Haiku. BT predicts the following residual is zero, with 0 denoting the script.
+
+\[
+R=\operatorname{logit}p_{SH}-
+  \operatorname{logit}p_{S0}+
+  \operatorname{logit}p_{H0}.
+\]
+
+The strengths cancel. This is an overidentifying constraint, a measurable claim the data can contradict. In a connected graph with v players and e observed pairings, there are \(e-v+1\) independent log-odds constraints. A spanning tree uses v−1 edges to fit differences. Every extra edge closes a loop. Adding a thousand more games along existing spokes affects the noise of their estimates and leaves the number of checks at zero.
+
+## 3. Decide what can fail together
+
+An infrastructure engineer would hesitate to count requests that all saw the same regional outage as independent evidence about availability. Here the common event is a shuffle. Pairing is valuable because opposing controllers encounter the same difficult deals. It is dangerous if the error bars count those repeated deals as independent draws from the deck.
+
+For a given pair, call its four outcomes on seed s \(Y_{sr}\). The block score is \(B_s=\frac14\sum_r Y_{sr}\). To compare two controllers on the same opponent, form \(D_s=B_{As}-B_{Bs}\). Estimate the difference by the mean of D and its standard error by the sample standard deviation of D divided by the square root of the number of seeds.
+
+This both respects dependence within a seed and uses the pairing across controllers. Since
+\[
+\operatorname{Var}(A-B)=\operatorname{Var}(A)+\operatorname{Var}(B)-2\operatorname{Cov}(A,B),
+\]
+ignoring pairing can lose precision. Treating each repeated game as independent can also invent precision. Which way a particular interval moves depends on the covariance. A bootstrap is not automatically conservative.
+
+Look at [H55 and S55](results/historical_paired.csv). One wins alone in one game, the other wins alone in seven. The game-level exact test asks about eight fair signs under its null. The probability of at most one pointing either way is \(2(1+8)/2^8=.0703125\). The seed comparison has just **five nonzero differences**. The next calculation enumerates every possible sign flip of those block magnitudes, assuming exchangeable signs under the null.
+
+```python
+# From the research directory, with the study Python environment active
+from itertools import product
+from historical import load
+
+_, _, y = load()                      # seed, controller, role
+d = (y[:, 3] - y[:, 2]).sum(axis=1)   # S55 minus H55
+d = d[d != 0]
+trials = [abs(sum(d * signs)) for signs in product([-1, 1], repeat=len(d))]
+print(sum(t >= abs(d.sum()) for t in trials), len(trials))  # 10 of 32
+```
+
+The new p-value .3125 describes evidence under a different assumption about exchangeability. Neither p-value is the probability the players are equally good. Neither test by itself demonstrates practical agreement.
+
+### Bootstrap the entire dataflow
+
+Draw 25 seed IDs with replacement. Use the *same* sampled IDs for all four roles and all four players. Refit all ratings and derive the prediction within that draw. Repeat 50,000 times. The middle 95% of the Sonnet–Haiku predictions spans .456 to .909. It describes how the fitted number varies when the observed seeds stand in for the population. The bootstrap cannot generate kinds of positions missing from the sample.
+
+Now delete one seed at a time instead. Omitting 27 drops the fitted probability to .596. Omitting 14 raises it to .764. No single deletion changes the winner by point estimate. This is a useful influence diagnostic and no guarantee of stability under replacing many seeds, changing decks or changing opponents.
+
+## 4. Separate fit uncertainty from forecast performance
+
+Once a forecast has been frozen there are two legitimate questions.
+
+* **How did this exact forecast work?** Resample the new test blocks, holding the file of probabilities fixed. This measures the performance of the decision already made.
+* **Does the relationship used to make forecasts hold?** Refit the original forecast in each resampled calibration set and independently resample the fresh test set. The variation in the difference now includes estimation of the prediction. When a calibration set and a test set share seeds, keep them together instead.
+
+Confusing them leads to an avoidable failure. Our simulator makes the population follow BT exactly, generates 64 calibration blocks at .96 and .90 and then 64 direct blocks. A procedure that ignores calibration uncertainty flags about 39% of simulated experiments at a nominal 2.5% threshold. The joint version flags about 2.9%. The [simulation file](results/power_transfer.csv) also reports an oracle case in which the forecast really is known.
+
+Why is the ceiling so troublesome? A Bernoulli observation has information \(p(1-p)\) about its logit, maximized at .5. At .96 each independent game carries about one sixth of that maximum. Symmetrically, .04 is a problem. A much stronger script can be as unhelpful for comparing weak controllers as the current one is for comparing very strong ones. With zero observed losses a bootstrap never resamples a loss. A prior keeps the number finite, while a bounded-mean interval reminds you that unobserved losses remain possible.
+
+## 5. Score probabilities as probabilities
+
+If you only reward guessing which player wins, .51 and .99 get the same credit when the favorite wins. Under squared error, forecasting p for a binary event with true probability q gives
+
+\[
+E[(Y-p)^2]=q(1-q)+(p-q)^2.
+\]
+
+The first term is unavoidable randomness. The second is the squared calibration error for this event. A forecast of .713 for a hypothetical .60 matchup has expected loss about .253, slightly worse than a coin's .250, despite picking the correct favorite. Log loss uses \(-\log p\) for a win and \(-\log(1-p)\) for a loss. It penalizes confident surprises heavily. Both losses favor honest probabilities in expectation. Averaging the win and loss contributions for a draw targets expected points.
+
+For a fair comparison, score both forecasts on the **same game**, take their loss difference and average those differences within each seed. An observed Brier gain of .005 can reflect a meaningful improvement. On a single homogeneous matchup, eliminating a seven-point error entirely would buy about .0049. Gains averaged over many roles do not have a unique conversion to percentage points.
+
+### Why knowledge of the deck matters
+
+Suppose a player wins 80% in one role and 20% in its complement, with equal exposure. A constant .5 predicts the aggregate perfectly. Conditional forecasts .8 and .2 reduce expected game Brier from .25 to .16. Both predict the same balanced score. This is why the tables report two different losses after either retaining the role or averaging its forecasts.
+
+There is a subtler issue. Suppose everyone has just one strength and the *same* role effect h. The conditional model is exactly logistic. With equal roles the marginal link is
+\(g(d)=[\sigma(d+h)+\sigma(d-h)]/2\), where \(\sigma(x)=1/(1+e^{-x})\).
+Using strengths 4 and 2, a zero-strength script and h = 3 gives anchor rates .865 and .631. Their marginal BT forecast is .789. The actual model gives \(g(4-2)=.631\). This hypothetical 15.8 pp miss occurs in a perfectly ordered, one-dimensional system. Mixing roles before taking logits changed the link. We therefore fit both common role offsets and individual role profiles.
+
+<!-- worked_results -->
+
+## 6. Inspect the whole graph before saying “cycle”
+
+Consider three **illustrative** sets of balanced win probabilities. Assume P(B,A) = 1−P(A,B). All entries are exact in this thought experiment.
+
+| A beats B | B beats C | A beats C | What can be true? |
+|---:|---:|---:|---|
+| .80 | .80 | .80 | A stable ranking, incompatible with logistic differences |
+| .80 | .60 | .70 | An ordered majority, incompatible with row dominance |
+| .70 | .70 | .30 | A strict directed cycle |
+
+In row one, odds 4 × 4 predict 16 to 1 or .941 for A over C. Actual .80 is too low for BT, yet A always does at least as well as B and B at least as well as C. In row two, the order A > B > C conflicts with A doing better against B than against the lower-ranked C. In row three, C beats A.
+
+The [ordering analysis](ORDER.md) asks for the smallest correction to the worst entry that repairs each problem. In row two we can lower .80 to .75 and raise .70 to .75. We need at least five points because the ten-point discrepancy can close by at most twice the maximum allowed correction. In row three we must bring at least one edge to .50, a twenty-point move. The [unit tests](tests/test_ordering.py) encode these examples.
+
+Real edge estimates have sampling error. If three true matchups are fair, there are eight equally likely strict direction patterns in the absence of ties and dependence. Two form a cycle. Searching a big tournament makes it even easier to find an apparent loop. To certify one we require simultaneous evidence on its sides. We also distinguish a pattern chosen on calibration data and then independently tested from one first noticed in a noisy validation matrix.
+
+### Why roles and seats complicate the picture
+
+A row for A on White and playing first against B must correspond to B on **Red and drawing first** against A. Swapping only the names changes the comparison. Even after balancing, reversing the score in a matrix assumes that exchanging the physical seats would preserve the relevant distribution. A seed controls shuffles, yet does not force perfect reproducibility. An order-sensitive prompt or a difference in physical-seat behavior can still matter.
+
+## 7. Put an objective behind the leaderboard
+
+Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is \(wa-(1-w)b\). It vanishes at \(w=b/(a+b)\) when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
+
+A different decision is to protect performance against a strategic choice of opponent. In the balanced square payoff matrix, a mixture of controllers x guarantees \(\min_j\sum_i x_i P_{ij}\) against the listed policies. Maximizing that lower envelope is a small linear program. For this complementary game the centered matrix \(M=P-.5\) is skew-symmetric. Every x has \(x^\top Mx=0\), and the zero-sum minimax theorem gives value zero. Thus the uncentered value is .5. A fixed mixture's worst-case shortfall from .5 measures how much an adversary restricted to these policies can gain. It says nothing about an undiscovered counterpolicy. Multiple optimal mixtures are possible even when the value is unique. Estimation noise can also change which players receive weight.
+
+### Three ways an optimization story can go wrong
+
+1. **Winner's curse.** Measure many candidates on a small sample and report the best training score. Even equally good candidates can look different there. Test the selected policy on fresh seeds against the *same* opponent to expose this.
+2. **Specialization.** The selected policy genuinely improves against the target and improves less against the reference mixture. The difference can grow even if every absolute score improves.
+3. **Active harm.** Score rises against the target and falls against the reference mixture, both on fresh data. The two statements are jointly necessary. Test each one-sided, use the larger p-value for the joint claim, and require changes large enough to matter.
+
+A later checkpoint losing to an earlier one is evidence against monotonic head-to-head progress on that matchup. Strategic cycling requires more, such as A beating B, B beating C and C beating A with simultaneous uncertainty control. A loop in the measured payoff graph alone does not demonstrate repeated cycling of a training process.
+
+<!-- worked_optimization -->
+
+## 8. Pick the evidence you need before buying games
+
+A p-value asks about error under a particular null. Power asks how often a specified design would recognize a specified effect if it existed. Both depend on what you do with an incomplete game and whether other components of the prediction must be estimated.
+
+Imagine the largest acceptable discrepancy is ±10 pp. A confidence interval [−.14, .05] includes zero and includes an unacceptable miss. The correct decision is **inconclusive**. The interval [−.06, .04] lies inside the tolerance. Only the latter supports practical agreement by our rule.
+
+For a first planning approximation under a true discrepancy of zero, write the estimate as \(Z\,SE\) with Z standard normal. The entire 95% interval is inside ±.10 exactly when \(|Z| < .10/SE-1.96\). To make this happen 80% of the time requires a right-hand side of about 1.28. Thus target \(SE \le .10/(1.96+1.28)\), about .031. If calibration and direct estimates use independent panels, the combined variance has the form \(A/n+B/m\). With equal cost per additional block and fixed n+m, minimizing this expression gives \(n/m=\sqrt{A/B}\). Our [.65 and .50 simulation](results/precision.csv) ends up at 269 and 216 blocks. Treat that as a planning illustration. Pilot the actual controllers before using that ratio.
+
+The choice of experiment changes the value of each call. A direct match can close a loop. A comparison against an already overmatched script may resolve almost nothing. A direct rematch can be the best way to forecast a known pairing and still teach you little about how a rating will transfer elsewhere.
+
+### Budget invariant
+
+Use one durable account ledger. In a transaction that excludes competing writers, require
+
+\[
+\text{settled charges}+\text{unresolved reservations}+\text{new maximum}\le\text{cap}
+\]
+
+for every relevant cap. Commit **before** sending. The maximum includes the full billable input allowance, generated tokens including reasoning and any possible cache charges under the configured contract. A missing receipt leaves its reservation open. A retry is another dispatch. If a maximum cannot be established, the correct action is to skip. A mean cost multiplied by planned games is useful for experimental design and unsafe for admission control.
+
+The [guard tests](tests/test_budget.py) use concurrent workers and simulated receipts. The hosted stage did not run. There were no actual inference charges in this study. Permission to spend and permission to transmit a particular payload are separate controls.
+
+## 9. Check your understanding
+
+Try these before reading the answer key.
+
+1. What would 10,000 more Claude games against the same script tell you about the unobserved Sonnet–Haiku edge? What would remain unidentified?
+2. How can deleting any one seed leave an ordering unchanged while a bootstrap interval crosses .5?
+3. When is it correct to condition on a frozen forecast? When do you have to resample the calibration panel too?
+4. Give a one-dimensional explanation for a 15 pp marginal BT miss. What additional evidence would challenge even this explanation?
+5. What exactly did the 3,528 local decision calls establish? What additional randomization would be needed to estimate their effect on winning?
+6. Suppose a new policy gains 12 pp against the script and 2 pp against the population, with intervals [6, 18] and [−2, 6]. Which claims are defensible?
+7. Why could a measured maximin mixture change after one new opponent is added, even with infinitely many games among the original players?
+8. What data do you need to distinguish a model that loses too often from a controller that exhausts its budget too often?
+9. What two mistakes can make a successful HTTP request at retry time unsafe for your inference budget?
+10. Which outcome would make you accept a scalar in production, and how would you detect that the population had moved?
+
+<details>
+<summary>Answer key</summary>
+
+1. You could estimate the anchor rates precisely, assuming stable settings. Without a structural assumption the direct edge remains free. Playing it adds one independent constraint.
+2. Resampling can give several unfavorable seeds high weight simultaneously, omit many favorable seeds and preserve ties. A single deletion cannot do all of that.
+3. Condition to evaluate the actual probabilities already deployed on independent future traffic. Resample both panels to test the fitted relationship or understand the result of repeating the data collection.
+4. The logistic example in section 5 has a common role advantage and no individual matchup effects. A replicated reversal against common opponents with stable seats and balanced roles challenges any common monotone ordering.
+5. They identify response sensitivity to controlled presentation changes on the sampled two-action decisions and controllers. For a win effect, assign the prompt intervention before play, replicate over fresh matched seeds, preserve every operational stop and compare complete games.
+6. There is evidence for target improvement. The population change remains uncertain. The point estimates favor specialization. An interval on the paired gap is needed for that contrast, and active harm is unsupported.
+7. The feasible opponents define the minimum. A new best response can determine a different minimum and shift the maximizing mixture.
+8. Retain per-seat calls, cap type, attempts, retries, technical errors, audits, official score, completed-game score and extreme assumptions for the unknown continuation. A finished-only analysis can select easier games.
+9. The failed request may have been billable, and the retry can race another worker for the same remaining balance. Preserve the first reservation and atomically reserve the retry before sending.
+10. Specify a workload and error tolerance in advance. Seek held-out agreement and acceptable losses at that scale across relevant opponents. Continue scoring unseen pairs and frozen references on new seeds, retaining the old population for comparison when the mix moves.
+
+</details>

@@ -93,3 +93,13 @@ The [ordering analysis](ORDER.md) addresses the possibility that one weak refere
 ### 08:46–08:52 · Precision versus rejection
 
 Added low-rate scenarios and independent agreement simulations at ICC .2 (20,000 draws per condition, distinct RNG). The 95% delta interval criterion is a planning approximation to the empirical joint block analysis. In a true .65/.50 transfer problem with 64 blocks per phase, probability of the whole interval lying inside ±10 pp was below .001. At 269/216 calibrated for equal seat cost it was .7973. At .96/.90 it took about 739/294 to reach .7972. This changes the interpretation of a possible negative result. It does not change the sample size or decision thresholds. Checked the analytic covariance against the exact 25-cell distribution. Added numerical manuscript tests after finding and correcting two transcription errors in the new floor-power rows. The published results and public forecasts remain unchanged.
+
+### 08:53–08:59 · Reproducibility and uncertainty review
+
+Ran both tutorial calculations. The hand-derived .7133 forecast and 10/32 block sign test agreed with the package and analysis. For the private random-opponent check the original bootstrap called a default RNG seed twice on different block counts. Replaced it with the independent product of two exact empirical bootstrap laws, computed by convolution of the 25- and 100-block histograms. The gap interval changes from [−.12514, .00689] to [−.12404, .00692], with no change to interpretation. Added the anonymous histograms and receipt input/output totals, so these calculations and pilot losses can be verified without raw private logs. Both aggregate tests passed. The archive extraction rerun matched the budgets and validity checks.
+
+Another JSON parsing error occurred in the 5001–5064 scripted control on 5057 Red/play. The same exception location as the earlier interrupted panel appeared before decision records were present. The other cells continued. This makes a general bridge startup or transport issue plausible, even for the earlier failure. The malformed lines themselves were unavailable. Added private failure-line retention for subsequent model-free jobs, without changing game code or policies.
+
+### 09:00 · First regeneration and model mirror
+
+The original calibration mirror stopped with one reported failure after the planned 256 attempts. Confirmed 255 distinct cells and 5057 Red/play as the sole missing cell. Resumed exactly that cell at 09:00:24, with an audited result at 09:00:34. All 256 cells now pass. See data/attempts.csv. The first portable baseline rebuild from scratch (reproduce.py --baseline) matched all 24 generated artifacts byte for byte. No model inference was involved in the rebuild or mirror.

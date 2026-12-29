@@ -15,6 +15,8 @@
   "historical_proxy": {
     "claude-haiku-5-5": {
       "recorded_receipts": 6468,
+      "recorded_input": 18699165,
+      "recorded_output": 1551095,
       "finished_run_calls": 6206,
       "max_generated_tokens": 874,
       "completed_batches": 893,
@@ -26,6 +28,8 @@
     },
     "claude-sonnet-5-5": {
       "recorded_receipts": 7548,
+      "recorded_input": 21813720,
+      "recorded_output": 1736626,
       "finished_run_calls": 6860,
       "max_generated_tokens": 1017,
       "completed_batches": 969,
@@ -42,6 +46,17 @@
       "script_wins": 183,
       "draws": 0,
       "script_score": 0.915,
+      "block_win_histogram": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        6,
+        1,
+        17
+      ],
       "interval": [
         0.86,
         0.965
@@ -64,6 +79,17 @@
       "script_wins": 682,
       "draws": 0,
       "script_score": 0.8525,
+      "block_win_histogram": [
+        0,
+        0,
+        2,
+        0,
+        14,
+        0,
+        24,
+        2,
+        58
+      ],
       "interval": [
         0.8125,
         0.89
@@ -98,8 +124,8 @@
         }
       ],
       "gap95": [
-        -0.1251374378109454,
-        0.006891169154228975
+        -0.1240360696517413,
+        0.00691542288557212
       ]
     }
   },

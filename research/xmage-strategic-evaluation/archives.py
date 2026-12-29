@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from common import ENV, OUT, ROOT, block_weights, ci, losses, write_json
+from common import ENV, OUT, ROOT, losses, write_json
 from historical import MODELS, load
 
 sys.path.insert(0, str(ENV))
@@ -132,6 +132,8 @@ def batch_accounting(path):
         assert abs(cost(usage) - sum(b["cost"] for b in valid)) < 1e-8
         summary[name] = dict(
             recorded_receipts=len(calls),
+            recorded_input=sum(r["input_tokens"] for r in usage),
+            recorded_output=sum(r["output_tokens"] for r in usage),
             finished_run_calls=sum(int(r["model_calls"]) for r in rows),
             max_generated_tokens=max(r["output_tokens"] for r in usage),
             completed_batches=len(valid),
@@ -142,6 +144,27 @@ def batch_accounting(path):
             extra_usd=cost(usage) - cost(rows),
         )
     return summary
+
+
+def iid_sum(hist):
+    """Empirical bootstrap law of a sum of complete eight-game seed blocks."""
+    n = int(sum(hist))
+    freq = np.asarray(hist) / n
+    mass = np.array([1.0])
+    for _ in range(n):
+        mass = np.convolve(mass, freq)
+    return np.arange(len(mass)), mass
+
+
+def discrete_ci(support, mass):
+    values, weights = np.ravel(support), np.ravel(mass)
+    assert (
+        len(values) == len(weights)
+        and min(weights) >= 0
+        and abs(weights.sum() - 1) < 1e-9
+    )
+    ix = np.argsort(values)
+    return values[ix[np.searchsorted(np.cumsum(weights[ix]), [0.025, 0.975])]]
 
 
 def baselines(root):
@@ -180,27 +203,32 @@ def baselines(root):
             ]
         )
         assert blocks.size == len(obs)
-        sample = block_weights(n) @ blocks.mean((1, 2, 3))
+        assert np.isin(blocks, [0, 1]).all()
+        hist = np.bincount(blocks.sum((1, 2, 3)).astype(int), minlength=9)
+        points, mass = iid_sum(hist)
         answer = dict(
             games=len(obs),
             script_wins=(blocks == 1).sum(),
             draws=(blocks == 0.5).sum(),
             script_score=blocks.mean(),
-            interval=ci(sample),
+            block_win_histogram=hist,
+            interval=discrete_ci(points / (n * 8), mass),
             script_as_a_b=blocks.mean((0, 1, 2))[::-1],
             script_white_red=blocks.mean((0, 2, 3))[::-1],
             script_play_draw=blocks.mean((0, 1, 3))[::-1],
         )
         if n == 25:
             p = (blocks.sum() + 0.5) / (len(obs) + 1)
-            cal = sample
+            forecast, weights = (points + 0.5) / 201, mass
         else:
             answer["forecasts"] = [
                 dict(p=v, brier=b.mean(), log=logscore.mean())
                 for v in (0.9, p, 0.5)
                 for b, logscore in [losses(blocks, v)]
             ]
-            answer["gap95"] = ci(sample - (cal * 200 + 0.5) / 201)
+            answer["gap95"] = discrete_ci(
+                points[:, None] / 800 - forecast[None, :], np.outer(mass, weights)
+            )
         info[name] = answer
     return info
 

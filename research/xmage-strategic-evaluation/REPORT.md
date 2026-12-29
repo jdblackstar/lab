@@ -113,7 +113,7 @@ The [environment README](../../environments/xmage_poc/README.md) reports six int
 
 Two additional [pre-forecast archive checks](EXPERIMENTS.md) provide limited transport evidence.
 
-* Against random, the script won 183/200 over 25 eight-game blocks including reversed seats. Its smoothed forecast .913 scored Brier .1294 on the next 800 games. The original .90 guess scored .1280 and a coin .2500. The realized 682/800 = .8525 [ .8125, .8900 ] leaves a joint discrepancy interval of −12.5 to +0.7 pp. White scored .945, Red .760 and each physical seat .8525. This checks repeating an edge under different shuffles.
+* Against random, the script won 183/200 over 25 eight-game blocks including reversed seats. Its smoothed forecast .913 scored Brier .1294 on the next 800 games. The original .90 guess scored .1280 and a coin .2500. The realized 682/800 = .8525 [.8125, .8900] leaves an exact empirical bootstrap discrepancy interval of −12.4 to +0.7 pp. White scored .945, Red .760 and each physical seat .8525. This checks repeating an edge under different shuffles.
 * Two 16-game medium-effort 5.5 pilots reused historical seeds 7–10. Using only seeds 11–31 gave .900 H55 and .947 S55 forecasts. H55 had 15 wins. S55 had 13 wins and three original invalid-history audit failures, giving a planned score range .8125–1. A post hoc re-audit using the original system string and the updated verifier accepted all 32 recordings and recovered 15 wins for each actor. Previously the corresponding scores were 14 and 16 wins. Settings changed, four seeds give little precision and one arm failed its original audit. We retain both versions. These pilots cannot demonstrate improvement from increased reasoning or validate the unobserved pairings.
 
 ## 4. New experiments

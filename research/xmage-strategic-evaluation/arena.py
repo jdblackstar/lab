@@ -158,12 +158,16 @@ def play(job):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(folder, target)
         return row, None
-    except Exception:
+    except Exception as error:
         err = traceback.format_exc()
         target = HERE / "private/errors" / parent.name
         target.parent.mkdir(parents=True, exist_ok=True)
         if folder.exists():
             shutil.move(folder, target)
+            if isinstance(error, json.JSONDecodeError):
+                # Distinguish startup warnings on stdout from truncated updates.
+                # A malformed line might contain a seat view. Keep it local.
+                (target / "malformed.txt").write_text(error.doc)
         return key, (str(target), err)
     finally:
         shutil.rmtree(parent, ignore_errors=True)
