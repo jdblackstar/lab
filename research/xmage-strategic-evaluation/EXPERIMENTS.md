@@ -55,3 +55,7 @@ Q4 finished all four games (119 calls, two Red wins). Q1 also finished all four 
 ### 08:04–08:05 · Decision probe reveal
 
 Both servers completed 1,764/1,764 valid probe requests. Q4 P(index 0) increased .1250 with example 0 vs 1, paired seed bootstrap [.104,.146]. Q1 increased .6895 [.662,.717]. Both six-test Holm p < 1e−15. Giving the non-pass action index 0 had negligible marginal effect on Q4 (−.0039), +.2344 on Q1. Moving the unchanged non-pass action first, instead of last, reduced selection for both (−.267 and −.245), against the expected first-line direction. On the development decisions Q4's example effect was exactly zero in the sample. Its effect came from undo. See results/probe_cells.csv and results/probe_results.csv. No invalid replies. Reordering can create non-ascending lists. The example occurs inside an imperative sentence, so literal compliance is a competing explanation for copying the digit. Paired RNGs reduce variance but do not make these estimates universal properties of a model.
+
+### 08:06 · Enrollment decision
+
+The 99031 Q1K and Phi pilots finished all eight games (two and one wins respectively). The server warned that Phi sliding window attention was disabled in this build. Scope all estimates to this exact stack. Adopted the full [model panel](MODEL_PANEL.md), 64 calibration blocks, 64 test blocks per edge, four local controllers, 10 edges plus a mirror. The data-selected opening hypothesis has its own secondary analyses. No direct model games before the calibration freeze. No incremental charges.
