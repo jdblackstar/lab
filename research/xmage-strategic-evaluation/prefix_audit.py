@@ -20,13 +20,16 @@ from xmage_poc.verify import (  # noqa: E402
 )
 
 
-def check(path):
+def check(path, loop=None):
     internal = path / "internal"
     assert not (internal / "result.json").exists()
     manifest = json.loads((internal / "manifest.json").read_text())
     mode = manifest["recording_mode"]
     assert mode == "benchmark"
     ctl = json.loads((path / "model-controller.json").read_text())
+    if loop is not None:
+        assert manifest["seed"] == 5058 and manifest_role(manifest) == 2
+        assert ctl["opponent"] == "scripted_v1" and ctl["pilot_seat"] == SEATS[0]
     items = []
     with ExitStack() as files:
 
@@ -65,36 +68,52 @@ def check(path):
             if state["turn"] == 1 and state["active_player"]:
                 assert who[state["active_player"]] == manifest["starting_player"]
             seat = who[event["actor"]]
+            act = next(decisions, None)
+            if act is None and loop is not None:
+                # Manually stopped in an automatic opponent turn. The last
+                # script transcript is torn. No action or model reply is missing
+                # from the *preceding* completed transcript pairs.
+                loop.partial(transcripts[seat], n, seat)
+                pending = True
+                continue
             obs = next(transcripts[seat])
             assert (
                 obs["decision"] == n
                 and obs["player"] == seat
                 and obs["player_id"] == event["actor"]
             )
-            act = next(decisions, None)
             if act is None:
                 audit_observation(obs, state)
                 pending = True
             else:
                 assert act["state_sequence"] == n + 1 and act["observation"] == obs
                 check_decision(act, state)
+                if loop is not None:
+                    loop.observe(obs, act)
+                    # Only the pilot can generate a prompt in this controller.
+                    if seat == SEATS[1]:
+                        continue
             # The renderer requires only these two fields, including on the
             # last question where no response or selected action exists.
             items.append(dict(decision=n, observation=obs))
         assert pending and next(decisions, None) is None
         assert all(next(transcripts[s], None) is None for s in SEATS)
-    assert {x["observation"]["player"] for x in items} == set(SEATS)
+    expected = set(SEATS) if loop is None else {SEATS[0]}
+    assert {x["observation"]["player"] for x in items} == expected
     count = audit_model_prompts(path, items, ctl)
     with (path / "model-prompts.jsonl").open() as f:
         last = json.loads(deque(f, maxlen=1).pop())
-    assert last["decision"] == len(items)
+    if loop is None:
+        assert last["decision"] == len(items) == n
+    else:
+        assert count == 44 and last["decision"] == 428
     return dict(
         seed=manifest["seed"],
         role=manifest_role(manifest),
-        actions=len(items) - 1,
-        states=len(items) + 1,
+        actions=n - 1,
+        states=n + 1,
         prompts=count,
-        unanswered=1,
+        unanswered=int(loop is None),
     )
 
 
@@ -112,6 +131,19 @@ def reconcile(rows, phases):
         extra = DATA / (phase + "_interrupted.csv")
         if extra.exists():
             for r in csv_rows(extra):
+                if key(phase, "script_loop", r) == ("calk", "script_loop", 5058, 2):
+                    spec = json.loads((DATA / "script_loop.json").read_text())
+                    assert (spec["seed"], spec["role"]) == (5058, 2) and spec[
+                        "partial_script_bytes"
+                    ] > 0
+                    assert (
+                        int(r["attempts"]) == 44
+                        and not int(r["unmatched"])
+                        and not int(r["engine_result"])
+                    )
+                    actions = len(spec["indices"]) + 2 * spec["script_pairs"]
+                    expected[key(phase, "script_loop", r) + (44, actions)] += 1
+                    continue
                 assert int(r["unmatched"]) == 1 and not int(r["engine_result"])
                 expected[
                     key(phase, "interrupted", r) + (int(r["attempts"]) + 1, None)
@@ -119,10 +151,13 @@ def reconcile(rows, phases):
     actual = Counter()
     for r in rows:
         act = int(r["actions"])
-        assert int(r["unanswered"]) == 1 and int(r["states"]) == act + 2
+        assert (
+            int(r["unanswered"]) == int(r["kind"] != "script_loop")
+            and int(r["states"]) == act + 2
+        )
         actual[
             key(r["phase"], r["kind"], r)
-            + (int(r["prompts"]), act if r["kind"] == "cap" else None)
+            + (int(r["prompts"]), None if r["kind"] == "interrupted" else act)
         ] += 1
     assert expected == actual, "Prefix audit must cover every incomplete recording"
 
@@ -149,7 +184,21 @@ def main():
             }
             for path in paths:
                 kind = "cap" if path in kept else "interrupted"
-                result.append(dict(phase=phase, kind=kind, **check(path)))
+                if phase == "calk" and kind == "interrupted":
+                    from script_loop import Loop, FILE
+
+                    loop = Loop()
+                    row = check(path, loop)
+                    info = loop.result()
+                    if FILE.exists():
+                        assert json.loads(FILE.read_text()) == info
+                    else:
+                        with FILE.open("x") as f:
+                            f.write(json.dumps(info) + "\n")
+                    kind = "script_loop"
+                else:
+                    row = check(path)
+                result.append(dict(phase=phase, kind=kind, **row))
         print(phase, len(result), flush=True)
     reconcile(result, phases)
     write_csv(

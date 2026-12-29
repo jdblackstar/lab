@@ -80,3 +80,27 @@ def test_prefix_audit_includes_unanswered_prompts_and_technical_restart():
     ]:
         with pytest.raises(AssertionError):
             reconcile(altered, phases)
+
+
+def test_script_interruption_has_an_unfinished_menu_and_no_missing_model_reply():
+    import json
+    from common import DATA, csv_rows
+    from prefix_audit import reconcile
+
+    rows = [r for r in csv_rows(DATA / "prefix_audits.csv") if r["phase"] == "calk"]
+    reconcile(rows, ["calk"])
+    (loop,) = [r for r in rows if r["kind"] == "script_loop"]
+    spec = json.loads((DATA / "script_loop.json").read_text())
+    assert int(loop["prompts"]) == 44 and int(loop["unanswered"]) == 0
+    assert (
+        int(loop["actions"]) == len(spec["indices"]) + 2 * spec["script_pairs"] == 33245
+    )
+    assert spec["partial_script_bytes"] == 40960
+    for patch in (
+        dict(unanswered=1),
+        dict(prompts=45),
+        dict(actions=33243, states=33245),
+        dict(kind="interrupted"),
+    ):
+        with pytest.raises(AssertionError):
+            reconcile([r if r != loop else {**r, **patch} for r in rows], ["calk"])
