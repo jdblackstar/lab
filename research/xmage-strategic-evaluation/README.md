@@ -70,12 +70,14 @@ set -e
 .venv/bin/python botfit.py
 .venv/bin/python population.py
 .venv/bin/python difficulty.py bot
+.venv/bin/python pooled.py bot --freeze
 # Freeze the calibration outputs here.
 ./local.sh arena.py test --workers 8
 ./local.sh arena.py seats --workers 8
 ./local.sh arena.py repeat_a --workers 8
 ./local.sh arena.py repeat_b --workers 8
 .venv/bin/python bot_results.py
+.venv/bin/python pooled.py bot
 .venv/bin/python repeats.py
 
 ./local.sh optimize.py train --workers 4
@@ -108,6 +110,7 @@ done
 .venv/bin/python model_choice.py freeze
 .venv/bin/python localfit.py
 .venv/bin/python difficulty.py local
+.venv/bin/python pooled.py local --freeze
 # Freeze all direct probabilities before the first direct game.
 for phase in direct41 direct4k direct4p directp1 directpk directk1
 do
@@ -115,6 +118,7 @@ do
   .venv/bin/python trace_data.py "$phase"
 done
 .venv/bin/python local_results.py
+.venv/bin/python pooled.py local
 .venv/bin/python model_choice.py results
 .venv/bin/python difficulty.py results
 .venv/bin/python allocation.py
