@@ -41,3 +41,9 @@ The 64 audited script mirrors for the paired probe yielded 64 development cases 
 ### 07:54–07:55 · Historical sensitivity and trace checks
 
 Restored the bootstrap's exact half-win counts before comparing ties across players. Floating summation had been breaking some genuine ties. For S55 vs H55 the strict fraction above .5 becomes .92416 and ties .04354. No plug-in probability changed and interval differences were below 1e−14. In an exploratory sensitivity reran the coincidence null with each historical seed removed in turn (20,000 permutations per omission). The largest upper-tail estimate was .000450, omitting seed 30. This is evidence of common difficult positions, distinct from relative edge effects. Matched request digests, selections, per-seat usage, plan/index and trace counts in the local pilots. Each completed game required the actual benchmark audit. Single cap stops produced one final recorded but undispatched prompt.
+
+### 07:56–07:58 · Secondary role controls and pilot scoring
+
+With no calibration scores read, added [a common-offset competitor and conditional graph checks](CONTEXT.md) in 3e0df55. A successful per-game role correction need not require player-by-role effects. The implementation drops every observation of a missing edge before fitting the dense predictor. In a synthetic regression test, replacing an entire edge leaves every extrapolated forecast for it unchanged. All 16 current study tests pass.
+
+Both label-only pilots had two forfeits and two completed losses. Q1 chose yes on all seven mulligans in every game with either decoding method, with 28 put-back actions across mulligans (27 model choices and one automatic final card). Check this pattern explicitly in the primary games before attributing transfer to later strategy. The same seed and deterministic-looking choices across settings preclude treating these as independent trials.

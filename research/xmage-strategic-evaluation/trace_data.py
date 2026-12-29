@@ -36,7 +36,12 @@ COUNT = (
     "target",
     "self",
     "other",
-    "combat_only",
+    "mulligans",
+    "putback",
+    "both_players",
+    "develop_offered",
+    "develop_pass",
+    "undo_offered",
     "would_force",
     "unique",
     "unsent",
@@ -93,6 +98,15 @@ def counters(folder, expected):
             ct["zero"] += selected["index"] == 0
             ct[selected["kind"]] += 1
             ct["undo"] += selected["kind"].startswith("remove_")
+            msg = obs.get("message") or ""
+            ct["mulligans"] += selected["kind"] == "yes" and msg.startswith("Mulligan")
+            ct["putback"] += (
+                selected["kind"] == "target"
+                and "to put on the bottom of your library" in msg
+            )
+            ct["both_players"] += set(SEATS).issubset(
+                a["label"] for a in opts if a["kind"] == "target"
+            )
             if selected["kind"] == "target" and selected["label"] in SEATS:
                 ct["self" if selected["label"] == seat else "other"] += 1
             kinds = [
@@ -100,7 +114,10 @@ def counters(folder, expected):
                 for a in opts
                 if a["kind"] not in ("remove_attacker", "remove_blocker")
             ]
-            ct["combat_only"] += len(kinds) < len(opts)
+            if "pass" in kinds and ("cast" in kinds or "land" in kinds):
+                ct["develop_offered"] += 1
+                ct["develop_pass"] += selected["kind"] == "pass"
+            ct["undo_offered"] += len(kinds) < len(opts)
             ct["would_force"] += len(kinds) == 1
             ct["unique"] += len({(a["kind"], a["label"]) for a in opts}) == 1
     assert not expected, "A model reply was not played"
