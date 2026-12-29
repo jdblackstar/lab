@@ -193,3 +193,19 @@ During heuristic validation the first attempt at Guard vs scripted, 2019 White/d
 Changed only the study wrapper to disable JVM performance counters on new launches starting around 10:19. Processes already running keep their launch flags. This removes the reason to create a shared VM statistics file. No policy or engine changes. Tested all 28 smoke cases at 99011 afresh. All audits passed. Each outcome and recorded length and action count matched the original smoke, although the earlier smoke predates the policy source freeze and its source hash differs. The wrapper and [target intervention plan](TARGET.md) are in 876f586.
 
 Q4T's integer rule activates on all 240 original probe menus. Unit tests confirm the other menus retain Q4's grammar. Added target-menu counts to all eight pilots and the Q4 calibration rows. Another re-extraction from the raw local recordings gave every prior column unchanged. Q4 calibration had 2,619 target-or-cancel menus including all 1,683 cancels. These are on-policy counts, with repeat exposure. The smaller decision replay sample uses at most one menu per audited game. No new inference on the proposed controller yet.
+
+### 10:43–10:44 · Search trajectory and menu freeze
+
+Closed the last optimization stage at 10:43:52. On 3001–3032 all 1,792 games audited, no failed search cells. Reconstructed the six selections exactly at 10:44:14 from the per-game rows before any optimization or alternative validation files existed. The 14 distinct candidates contain four successive incumbents. Each score below is on the **same 128 training games per policy**, with fresh JVMs for each distinct policy and identical engine seeds. A retained checkpoint reuses that policy's recorded results.
+
+| Decision | Chosen | Points / 128 | Policy change |
+|---|---|---:|---|
+| Start | P00 | 84 | Starting policy |
+| Keep | P00 | 84 | Tie with P01, stay |
+| Attack | P00 | 84 | Stay |
+| Burn | P08 | 99 | Hold for kills |
+| Block | P09 | 103 | Trade |
+| Timing | P12 | 106 | Combat |
+| Curve | P12 | 106 | Stay |
+
+The training gain was 17.19 pp. This is selected on target noise and strategy together. Locked [the whole trajectory](results/checkpoints.json) with SHA-256 `c4c1114200c5dd1eab9d72cb025205de265ed2614c7419fbc71ad2e5a0bf8b28`. None of the four incumbents is a reference policy. Primary evaluation has 26 distinct edges on 128 fresh blocks, 13,312 games. Locked [the full menu](results/menu.json), 10 other candidates × 5 opponents × 64 seeds × 4 roles = 12,800 extra games, with the specified 32/32 split. Both panels are feasible at the measured CPU throughput. No evaluation of the optimizer yet.
