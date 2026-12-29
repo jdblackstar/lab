@@ -117,3 +117,17 @@ def test_keep_changes_only_mulligans():
     assert "yes |" not in grammar(case, "keep")[0]
     assert "yes |" in grammar("state\n" + ordinary + options, "keep")[0]
     assert "No / keep" in grammar(case, "keep")[0]
+
+
+def test_future_score_draws_follow_block_variance():
+    from localfit import future_scores
+
+    p = np.broadcast_to([0.0, 0.4, 0.7, 1.0], (40000, 4))
+    base = p[0]
+    for rho in (0.0, 0.2, 0.5, 1.0):
+        scores = future_scores(np.random.default_rng(4533), p, 32, rho)
+        np.testing.assert_allclose(scores.mean(0), base, atol=0.002)
+        expected = (1 + 3 * rho) * base * (1 - base) / (4 * 32)
+        np.testing.assert_allclose(scores.var(0), expected, rtol=0.025)
+        if rho == 1:
+            assert np.all(scores * 32 == np.round(scores * 32))

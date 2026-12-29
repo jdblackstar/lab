@@ -90,10 +90,55 @@ def draws(y, mirror):
     return fit(blocks(w, y), w @ mirror, len(y), all_models=False)
 
 
+def future_scores(rng, p, n, rho):
+    """Marginal draws. Common-shock blocks plus four trials per remaining block."""
+    shared = rng.binomial(n, rho, size=p.shape)
+    wins = 4 * rng.binomial(shared, p) + rng.binomial(4 * (n - shared), p)
+    return wins / (4 * n)
+
+
+def scenarios(anchor, probabilities):
+    """Freeze every feasible sample size before the throughput choice."""
+    from payoffs import bounded
+    from power import transfer
+    from transfer import raw_forecast
+
+    n = len(anchor)
+    smoothed = (anchor.sum((0, 2)) + 0.5) / (4 * n + 1)
+    lower, upper = bounded(anchor.mean(-1), alpha=0.05 / 2)
+    i, j = INDEX
+    low = raw_forecast(lower[i], upper[j], 0.0)
+    high = raw_forecast(upper[i], lower[j], 1.0)
+    inspection, power = [], []
+    rng = np.random.default_rng(RNG + 271)
+    for rho in (0.0, 0.2, 0.5):
+        power.extend(transfer(rng, 20000, n, 64, smoothed[i[0]], smoothed[j[0]], rho))
+        for m in (32, 48, 64):
+            low_score, high_score = ci(future_scores(rng, probabilities, m, rho))
+            for e, (left, right) in enumerate(PAIRS):
+                if m != 64 and e == 0:
+                    continue
+                inspection.append(
+                    dict(
+                        first=left,
+                        second=right,
+                        rho=rho,
+                        blocks=m,
+                        fit_bounded_low=low[e],
+                        fit_bounded_high=high[e],
+                        future_low=low_score[e],
+                        future_high=high_score[e],
+                    )
+                )
+    write_csv(OUT / "local_future.csv", inspection)
+    write_csv(OUT / "local_power.csv", power)
+
+
 def main():
     y, m = calibration()
     point = fit(y.mean(0), m.mean(0), len(y))
     boot = draws(y, m)
+    scenarios(y, boot["star"][..., 0])
     omit = fit((y.sum(0) - y) / (len(y) - 1), (m.sum(0) - m) / (len(y) - 1), len(y) - 1)
     loo = []
     for seed in range(len(y)):
