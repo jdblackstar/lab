@@ -7,7 +7,7 @@ import json
 import pytest
 
 from local_models import previous_port
-from trace_data import interrupted
+from trace_data import interrupted, repetitions
 
 
 def test_reuse_original_loopback_only(tmp_path):
@@ -66,3 +66,15 @@ def test_interrupted_game_requires_resume_archive_and_linked_attempts(tmp_path):
     sent["orphan"].append(dict(input=52, output=17))
     with pytest.raises(AssertionError, match="Unmatched"):
         interrupted(tmp_path, {used}, sent)
+
+
+def test_repetition_needs_same_card_turn_and_contiguous_cast_cancel_pairs():
+    a = [(5, "cast", "a"), (5, "cancel", False)]
+    b = [(5, "cast", "b"), (5, "cancel", False)]
+    c = [(6, "cast", "a"), (6, "cancel", False)]
+    assert repetitions([]) == (0, 0)
+    assert repetitions(a + b + a) == (3, 1)
+    assert repetitions(a * 2 + c * 4) == (6, 4)
+    assert repetitions(a * 3 + [(5, "pass", None)] + a * 2) == (5, 3)
+    assert repetitions(a[:1] + c[1:]) == (0, 0)
+    assert repetitions(a * 5 + a[:1]) == (5, 5)

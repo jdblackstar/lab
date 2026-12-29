@@ -70,6 +70,10 @@ def totals(key):
             count[row[name + "_stop"]] += 1
         for side in "ab" if b else "a":
             count["model_seats"] += 1
+            num = int(row[side + "_cast_cancel"])
+            assert 0 <= int(row[side + "_longest_repeat"]) <= num
+            assert num <= min(int(row[side + "_" + k]) for k in ("cast", "cancel"))
+            assert 2 * num <= int(row[side + "_attempts"])
             for field in (
                 "attempts",
                 "input",

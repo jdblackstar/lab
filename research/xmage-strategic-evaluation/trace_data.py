@@ -46,6 +46,8 @@ COUNT = (
     "would_force",
     "unique",
     "unsent",
+    "cast_cancel",
+    "longest_repeat",
 )
 
 
@@ -105,8 +107,25 @@ def interrupted(top, retained, sent):
     return sorted(rows, key=lambda r: tuple(r.values()))
 
 
+def repetitions(moves):
+    """Adjacent cast/cancel pairs and longest consecutive run for one card and turn."""
+    count = longest = run = 0
+    previous = None
+    for i, ((turn, kind, card), (next_turn, following, _)) in enumerate(
+        zip(moves, moves[1:])
+    ):
+        if kind == "cast" and following == "cancel" and turn == next_turn:
+            assert card is not None
+            count += 1
+            run = run + 1 if previous == (i - 2, turn, card) else 1
+            longest = max(longest, run)
+            previous = (i, turn, card)
+    return count, longest
+
+
 def counters(folder, expected):
     counts = defaultdict(Counter)
+    moves = defaultdict(list)
     turn = 0
     decisions = 0
     with (folder / "internal/decisions.jsonl").open() as f:
@@ -122,6 +141,7 @@ def counters(folder, expected):
             assert obs["player"] == seat and log["choices"] == len(opts)
             assert log.get("index", selected["index"]) == selected["index"]
             ct = counts[seat]
+            moves[seat].append((turn, selected["kind"], selected.get("value")))
             ct["attempts"] += 1
             ct["input"] += log["input"]
             ct["output"] += log["output"]
@@ -151,6 +171,9 @@ def counters(folder, expected):
             ct["would_force"] += len(kinds) == 1
             ct["unique"] += len({(a["kind"], a["label"]) for a in opts}) == 1
     assert not expected, "A model reply was not played"
+    for seat, actions in moves.items():
+        ct = counts[seat]
+        ct["cast_cancel"], ct["longest_repeat"] = repetitions(actions)
     return counts, decisions, turn
 
 

@@ -99,6 +99,7 @@ def phase_stats(phases, tag):
                     "undo_offered",
                     "would_force",
                     "cancel",
+                    "cast_cancel",
                     "both_players",
                     "self",
                     "other",
@@ -113,6 +114,16 @@ def phase_stats(phases, tag):
                 ):
                     info[k] = field(data, side + "_" + k)[subset].sum()
                 info["to_zero"] = (field(data, side + "_mulligans")[subset] == 7).sum()
+                streak = field(data, side + "_longest_repeat")[subset]
+                info.update(
+                    longest_repeat=int(streak.max()),
+                    at_least_5=int((streak >= 5).sum()),
+                    at_least_20=int((streak >= 20).sum()),
+                    forfeited_with_5=int(((streak >= 5) & (s == 0) & f).sum()),
+                    pair_call_share=(
+                        2 * info["cast_cancel"] / info["calls"] if info["calls"] else ""
+                    ),
+                )
                 info["always_forced"] = (
                     info["would_force"] + int(info["agent"] == "Q1K") * len(s)
                     if not key.startswith(("smoke", "label"))
