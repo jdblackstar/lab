@@ -1,0 +1,15 @@
+{
+  "start": 7,
+  "n": 25,
+  "mirror_disagreement": 0.0,
+  "score": 0.5,
+  "roles": [
+    0.4,
+    0.44,
+    0.56,
+    0.6
+  ],
+  "covariance": 0.046,
+  "p_permutation": 0.000199990000499975,
+  "draws": 20000
+}

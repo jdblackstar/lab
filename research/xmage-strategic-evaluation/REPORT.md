@@ -102,7 +102,18 @@ There are 61 cells where all four won, 22 with one loss, 13 with two, three with
 
 ![Coincident historical losses by shuffle and role](figures/shared_losses.png)
 
-<!-- difficulty_archive -->
+Can we anticipate some of these losses with a cheap control? I ran both scripts on the same 25 seeds and roles in v5, with no access to the archived outcomes during play. The two orientations agreed after exchanging sides in all 100 games. The script playing White scored .40 on play and .44 on draw, contrary to my expected White advantage. Each of the four historical models fared worse on the 50 cells where its same-role script lost.
+
+| Model | Win rate where its script won | Where its script lost |
+|---|---:|---:|
+| H45 | .90 | .56 |
+| S45 | .88 | .72 |
+| H55 | .96 | .84 |
+| S55 | 1.00 | .92 |
+
+Across the four, losses rose from 13/200 to 48/200. Adjusting for the four roles by demeaning within role gives an estimated **18.9 pp** increase [10.2, 27.8], ranging from 17.2 to 20.4 pp across all seed omissions. A permutation of whole mirror blocks relative to the archive gives two-sided p = .00020. This retrospective analysis was motivated by the shared losses. It identifies a cheap predictor of hard draws for these agents facing the same opponent. A fresh test against other opponents follows below.
+
+Extreme reconstructed openings (≤1 or ≥5 lands among seven) gave much less precise changes of −2.4 pp [−15.8, 13.3] for one's own hand and +6.1 pp [−7.6, 20.6] for the opponent's. Both initial hands matched in all 32 available medium-effort recordings on seeds 7–10. The historical 400 lack that direct check. This coarse classification misses card quality, redraws and later draws. The mirror also captures how the particular script plays a position. [Reconstruction](DIFFICULTY.md) · [Conditional rates](results/historical_script.csv) · [Slopes](results/historical_difficulty.csv) · [Permutation](results/historical_mirror.json)
 
 ### Audit boundary and independent archive checks
 

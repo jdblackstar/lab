@@ -1,0 +1,5 @@
+model,script_wins,script_losses,exceptions,win_if_script_wins,win_if_script_loses
+H45,50,50,0,0.9,0.56
+S45,50,50,0,0.88,0.72
+H55,50,50,0,0.96,0.84
+S55,50,50,0,1.0,0.92
