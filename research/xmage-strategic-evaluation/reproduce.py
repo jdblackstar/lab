@@ -88,6 +88,7 @@ def rebuild(tmp, *, baseline=False):
         run("local_results.py")
         run("model_choice.py", "results")
         run("difficulty.py", "results")
+        run("fixed_roles.py")
         run("allocation.py")
         run("ordering.py")
         run("combined.py")

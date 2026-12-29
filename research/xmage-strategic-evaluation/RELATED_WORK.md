@@ -14,6 +14,8 @@ The relevant papers answer different questions. A theorem about an assumed game,
 
 ## What matters for prediction
 
+[Greenland, Robins and Pearl (1999)](https://www.stat.ubc.ca/~rollin/papers/GreenlandStatSci1999.pdf#page=11) explain how an odds ratio common to several strata can differ from the pooled odds ratio even without confounding. The [worked deck example](TEACH_ME.md#why-roles-and-seats-complicate-the-picture) constructs this effect in a game. This motivates checking [log-odds sums at fixed physical assignments](FIXED_ROLES.md) before attributing a marginal error to an opponent interaction.
+
 [Andersen (1970)](https://doi.org/10.1111/j.2517-6161.1970.tb00842.x) develops conditional estimation in the presence of nuisance parameters. In a [Rasch model](https://w.cs.cas.cz/comps/PsychometricsBook/chapters/chapter7/chap7_irt.html), conditioning on a total can remove a common difficulty. Our [extra scalar](MATCHED.md) asks whether observed wins on the same seeds yield useful direct forecasts after that adjustment. The conditioning identity cannot establish independence of these players or identify how an ability estimated against a script maps to an actual cross-play win rate.
 
 [Shah et al. (2016)](https://proceedings.mlr.press/v48/shahb16.html) study strong stochastic transitivity, which requires a common ranking of rows against every opponent. It includes logistic models and allows more general probability tables. This distinction motivates our [maximum-error bounds](ORDER.md) for a free logistic fit, a common order of rows, and agreement on majority directions alone. The paper's statistical rates do not calibrate these intervals. Our data have seed dependence and designated physical seats.

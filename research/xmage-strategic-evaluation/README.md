@@ -32,6 +32,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
+| Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
 | What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
 | Could one rule change hurt other matchups? | [Design](UPGRADES.md), [strict training comparisons](results/upgrade_screen.csv), [selected pair](results/upgrade_choice.json), [new shuffles](results/upgrade_retest.json) |
@@ -189,6 +190,7 @@ done
 .venv/bin/python matched.py local
 .venv/bin/python model_choice.py results
 .venv/bin/python difficulty.py results
+.venv/bin/python fixed_roles.py
 .venv/bin/python allocation.py
 .venv/bin/python ordering.py
 .venv/bin/python combined.py
