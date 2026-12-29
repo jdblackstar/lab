@@ -57,6 +57,8 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 
 Follow the [environment requirements](../../environments/xmage_poc/README.md), including a supported Java release on PATH or `XMAGE_JAVA_BIN`. This study used Java 21.0.13.1, the v5 release JAR and prime-rl `d61df5690af1ccc2019c844403f8d2f2c5ed3273`. [local.sh](local.sh) runs the environment's Python in its own project and uses the study's scripts. The model-free runner uses the native taskset, bridge, controllers and recording verification. It discards bulk successful recordings after audit except selected examples. Model records stay under `private/`. Keep them there and use no external monitors. Model-free stages can resume the same manifest. Keep diagnostics in `private/failures.jsonl` and record retries in `data/attempts.csv`. Stop if any key, policy, role, audit or budget check fails.
 
+The study wrapper disables HotSpot performance data after a VM lock warning appeared on the bridge's JSON stream. Existing Java tool options override the wrapper's defaults. For a model-free stage with a recorded technical failure, inspect the retained diagnostics, wait for other tasks in that stage to close, then repeat the command with the same manifest. It will retry only missing cells. An engine failure is never a game score.
+
 ### Model-free stages
 
 Run from this directory. The worker counts are examples for the study machine. Lower them if needed. Use the forecast steps before direct play, even in a fresh replication. For a new scientific test, timestamp the choices and save the prediction files immutably before proceeding.
