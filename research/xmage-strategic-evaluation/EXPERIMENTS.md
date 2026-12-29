@@ -103,3 +103,7 @@ Another JSON parsing error occurred in the 5001–5064 scripted control on 5057 
 ### 09:00 · First regeneration and model mirror
 
 The original calibration mirror stopped with one reported failure after the planned 256 attempts. Confirmed 255 distinct cells and 5057 Red/play as the sole missing cell. Resumed exactly that cell at 09:00:24, with an audited result at 09:00:34. All 256 cells now pass. See data/attempts.csv. The first portable baseline rebuild from scratch (reproduce.py --baseline) matched all 24 generated artifacts byte for byte. No model inference was involved in the rebuild or mirror.
+
+### 09:01–09:08 · Scoring and graphics checks
+
+Added the primary Holm calculation, measured seed variance ratios and reconciliation of model and model-free game counts. Synthetic panel tests and trial renders in the ignored private directory use arbitrary outcomes. They supply no empirical results. The 256-game calibration mirror and operational pilot records pass the new checker. Lint passes. All 56 study tests pass. Wrote the replication guide and reviewed the provisional figures ahead of the test panels. No new change to the design.

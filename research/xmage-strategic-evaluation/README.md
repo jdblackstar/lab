@@ -1,0 +1,123 @@
+# XMage strategic evaluation
+
+Start with the [technical report](REPORT.md), the [worked tutorial](TEACH_ME.md) or the [next experiment](NEXT_EXPERIMENT.md). [EXPERIMENTS.md](EXPERIMENTS.md) records forecast freezes, outcomes, failures and spending. [PROTOCOL.md](PROTOCOL.md) and its linked addenda specify the tests. This directory is independent of the environment and ratings package. No changes to either package are required.
+
+## Reproduce the analysis
+
+Run the following from this repository's root. Only the first step needs a Python installation or package downloads. The analysis uses Python 3.12, the workspace source and the compact data in this branch. Assert statements check coverage, provenance and numerical consistency. Keep them enabled.
+
+```bash
+cd research/xmage-strategic-evaluation
+uv sync --frozen
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+.venv/bin/python -m pytest -q tests
+.venv/bin/python reproduce.py
+```
+
+`reproduce.py` rebuilds the tables and figures in a temporary directory, compares them with the recorded files and leaves the original forecasts untouched. Use `--save-to private/rebuild-1` to retain a new copy. Use `--baseline` for just the public historical analysis, pilots, decision study and power calculations. No paid API, model downloads, JVM, GPU, access token or private recordings are needed for these steps. A different BLAS implementation, architecture or font renderer can change last digits or PNG bytes. Inspect differences before drawing any substantive conclusion.
+
+Two aggregate audit records, [archive reconciliation](results/archives.json) and [historical opening check](results/opening_archive_check.json), require the separate original private inputs for re-extraction. They are carried through unchanged by the portable rebuild. [The archive tests](tests/test_archive.py) independently recompute the documented forecasts, losses, exact block resampling and receipt costs from the aggregate counts. No private transcripts or receipts are bundled. On the original workstation the optional checks are `.venv/bin/python archives.py` and, with the retained history mirror examples, `.venv/bin/python openings.py --extract --compare-private`. They read the separate sibling archives named in [the log](EXPERIMENTS.md). They do not send anything to a provider.
+
+### What to inspect
+
+| Question | Source and main tables |
+|---|---|
+| Can I match the original Claude numbers? | [400 public rows](../../environments/xmage_poc/examples/scripted-v1-100-game-results.csv), [historical.py](historical.py), [per-seed omissions](results/historical_loo.csv), [predictions](results/historical_predictions.csv) |
+| Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
+| How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
+| Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
+| Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
+| What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
+| How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |
+| Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
+
+### Record format
+
+The experimental unit for uncertainty is a **seed block**. The game key within a phase is (seed, left, right, role, seat). Role 0, 1, 2, 3 means the left player uses White/play, White/draw, Red/play, Red/draw. Seat is that player's physical seat. The score is always the left player's. The other player's role is 3 minus the recorded role. A zero score includes a single-seat forfeit by the left player when `forfeit=1`. A score of one then means the right player forfeited. Check `audit` and both stop conditions before interpreting strategy. The `a_` and `b_` columns in model files refer to physical seats. Model calls and probe requests are individual decisions, never independent games.
+
+The [data directory](data/) contains one scored row per new cell. Model-free manifests pin the runtime digests, policy settings and roles. [trace_data.py](trace_data.py) joins private prime-rl records, per-seat tokens, local request digests, engine selections and audit results into the model ledgers. The original benchmark recording may contain a terminal prompt that was never dispatched after a cap. Its count is recorded separately. [panels.py](panels.py) refuses an incomplete, duplicated or unrateable panel. [integrity.py](integrity.py) reconciles recorded game counts independently. All [figures](figures/) derive from the study tables.
+
+## Collect a new sample
+
+This section is **optional**. Collection takes many hours and regenerates stochastic actions, so expect different scores. The checked-in data are the observed evidence. To replicate, use a separate disposable checkout of the study branch. Keep the recorded outputs there under different names and use empty `data` and `results` directories. A safe preparation on that fresh copy is
+
+```bash
+cd research/xmage-strategic-evaluation
+uv sync --frozen
+(cd ../../environments/xmage_poc && uv sync --frozen --extra dev)
+mkdir -p private
+mv data private/recorded-data
+mv results private/recorded-results
+mkdir data results
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+```
+
+Follow the [environment requirements](../../environments/xmage_poc/README.md), including a supported Java release on PATH or `XMAGE_JAVA_BIN`. This study used Java 21.0.13.1, the v5 release JAR and prime-rl `d61df5690af1ccc2019c844403f8d2f2c5ed3273`. [local.sh](local.sh) runs the environment's Python in its own project and uses the study's scripts. The model-free runner uses the native taskset, bridge, controllers and recording verification. It discards bulk successful recordings after audit except selected examples. Model records stay under `private/`. Keep them there and use no external monitors. Model-free stages can resume the same manifest. Keep diagnostics in `private/failures.jsonl` and record retries in `data/attempts.csv`. Stop if any key, policy, role, audit or budget check fails.
+
+### Model-free stages
+
+Run from this directory. The worker counts are examples for the study machine. Lower them if needed. Use the forecast steps before direct play, even in a fresh replication. For a new scientific test, timestamp the choices and save the prediction files immutably before proceeding.
+
+```bash
+set -e
+./local.sh arena.py smoke --workers 2
+./local.sh arena.py train --workers 8
+./local.sh mirror.py --panel heuristic --workers 2
+./local.sh mirror.py --panel history --workers 2
+./local.sh mirror.py --panel local --workers 2
+./local.sh mirror.py --panel direct --workers 2
+.venv/bin/python openings.py --extract
+.venv/bin/python botfit.py
+.venv/bin/python population.py
+.venv/bin/python difficulty.py bot
+# Freeze the calibration outputs here.
+./local.sh arena.py test --workers 8
+./local.sh arena.py seats --workers 8
+.venv/bin/python bot_results.py
+
+./local.sh optimize.py train --workers 4
+./local.sh optimize.py check
+.venv/bin/python selection.py freeze --seeds 64
+# Save the trajectory and menu before these fresh games.
+./local.sh optimize.py test --workers 8
+./local.sh selection.py play --workers 8
+.venv/bin/python opt_results.py
+.venv/bin/python selection.py results
+```
+
+### Offline models
+
+The local study used an existing 12 GB NVIDIA GPU, a Linux x86-64 CUDA 12.8 build of llama.cpp and three public GGUF files. [fetch-local.sh](fetch-local.sh) downloads only pinned software and public weights and verifies SHA-256 values. The guarded mock primes the runner cache. During actual local play the runner uses offline dependency resolution, credential-isolated subprocesses, authenticated loopback, disabled dashboards and locally recorded sampling seeds. There is no paid fallback. The runner's dependency checkout needs to have been installed before offline evaluation. Allow substantial private storage for JVM recordings. The lengthy game runs are the main resource cost.
+
+```bash
+set -e
+./local.sh collect.py mock
+.venv/bin/python hosted.py mock
+./fetch-local.sh
+./local.sh probe_sources.py
+./local.sh probe.py both
+.venv/bin/python probe_results.py
+for phase in smoke4 smoke1 label4 label1 commit4 commit1 commitk commitp cal4 cal1 calp calk
+do
+  ./local.sh local_models.py "$phase"
+  .venv/bin/python trace_data.py "$phase"
+done
+.venv/bin/python localfit.py
+.venv/bin/python difficulty.py local
+# Freeze all direct probabilities before the first direct game.
+for phase in direct41 direct4k direct4p directp1 directpk directk1
+do
+  ./local.sh local_models.py "$phase"
+  .venv/bin/python trace_data.py "$phase"
+done
+.venv/bin/python local_results.py
+.venv/bin/python difficulty.py results
+.venv/bin/python allocation.py
+.venv/bin/python ordering.py
+.venv/bin/python combined.py
+.venv/bin/python panel_figures.py
+```
+
+Model phases use fresh private directories and refuse to overwrite existing runs. The runner's exit code alone cannot verify the sample. Inspect its plan and index, resolve any technical failures without replacing valid games and retain attributable forfeits. The offline forecasts are specific to these small, constrained controllers. A GPU implementation, batching or context change can alter the sampled decisions even at a fixed request seed.
+
+[The hosted design](MODEL_DESIGN.md) documents the blocked feasibility test. The default collector is entirely local. No hosted inference is required by any command above. The [budget guard](budget.py) and [offline planner](hosted.py) remain available for a separately authorized study.

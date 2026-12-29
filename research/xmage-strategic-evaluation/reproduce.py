@@ -52,6 +52,7 @@ def rebuild(tmp, *, baseline=False):
             "from local_results import PILOTS, phase_stats; phase_stats(PILOTS,'pilots')",
         )
     else:
+        run("integrity.py")
         run("openings.py")
         run("botfit.py")
         run("population.py")
@@ -63,6 +64,7 @@ def rebuild(tmp, *, baseline=False):
         run("difficulty.py", "results")
         run("allocation.py")
         run("ordering.py")
+        run("combined.py")
         # Derive the trajectory from search scores, without starting any JVM.
         run(
             "-c",
@@ -72,6 +74,7 @@ def rebuild(tmp, *, baseline=False):
         run("selection.py", "freeze", "--seeds", "64")
         run("opt_results.py")
         run("selection.py", "results")
+        run("panel_figures.py")
     run("figures.py")
     return work
 

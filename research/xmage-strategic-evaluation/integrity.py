@@ -1,0 +1,167 @@
+"""Check compact game ledgers against manifests, roles, rewards and attempts."""
+
+import hashlib
+import json
+from collections import Counter
+
+from common import DATA, ENV, HERE, OUT, csv_rows, write_csv
+from local_models import PLANS
+from panels import panel
+from trace_data import SHORT  # also makes the ratings package importable
+from lab_ratings import MODEL_FAILURES
+
+
+def source_hashes():
+    src = ENV / "xmage_poc"
+    files = [
+        HERE / "policies.py",
+        src / "transport.py",
+        src / "verify.py",
+        src / "decks/red.txt",
+        src / "decks/white.txt",
+    ]
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+
+
+def model_game(r):
+    two = bool(r["b_stop"])
+    sides = "ab" if two else "a"
+    score = float(r["score"])
+    stopped = [q for q in sides if r[q + "_stop"] in MODEL_FAILURES]
+    if int(r["forfeit"]):
+        assert stopped == (["a"] if score == 0 else ["b"]) and score != 0.5
+        assert not int(r["audit"])
+    else:
+        assert int(r["audit"])
+    for q in sides:
+        expected = score if q == "a" else 1 - score
+        # Unfinished games give zero reward even when the rival forfeited.
+        assert float(r[q + "_reward"]) == int(int(r["audit"]) and expected == 1)
+        assert 0 <= int(r[q + "_attempts"]) <= 256
+        assert 0 <= int(r[q + "_fallback"]) <= int(r[q + "_invalid"])
+    return stopped
+
+
+def totals(key):
+    bot = key not in PLANS
+    if bot:
+        spec = json.loads((DATA / (key + ".json")).read_text())
+        release = json.loads((ENV / "xmage_poc/runtime/release.json").read_text())
+        assert (
+            spec["runtime"] == release["sha256"] and spec["sources"] == source_hashes()
+        )
+        assert spec["stage"] == key
+        pairs = [tuple(p) for p in spec["pairs"]]
+        start, n, seat = spec["start"], spec["seeds"], spec["seat"]
+    else:
+        a, b, start, n, _ = PLANS[key]
+        pairs, seat = [(SHORT[a], SHORT[b])], "player_a"
+    cube = panel(key, start, n, pairs, seat, keep=True)
+    count = Counter()
+    for row in cube.flat:
+        assert int(row["role"]) in range(4)
+        count["decisions"] += int(row["decisions"])
+        count["audited"] += int(row["audit"])
+        if bot:
+            assert int(row["snapshots"]) == int(row["decisions"]) + 2
+            continue
+        for name in model_game(row):
+            count["forfeits"] += 1
+            count[row[name + "_stop"]] += 1
+        for side in "ab" if b else "a":
+            count["model_seats"] += 1
+            for field in (
+                "attempts",
+                "input",
+                "output",
+                "unsent",
+                "invalid",
+                "fallback",
+            ):
+                count[field] += int(row[side + "_" + field])
+    assert count["audited"] + count["forfeits"] == cube.size
+    return dict(
+        stage=key,
+        blocks=n,
+        first_seed=start,
+        pairings=len(pairs),
+        games=cube.size,
+        **{
+            k: count[k]
+            for k in (
+                "audited",
+                "forfeits",
+                "max_input_tokens",
+                "max_output_tokens",
+                "max_turns",
+                "model_seats",
+                "decisions",
+                "attempts",
+                "input",
+                "output",
+                "unsent",
+                "invalid",
+                "fallback",
+            )
+        },
+    )
+
+
+def check_retries():
+    groups = Counter()
+    for r in csv_rows(DATA / "attempts.csv"):
+        f = tuple(r[k] for k in ("phase", "left", "right", "seed", "seat", "role"))
+        groups[f] += 1
+        assert groups[f] == int(r["attempt"])
+        if r["status"] == "audited":
+            matches = [
+                x
+                for x in csv_rows(DATA / (r["phase"] + ".csv"))
+                if tuple(x[k] for k in ("left", "right", "seed", "seat", "role"))
+                == f[1:]
+            ]
+            assert len(matches) == 1 and int(matches[0]["audit"]) == 1
+            groups[f] = 0
+        else:
+            assert r["status"] == "incomplete"
+    assert not any(groups.values())
+
+
+def main():
+    check_retries()
+    jobs = [
+        "train",
+        "test",
+        "seats",
+        "mirror",
+        "mirror_archive",
+        "mirror_bots",
+        "mirror_direct",
+        *(f"search{i}" for i in range(1, 7)),
+        "optimization",
+        "alternatives",
+        *PLANS,
+    ]
+    data = [totals(k) for k in jobs]
+    write_csv(OUT / "games.csv", data)
+    # Separate from the scored games. Paired prompts and calls are not matches.
+    probes = csv_rows(DATA / "probe1.csv") + csv_rows(DATA / "probe4.csv")
+    for k in (
+        "games",
+        "audited",
+        "forfeits",
+        "model_seats",
+        "attempts",
+        "input",
+        "output",
+    ):
+        print(k, sum(row[k] for row in data))
+    print(
+        "probe_source_games",
+        len({r["seed"] for r in csv_rows(DATA / "probe_sources.csv")}),
+    )
+    print("probe_requests", len(probes))
+
+
+if __name__ == "__main__":
+    main()

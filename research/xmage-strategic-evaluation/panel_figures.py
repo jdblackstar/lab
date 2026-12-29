@@ -1,0 +1,365 @@
+"""Cross-play, uncertainty and checkpoint figures from derived tables only."""
+
+import json
+import math
+import argparse
+
+import numpy as np
+
+from common import OUT, csv_rows
+from figures import (
+    BLUE,
+    FAINT,
+    GOLD,
+    GRAY,
+    HEAT,
+    INK,
+    SUB,
+    TEAL,
+    WHITE,
+    header,
+    save,
+    pct,
+    plt,
+    ticker,
+    colors,
+    bar,
+)
+
+
+def read(name):
+    return csv_rows(OUT / (name + ".csv"))
+
+
+def number(rows, field):
+    return np.array([float(r[field]) for r in rows])
+
+
+def short(name):
+    return "Script" if name == "scripted_v1" else name
+
+
+def grid(ax, value, rows, cols, *, certainty=None, copy=None, diagonal=False):
+    tone = colors.Normalize(vmin=0, vmax=1)
+    ax.imshow(value, norm=tone, cmap=HEAT, interpolation="nearest", aspect="auto")
+    for (i, j), p in np.ndenumerate(value):
+        if not np.isfinite(p):
+            continue
+        dark = 0.13 < p < 0.87
+        ink = INK if dark else WHITE
+        structural = diagonal and i == j or (copy is not None and copy[i, j])
+        if structural:
+            ax.add_patch(
+                plt.Rectangle((j - 0.49, i - 0.49), 0.98, 0.98, fc="#eff3f6", ec="none")
+            )
+        ax.text(
+            j,
+            i,
+            "—" if structural else f"{100 * p:.1f}",
+            va="center",
+            ha="center",
+            fontsize=10,
+            weight=600,
+            color=GRAY if structural else ink,
+        )
+        if certainty is not None and certainty[i, j]:
+            ax.plot(j + 0.32, i - 0.32, marker="o", color=ink, ms=3.5)
+    ax.set_xticks(range(len(cols)), cols)
+    ax.set_yticks(range(len(rows)), rows)
+    for j in np.arange(0.5, len(cols) - 1, 1):
+        ax.axvline(j, color=WHITE, lw=1.5)
+    for i in np.arange(0.5, len(rows) - 1, 1):
+        ax.axhline(i, color=WHITE, lw=1.5)
+    ax.spines["bottom"].set_visible(False)
+    ax.tick_params(labelsize=9.6)
+
+
+def payoff():
+    fig = plt.figure(figsize=(12.9, 6.4))
+    header(
+        fig,
+        "How often does the row player beat the column player?",
+        "Balanced score in percent. A dot marks a winning direction above 50% under simultaneous 95% intervals within that panel.",
+    )
+    for key, bbox, title in [
+        ("local", [0.075, 0.265, 0.353, 0.425], "Local model controllers"),
+        ("bot", [0.54, 0.18, 0.43, 0.54], "Heuristic policies"),
+    ]:
+        a = fig.add_axes(bbox)
+        data = json.loads((OUT / (key + ".json")).read_text())["graph"]
+        names = [short(p) for p in data["order"]]
+        who = data["order"]
+        mark = np.zeros((len(who), len(who)), bool)
+        for r in read(key + "_payoffs"):
+            i, j = who.index(r["left"]), who.index(r["right"])
+            mark[i, j] = float(r["sim_lo"]) > 0.5
+            mark[j, i] = float(r["sim_hi"]) < 0.5
+        a.set_title(title, loc="left", pad=14)
+        grid(a, np.array(data["matrix"]), names, names, certainty=mark, diagonal=True)
+    save(
+        fig,
+        "payoffs",
+        "Both panels include the script. Reversed scores are complements in the same games. Dashes mark self-comparisons. Cap forfeits count.",
+    )
+
+
+def transfer():
+    m, b = read("local_transfer"), read("bot_transfer")
+    all_rows = m + b
+    labels = [r["first"] + " – " + r["second"] for r in all_rows]
+    y = np.arange(len(labels), dtype=float)[::-1]
+    y[: len(m)] += 1
+    fig = plt.figure(figsize=(12.6, 10))
+    fig.text(
+        0.035, 0.955, "Prediction errors on unseen matchups", fontsize=18, weight=700
+    )
+    fig.text(
+        0.035,
+        0.91,
+        "First named player’s score. Open circles show forecasts from the script. Solid dots show direct play.",
+        color=SUB,
+        fontsize=11,
+    )
+    left = fig.add_axes([0.178, 0.14, 0.322, 0.68])
+    error = fig.add_axes([0.595, 0.14, 0.32, 0.68])
+    for ax, title in [
+        (left, "Balanced matchup score"),
+        (error, "Observed minus forecast, pp"),
+    ]:
+        ax.set_title(title, loc="left", pad=19)
+        ax.set_ylim(-0.8, y.max() + 0.8)
+        ax.set_yticks(y, labels if ax == left else [""] * len(y))
+        ax.axhline(len(b), color=FAINT, lw=1.8)
+        ax.grid(axis="x", ls=":", lw=0.8)
+        ax.tick_params(labelsize=10)
+    left.set_xlim(-0.008, 1.008)
+    left.set_xticks(np.arange(0, 1.01, 0.2))
+    pct(left)
+    left.axvline(0.5, color=GRAY, lw=1, ls="--")
+    for ax, color in [(left, INK), (error, INK)]:
+        ax.spines["bottom"].set_color(color)
+    error.axvspan(-10, 10, fc="#edf4f7")
+    error.axvline(0, lw=1.1, color=GRAY)
+    lim = max(
+        20,
+        math.ceil(
+            10
+            * max(
+                abs(number(all_rows, f)).max()
+                for f in ["fixed_lo", "fixed_hi", "joint_lo", "joint_hi"]
+            )
+        )
+        * 10,
+    )
+    error.set_xlim(-lim * 1.03, lim * 1.03)
+    error.xaxis.set_major_locator(ticker.MaxNLocator(7, steps=[1, 2, 2.5, 5, 10]))
+    for i, (p, r) in enumerate(zip(y, all_rows, strict=True)):
+        color = BLUE if i < len(m) else TEAL
+        u = float(r["forecast"])
+        v = float(r["score"])
+        delta = float(r["error"]) * 100
+        left.plot([u, v], [p, p], lw=2, color=color, alpha=0.7)
+        left.scatter(u, p, s=48, edgecolor=color, facecolor=WHITE, zorder=4)
+        left.scatter(v, p, s=28, fc=color, edgecolor=WHITE, lw=0.6, zorder=5)
+        for layer, lw, opacity in [("joint", 2, 0.6), ("fixed", 5, 0.82)]:
+            error.plot(
+                [100 * float(r[layer + k]) for k in ["_lo", "_hi"]],
+                [p, p],
+                color=color,
+                alpha=opacity,
+                lw=lw,
+                solid_capstyle="round",
+            )
+        error.scatter(delta, p, s=30, color=INK, ec=WHITE, lw=0.65, zorder=4)
+        error.text(
+            1.045,
+            p,
+            f"{delta:+.1f}",
+            transform=error.get_yaxis_transform(),
+            va="center",
+            color=color,
+            fontsize=9.3,
+            weight=600,
+        )
+        left.get_yticklabels()[i].set_color(color)
+    fig.text(
+        0.035,
+        0.085,
+        "Blue shows local model controllers. Green shows heuristics. Shading marks ±10 percentage points.",
+        fontsize=10,
+        color=SUB,
+    )
+    save(
+        fig,
+        "transfer",
+        "95% seed bootstrap intervals. Thick segments condition on the forecast. Thin segments also resample calibration. Intervals are pointwise.",
+    )
+
+
+def calibration():
+    fig = plt.figure(figsize=(12.6, 7.3))
+    header(
+        fig,
+        "Do probabilities match observed scores?",
+        "Role-specific forecasts use the opponent’s complementary deck and initiative. Dashed lines show exact calibration.",
+    )
+    for j, (panel, title) in enumerate(
+        [("local", "Local model controllers"), ("bot", "Heuristic policies")]
+    ):
+        ax = fig.add_axes([0.09 + 0.49 * j, 0.22, 0.365, 0.49])
+        ax.set_title(title, loc="left", pad=17)
+        ax.plot([0, 1], [0, 1], ls="--", color=GRAY, lw=1.15)
+        ax.set_xticks(np.linspace(0, 1, 6))
+        ax.set_yticks(np.linspace(0, 1, 6))
+        ax.set(xlim=(-0.02, 1.02), ylim=(-0.04, 1.04), xlabel="Mean forecast in bin")
+        if j == 0:
+            ax.set_ylabel("Observed score")
+        ax.grid(True, ls=":", lw=0.8)
+        data = read(panel + "_calibration")
+        for k, name, color, marker in [
+            ("star", "Marginal BT", BLUE, "o"),
+            ("role_star", "Individual role profiles", TEAL, "s"),
+            ("common_star", "Shared role effects", GOLD, "^"),
+        ]:
+            r = [x for x in data if x["model"] == k]
+            x, y = number(r, "predicted"), number(r, "observed")
+            # Zero-variation bins have no t interval.
+            lo = number(r, "lo")
+            hi = number(r, "hi")
+            ax.vlines(x, lo, hi, color=color, alpha=0.75, lw=1.7)
+            s = 26 + 8 * np.sqrt(number(r, "cells"))
+            ax.scatter(
+                x, y, s=s, ec=WHITE, lw=1, c=color, marker=marker, zorder=4, label=name
+            )
+    fig.legend(
+        *ax.get_legend_handles_labels(),
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.787),
+        ncol=3,
+    )
+    save(
+        fig,
+        "calibration",
+        "Bins span 20 percentage points. Markers grow with the number of edge × role cells. Bars show pointwise seed t intervals where estimable.",
+    )
+
+
+def trajectory():
+    records = read("trajectory")
+    by_opp = read("checkpoint_changes")
+    fig = plt.figure(figsize=(12.6, 6.7))
+    header(
+        fig,
+        "What changed during fixed-opponent optimization?",
+        "Training used only the script on 32 seeds. The final comparison uses 128 fresh seeds, matched across policies.",
+    )
+    ax = fig.add_axes([0.08, 0.2, 0.47, 0.51])
+    right = fig.add_axes([0.70, 0.20, 0.258, 0.51])
+    ax.set_title("Scores through the search", loc="left")
+    right.set_title("Final minus start, pp", loc="left")
+    x = np.arange(len(records))
+    for prefix, label, color in [
+        ("training", "Script, training", GOLD),
+        ("target", "Script, fresh", BLUE),
+        ("reference", "Four references, fresh", TEAL),
+    ]:
+        mean = number(records, prefix)
+        training = prefix == "training"
+        if not training:
+            ax.fill_between(
+                x,
+                number(records, prefix + "_lo"),
+                number(records, prefix + "_hi"),
+                color=color,
+                alpha=0.13,
+                lw=0,
+            )
+        ax.plot(
+            x,
+            mean,
+            "--" if training else "-",
+            marker="o",
+            mec=WHITE,
+            mew=0.95,
+            color=color,
+            lw=2,
+            label=label,
+        )
+    names = ["Start", "Keep", "Attack", "Burn", "Block", "Tricks", "Curve"]
+    ax.set_xticks(x, names[: len(x)])
+    ax.set_xlim(-0.2, len(records) - 0.8)
+    ax.grid(axis="y")
+    ax.tick_params(labelsize=9.4)
+    pct(ax, "y")
+    fig.legend(
+        *ax.get_legend_handles_labels(),
+        loc="lower left",
+        bbox_to_anchor=(0.066, 0.766),
+        ncol=3,
+        fontsize=9.4,
+    )
+    right.axvline(0, color=GRAY, ls="--")
+    right.grid(axis="x", ls=":")
+    v = np.arange(len(by_opp))[::-1]
+    for i, (y, r) in enumerate(zip(v, by_opp, strict=True)):
+        value, lo, hi = [float(r[k]) * 100 for k in ("difference", "sim_lo", "sim_hi")]
+        bar(right, value, y, lo, hi, TEAL if i else BLUE, text=f"{value:+.1f}")
+    right.set_yticks(v, [short(r["opponent"]) for r in by_opp])
+    right.set_ylim(-0.55, len(by_opp) - 0.26)
+    right.margins(x=0.16)
+    right.xaxis.set_major_locator(ticker.MaxNLocator(6, steps=[1, 2, 2.5, 5, 10]))
+    save(
+        fig,
+        "optimization",
+        "Bands show 95% pointwise seed bootstrap intervals. Right-hand bars use simultaneous 95% paired intervals for five opponents.",
+    )
+
+
+def checkpoint_games():
+    rows = read("checkpoint_previous")
+    ref = read("checkpoint_references")
+    n = len(read("trajectory"))
+    labels = ["Start", "Keep", "Attack", "Burn", "Block", "Tricks", "Curve"][:n]
+    opp = list(dict.fromkeys(r["opponent"] for r in ref))
+    fig = plt.figure(figsize=(12.7, 6.5))
+    header(
+        fig,
+        "Checkpoint play on fresh deals",
+        "Score for the row checkpoint, in percent. Repeated incumbents reuse the same games.",
+    )
+    left = fig.add_axes([0.076, 0.178, 0.38, 0.524])
+    right = fig.add_axes([0.58, 0.178, 0.385, 0.524])
+    table = np.array(
+        [[float(r["score"]) for r in ref if int(r["step"]) == s] for s in range(n)]
+    )
+    triangle = np.full((n, n), np.nan)
+    repeat = np.zeros((n, n), bool)
+    for r in rows:
+        k = (int(r["later"]), int(r["earlier"]))
+        triangle[k] = float(r["score"])
+        repeat[k] = int(r["structural"])
+    left.set_title("Against the fixed reference policies", loc="left")
+    right.set_title("Against earlier incumbents", loc="left")
+    grid(left, table, labels, [short(r) for r in opp])
+    grid(right, triangle[1:, :-1], labels[1:], labels[:-1], copy=repeat[1:, :-1])
+    save(
+        fig,
+        "checkpoints",
+        "Four balanced roles on each of 128 seeds per measured pairing. Dashes denote the identical policy at two different steps.",
+    )
+
+
+PLOTS = {
+    "payoffs": payoff,
+    "transfer": transfer,
+    "calibration": calibration,
+    "optimization": trajectory,
+    "checkpoints": checkpoint_games,
+}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("names", nargs="*")
+    for name in parser.parse_args().names or PLOTS:
+        PLOTS[name]()
