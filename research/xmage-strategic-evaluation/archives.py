@@ -16,6 +16,7 @@ from historical import MODELS, load
 
 sys.path.insert(0, str(ENV))
 from xmage_poc import render, verify  # noqa: E402
+from xmage_poc.transport import advance_action  # noqa: E402
 
 
 def read(path):
@@ -233,6 +234,37 @@ def baselines(root):
     return info
 
 
+def medium_choices(folder):
+    """Decisions reached by a model, once per decision even after a retry."""
+    requested = {
+        q["decision"]
+        for q in lines(folder / "model-prompts.jsonl")
+        if q["player"] == "player_a"
+    }
+    ct = Counter()
+    for d in lines(folder / "internal/decisions.jsonl"):
+        if d["decision"] not in requested:
+            continue
+        requested.remove(d["decision"])
+        obs, action = d["observation"], d["selected"]
+        assert obs["player"] == "player_a" and len(obs["actions"]) > 1
+        kinds = {r["kind"] for r in obs["actions"]}
+        ct["decisions"] += 1
+        ct["index_zero"] += action["index"] == 0
+        ct["matches_current_script"] += action["index"] == advance_action(obs)
+        if (obs.get("message") or "").startswith("Mulligan"):
+            ct["mulligan_queries"] += 1
+            ct["mulligans"] += action["kind"] == "yes"
+        if "pass" in kinds and kinds.intersection({"cast", "land"}):
+            ct["develop_offered"] += 1
+            ct["develop_pass"] += action["kind"] == "pass"
+        if kinds.intersection({"remove_attacker", "remove_blocker"}):
+            ct["undo_offered"] += 1
+            ct["undo"] += action["kind"].startswith("remove_")
+    assert not requested
+    return ct
+
+
 def medium(root, published):
     reports = {}
     for model in MODELS[2:]:
@@ -258,6 +290,7 @@ def medium(root, published):
         assert len(dirs) == 16
         original, restored, old = {}, {}, {}
         stats = Counter()
+        decisions = Counter()
         for i in index:
             e = traces[i["id"]]
             (t,) = e["traces"]
@@ -292,6 +325,7 @@ def medium(root, published):
             # newer verifier that allows null assistant content as well as text.
             passed = verify.verify(folder)
             assert passed["privacy_passed"] and passed["model_prompt_privacy_passed"]
+            decisions.update(medium_choices(folder))
             restored[key] = int(
                 next(x for x in r["players"] if x["name"] == "player_a")["won"]
             )
@@ -321,6 +355,7 @@ def medium(root, published):
         )
         reports[model] = {
             **stats,
+            "decisions_after_reaudit": dict(decisions),
             "planned_bounds": [
                 sum(original.values()) / 16,
                 (16 - len(original) + sum(original.values())) / 16,

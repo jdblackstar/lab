@@ -1,6 +1,7 @@
 # Can a single rating predict who wins in XMage?
 
-*An empirical study of shared opponents, matchup transfer and benchmark optimization*  
+*An empirical study of shared opponents, matchup transfer and benchmark optimization*
+
 Local research branch from [ef6285b](https://github.com/jdblackstar/lab/commit/ef6285b0cf3086cfdf0c28eb270a3791292f3892) · [Time-stamped design](PROTOCOL.md) · [Experiment log](EXPERIMENTS.md) · [Analysis guide](README.md) · [Worked tutorial](TEACH_ME.md)
 
 ## Abstract
@@ -139,6 +140,8 @@ In a [paired probe](PROBE.md), 64 independent script mirrors each supplied the f
 The [example effects](results/probe_results.csv) both survive Holm adjustment with p < 10⁻¹⁵. Q4's example effect in this sample comes entirely from undo decisions. The line-order effect points opposite the anticipated first-line preference. Some variants contain unsorted numbers. The probe establishes sensitivity of action selection under **index-constrained decoding** on these positions. It supplies no value labels, causal effect on wins or estimate for free-form hosted models. In particular, sensitivity to the imperative example is compatible with literal instruction following.
 
 Switching to an action label followed by the answer left two out of four games capped for each model. For the full panel we also made combat selections irreversible. On the reused feasibility seed the four controllers then finished all 16 games. [All 32 pilot games](results/pilots_summary.csv) remain outside the main sample. Their dependence on one seed and adaptive design make them unsuitable as independent treatment estimates.
+
+**Countercheck in different controllers.** The 32 re-audited medium Claude games offer a descriptive comparison on actual trajectories. H55 used undo in 2 of 138 decisions offering it, S55 in 0 of 130. They took six and four mulligans respectively over 16 games each. The recorded move matched what the current script would choose in 457/1,039 and 410/1,143 model-addressed decisions. Index zero accounted for 270/1,039 and 227/1,143. We counted each decision once despite retries. Different prompts, positions, controllers and effort levels prevent a causal comparison, but these [aggregate observations](results/archives.json) give little support for treating the pilot loops as a universal feature of language models.
 
 ### A. Forecast unfamiliar pairings
 

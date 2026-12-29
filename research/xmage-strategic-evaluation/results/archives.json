@@ -139,6 +139,17 @@
       "old_wins": 14,
       "gained": 2,
       "lost": 1,
+      "decisions_after_reaudit": {
+        "decisions": 1039,
+        "index_zero": 270,
+        "matches_current_script": 457,
+        "mulligan_queries": 22,
+        "mulligans": 6,
+        "develop_offered": 647,
+        "develop_pass": 435,
+        "undo_offered": 138,
+        "undo": 2
+      },
       "planned_bounds": [
         0.9375,
         0.9375
@@ -171,6 +182,17 @@
       "old_wins": 16,
       "gained": 0,
       "lost": 1,
+      "decisions_after_reaudit": {
+        "decisions": 1143,
+        "index_zero": 227,
+        "matches_current_script": 410,
+        "mulligan_queries": 20,
+        "mulligans": 4,
+        "develop_offered": 776,
+        "develop_pass": 571,
+        "undo_offered": 130,
+        "undo": 0
+      },
       "planned_bounds": [
         0.8125,
         1.0

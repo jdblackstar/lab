@@ -113,3 +113,9 @@ Added the primary Holm calculation, measured seed variance ratios and reconcilia
 The optional hosted postprocessor now requires matching call counts and input and output totals by model and phase, checked on the existing mock and a synthetic cross-seat discrepancy. Passed 13/13 guard and related tests. No real API requests.
 
 Added a [one-step model selection experiment](MODEL_CHOICE.md) using the scheduled Q1 and Q1K games. At this point only Q4 calibration is underway, monitored for runtime and errors. No calibration winners opened. The comparison is feasible without additional requests. The menu, two peer opponents, physical seat in each arm, selection split and two directional tests are fixed. Tested with synthetic ties, a one-seed decision, a harmful choice and cap sensitivity.
+
+### 09:12–09:15 · Historical behavior and second control
+
+Added [conditional hosted operator notes](HOSTED.md). No paid command was executed. The 128-seed heuristic test mirror finished at 09:13:57 with 512 distinct audited cells and 266,558 engine decisions, including the previously recorded retry. The 25-seed historical reconstruction began separately. No heuristic validation games have run.
+
+As a post hoc countercheck to the small-model pilots, extracted aggregate behavior from all 32 re-audited medium-effort archive games. Measured each actual model-addressed decision once despite retries. Of 138 and 130 options to undo a combat selection H55 chose undo twice and S55 never. There were only six and four mulligans in 16 games each. Frequencies of selecting index zero were 270/1,039 and 227/1,143. Agreement with the current script on reached observations was 457/1,039 and 410/1,143. The differing states, presentation, sampling and controllers prevent an attribution to any one factor. See results/archives.json. Only aggregate counts left private storage.

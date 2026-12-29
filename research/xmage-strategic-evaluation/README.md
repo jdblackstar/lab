@@ -122,4 +122,4 @@ done
 
 Model phases use fresh private directories and refuse to overwrite existing runs. The runner's exit code alone cannot verify the sample. Inspect its plan and index, resolve any technical failures without replacing valid games and retain attributable forfeits. The offline forecasts are specific to these small, constrained controllers. A GPU implementation, batching or context change can alter the sampled decisions even at a fixed request seed.
 
-[The hosted design](MODEL_DESIGN.md) documents the blocked feasibility test. The default collector is entirely local. No hosted inference is required by any command above. The [budget guard](budget.py) and [offline planner](hosted.py) remain available for a separately authorized study.
+[The hosted design](MODEL_DESIGN.md) documents the blocked feasibility test and [its operator notes](HOSTED.md) describe conditional replication. The default collector is entirely local. No hosted inference is required by any command above. The [budget guard](budget.py) and [offline planner](hosted.py) remain available for a separately authorized study.
