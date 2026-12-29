@@ -42,6 +42,16 @@ PLANS = {
     "commit1": (Q1, None, 99031, 1, 2),
     "commitk": (KEEP, None, 99031, 1, 2),
     "commitp": (PHI, None, 99031, 1, 2),
+    "cal4": (Q4, None, 5001, 64, 4),
+    "cal1": (Q1, None, 5001, 64, 4),
+    "calp": (PHI, None, 5001, 64, 4),
+    "calk": (KEEP, None, 5001, 64, 4),
+    "direct41": (Q4, Q1, 6001, 64, 4),
+    "direct4k": (Q4, KEEP, 6001, 64, 4),
+    "direct4p": (Q4, PHI, 6001, 64, 4),
+    "directp1": (PHI, Q1, 6001, 64, 4),
+    "directpk": (PHI, KEEP, 6001, 64, 4),
+    "directk1": (KEEP, Q1, 6001, 64, 4),
 }
 PIN = "d61df5690af1ccc2019c844403f8d2f2c5ed3273"
 MARKER = "\nActions (choose index):\n"

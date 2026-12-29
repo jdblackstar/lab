@@ -29,6 +29,7 @@ COUNT = (
     "cast",
     "land",
     "attack",
+    "attack_all",
     "block",
     "undo",
     "cancel",
