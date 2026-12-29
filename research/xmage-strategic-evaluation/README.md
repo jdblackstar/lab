@@ -120,6 +120,9 @@ done
 .venv/bin/python difficulty.py local
 .venv/bin/python pooled.py local --freeze
 # Freeze all direct probabilities before the first direct game.
+./local.sh local_models.py target4
+.venv/bin/python trace_data.py target4
+.venv/bin/python formats.py results
 for phase in direct41 direct4k direct4p directp1 directpk directk1
 do
   ./local.sh local_models.py "$phase"
@@ -134,6 +137,8 @@ done
 .venv/bin/python combined.py
 .venv/bin/python panel_figures.py
 ```
+
+The [target-menu intervention](TARGET.md) uses a disjoint pilot. For the optional fresh comparison, choose the number of paired blocks once before new games. In the disposable checkout use `.venv/bin/python formats.py freeze --blocks 16` with the chosen size, then `./local.sh formats.py run`, `.venv/bin/python formats.py extract` and `.venv/bin/python formats.py results`. Run the first two commands only for fresh local sampling. The portable analysis reuses recorded data where present.
 
 Model phases use fresh private directories and refuse to overwrite existing runs. The runner's exit code alone cannot verify the sample. Inspect its plan and index, resolve any technical failures without replacing valid games and retain attributable forfeits. The offline forecasts are specific to these small, constrained controllers. A GPU implementation, batching or context change can alter the sampled decisions even at a fixed request seed.
 

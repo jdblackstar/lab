@@ -137,6 +137,9 @@ def check_retries():
 
 
 def main():
+    from formats import register
+
+    register()
     check_retries()
     jobs = [
         "train",
