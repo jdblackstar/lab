@@ -26,6 +26,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | What changes when the reference moves? | [Package refits with different anchors](results/historical_anchors.csv) and [complete omission grid](results/historical_anchor_loo.csv) |
 | Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
 | Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
+| How sensitive is the opening to the question and order? | [Fixed hands](KEEP.md), [mulligan counts](results/keep_counts.csv) and [effects](results/keep_effects.csv) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
@@ -140,6 +141,7 @@ do
 done
 .venv/bin/python model_choice.py freeze
 # Save the split-sample decision before inspecting either controller's held-out score.
+.venv/bin/python prefix_audit.py
 .venv/bin/python cancel_probe.py extract
 ./local.sh cancel_probe.py run
 .venv/bin/python cancel_results.py
@@ -152,6 +154,8 @@ done
 .venv/bin/python trace_data.py target4
 .venv/bin/python formats.py results
 ./local.sh local_models.py direct41
+./local.sh keep_probe.py run
+.venv/bin/python keep_probe.py results
 secondary=(direct4k direct4p directp1 directpk directk1)
 for phase in "${secondary[@]}"
 do

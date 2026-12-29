@@ -163,7 +163,14 @@ def usage(data, root=DATA):
         aggregate("interrupted_games", extra),
     ] + [
         aggregate(name, csv_rows(root / f"{name}.csv"), individual=True)
-        for name in ("probe1", "probe4", "cancel_probe", "context_probe")
+        for name in (
+            "probe1",
+            "probe4",
+            "cancel_probe",
+            "context_probe",
+            "keep1",
+            "keep4",
+        )
     ]
 
 
@@ -214,8 +221,10 @@ def main():
     print("probe_requests", len(probes))
     replay = csv_rows(DATA / "cancel_probe.csv")
     print("cancel_requests", len(replay))
+    keep = csv_rows(DATA / "keep1.csv") + csv_rows(DATA / "keep4.csv")
+    print("opening_requests", len(keep))
     for k in ("input", "output"):
-        print("decision_probe_" + k, sum(int(r[k]) for r in probes + replay))
+        print("decision_probe_" + k, sum(int(r[k]) for r in probes + replay + keep))
 
 
 if __name__ == "__main__":

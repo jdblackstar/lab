@@ -62,6 +62,7 @@ def rebuild(tmp, *, baseline=False):
         )
     else:
         run("integrity.py")
+        run("keep_probe.py", "results")
         run("formats.py", "results")
         run("openings.py")
         run("botfit.py")
