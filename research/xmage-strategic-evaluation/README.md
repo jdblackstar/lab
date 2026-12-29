@@ -30,6 +30,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
+| Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
 | What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
 | How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
@@ -97,10 +98,13 @@ set -e
 .venv/bin/python matched.py bot
 .venv/bin/python repeats.py
 .venv/bin/python confirm.py freeze
-# Save the three selected hypotheses and directions before starting either side.
+.venv/bin/python split.py freeze
+# Save the three selected hypotheses and the fixed-budget forecasts before the new games.
 ./local.sh confirm.py a --workers 8
 ./local.sh confirm.py b --workers 8
+./local.sh split.py play --workers 2
 .venv/bin/python confirm.py results
+.venv/bin/python split.py results
 
 ./local.sh optimize.py train --workers 4
 ./local.sh optimize.py check

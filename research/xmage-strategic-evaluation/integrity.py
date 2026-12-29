@@ -189,6 +189,7 @@ def main():
         "alternatives",
         "confirm_a",
         "confirm_b",
+        "split",
         *PLANS,
     ]
     data = [totals(k) for k in jobs]

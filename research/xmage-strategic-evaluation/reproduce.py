@@ -75,6 +75,8 @@ def rebuild(tmp, *, baseline=False):
         run("repeats.py")
         run("confirm.py", "freeze")
         run("confirm.py", "results")
+        run("split.py", "freeze")
+        run("split.py", "results")
         run("model_choice.py", "freeze")
         run("localfit.py")
         run("difficulty.py", "local")
