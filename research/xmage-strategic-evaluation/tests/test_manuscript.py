@@ -91,3 +91,26 @@ def test_historical_mirror_table():
         assert float(loss) == float(row["win_if_script_loses"])
         assert int(row["script_wins"]) == int(row["script_losses"]) == 50
     assert len(csv_rows(OUT / "historical_difficulty_loo.csv")) == 25
+
+
+def test_race_guard_tutorial():
+    t = (HERE / "TEACH_ME.md").read_text()
+    frozen = json.loads((OUT / "pooled_bot_forecasts.json").read_text())
+    edge = frozen["pairs"].index(["Race", "Guard"])
+    for name, key in [
+        ("Marginal rating", "star"),
+        ("One strength and pooled offsets", "pooled"),
+        ("Individual role profiles", "role_star"),
+    ]:
+        (row,) = [line for line in t.splitlines() if line.startswith(f"| {name} |")]
+        p = frozen["probabilities"][key][edge]
+        np.testing.assert_allclose(
+            [float(x) for x in row.split("|")[2:-1]],
+            [*p, np.mean(p)],
+            atol=0.00050001,
+            rtol=0,
+        )
+    odds = (56.5 / 8.5) / (24.5 / 40.5) / (72.5 / 56.5)
+    np.testing.assert_allclose(
+        odds / (1 + odds), frozen["probabilities"]["role_star"][edge][0]
+    )

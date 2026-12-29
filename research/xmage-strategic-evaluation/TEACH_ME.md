@@ -123,6 +123,25 @@ There is a subtler issue. Suppose everyone has just one strength and the *same* 
 $g(d)=[\sigma(d+h)+\sigma(d-h)]/2$, where $\sigma(x)=1/(1+e^{-x})$.
 Using strengths 4 and 2, a zero-strength script and h = 3 gives anchor rates .865 and .631. Their marginal BT forecast is .789. The actual model gives $g(4-2)=.631$. This hypothetical 15.8 pp miss occurs in a perfectly ordered, one-dimensional system. Mixing roles before taking logits changed the link. We therefore fit both common role offsets and individual role profiles.
 
+### Work a real missing edge
+
+Take [the 64 calibration seeds](data/train.csv) for Race and Guard. Against the script, Race scored 56, 50, 33 and 27 wins in White/play, White/draw, Red/play and Red/draw. Guard scored 57, 52, 33 and 24. Each totals 166 of 256. The marginal forecast for Race against Guard is exactly .500. Now suppose you are pricing the game with Race on White, playing first.
+
+1. The smoothed Race odds against a Red script are 56.5 / 8.5.
+2. Guard is on **Red drawing first**, so use its 24.5 / 40.5 against a White script. Dividing by that ratio accounts for Guard's strength, but it counts the White advantage twice.
+3. Measure the extra copy with a mirror. The script won 36 of 64 as White on play and lost 36 of 64 as Red on draw. Combining the two gives smoothed odds 72.5 / 56.5. This uses both orientations of the role and still contains only 64 seed blocks.
+4. Divide out the mirror odds. The answer is 8.563 to one, or **.895**. This is an extrapolation. The assumption is that the two script matchups and the mirror tell us everything about the new pairing in this role.
+
+Here are the [original predictions](results/bot_forecasts.csv) alongside the [pooled fit](results/pooled_bot_forecasts.json).
+
+| Race against Guard | White/play | White/draw | Red/play | Red/draw | Balanced |
+|---|---:|---:|---:|---:|---:|
+| Marginal rating | .500 | .500 | .500 | .500 | .500 |
+| One strength and pooled offsets | .690 | .663 | .337 | .310 | .500 |
+| Individual role profiles | .895 | .718 | .245 | .109 | .492 |
+
+In the old **direct** calibration data, the same row was 48, 45, 18 and 16 wins in 64 games per role. Those data can inform a forecast of a rematch. None entered the three calculations above. To compare the forecasts on equal terms after adding the pooled control we use fresh seeds starting at 2017.
+
 <!-- worked_results -->
 
 ## 6. Inspect the whole graph before saying “cycle”

@@ -138,7 +138,7 @@ Added [a control for seat comparisons](SEATS.md) before opening calibration resu
 
 ### 09:39–09:40 · Heuristic forecast freeze
 
-Calibration closed 09:39:56 with 5,632 distinct audited games, including all 624 pending keys. First access to the research calibration scores at 09:40:06 after checking for absence of validation files. Script scores by counterparty were .6484 Race, .8594 Raid, .6484 Guard, .8008 Trade, .7969 Tempo and .5977 Swarm **for each named heuristic**. Both forecast script victories for Raid and Tempo occurred. Race and Guard each had 166 points out of 256 despite their different rules.
+Calibration closed 09:39:56 with 5,632 distinct audited games, including all 624 pending keys. First access to the research calibration scores at 09:40:06 after checking for absence of validation files. Against the script the heuristic scores were .6484 Race, .8594 Raid, .6484 Guard, .8008 Trade, .7969 Tempo and .5977 Swarm. Raid and Tempo both beat the script as forecast. Race and Guard each had 166 points out of 256 despite their different rules.
 
 Froze [all 60 edge-by-role rows](results/bot_forecasts.csv), SHA-256 `11bbaeeaa9a2b09d32c1c7c222cdde0c409e86e2cbb4679d8f29360379ecd915`. For example, the scalar predicts Race over Guard .500 [.421, .577], Raid over Swarm .803 [.747, .857], Trade over Tempo .506 [.419, .593] and Raid over Tempo .608 [.530, .692] on a balanced game. Brackets are joint 20,000-block-bootstrap calibration intervals. The denser scalar with the entire predicted edge omitted gives .461, .736, .400 and .526 respectively. The [difficulty slope](results/difficulty_bot_forecasts.json) is +1.4434 on the logit scale, with 7,680 probabilities for non-script validation cells.
 
@@ -152,4 +152,8 @@ Recorded [a stronger scalar baseline](POOLED.md) before the first 50 validation 
 
 ### 09:43 · Pooled role forecast
 
-[Plan](POOLED.md) in 55946f5. Fit 6 strengths and 2 offsets to 64 calibration blocks. White play and White draw offsets +.7986 and +.6749 logits, compared with +.2494 for each in the symmetrized calibration mirror. Equal-strength agents therefore have about .690 or .663 for White. [Lock file](results/pooled_bot_forecasts.json) SHA-256 `deb0d1aed8679fae7db2d07e16f50fb1a9b1d8b01b9d7efb7607371c0cb73820`. At the freeze 101/10,752 validation records had landed, well before seed 2017 (record 1,345). No outcomes read. The estimator matched an independent optimizer and symmetric cases in synthetic tests. The 20,000 joint calibration refits converged. No change to primary predictions.
+[Plan](POOLED.md) in 55946f5. Fit 6 strengths and 2 offsets to 64 calibration blocks. White play and White draw offsets +.7986 and +.6749 logits, compared with +.2493 for each in the symmetrized calibration mirror. Equal-strength agents therefore have about .690 or .663 for White. [Lock file](results/pooled_bot_forecasts.json) SHA-256 `deb0d1aed8679fae7db2d07e16f50fb1a9b1d8b01b9d7efb7607371c0cb73820`. At the freeze 101/10,752 validation records had landed, well before seed 2017 (record 1,345). No outcomes read. The estimator matched an independent optimizer and symmetric cases in synthetic tests. The 20,000 joint calibration refits converged. No change to primary predictions.
+
+### 09:44–09:45 · Teaching example and calculation checks
+
+Ran the extra pooled comparison on synthetic data at both planned sizes. Verified the unused prefix and the 112- and 64-block scoring slices. Used the real calibration counts for Race and Guard to derive the odds of 8.563 in White/play by hand in [the tutorial](TEACH_ME.md). Checked all twelve probabilities and three means against the frozen file. Corrected two instances of intermediate rounding (White/draw .718477 and the mirror logit .249346). All 66 study tests pass.
