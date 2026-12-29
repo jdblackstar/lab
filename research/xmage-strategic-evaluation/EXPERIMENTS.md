@@ -321,3 +321,9 @@ Post hoc [six nested and adjacent forecast comparisons](results/bot_increments.c
 ### 14:35 · First seat repeated
 
 [Repeat A](data/repeat_a.csv) finished 14:35:21, 1,344 audited games with 642,374 decisions. No differences from the first 16 validation blocks in any retained field. This does not establish identical actions in every position. Started the second swapped run at 14:35:29 with `./local.sh arena.py repeat_b --workers 2`.
+
+### 14:36 · Prospective score ranges
+
+The generic power scenarios need not match the actual local players. Q4 and Phi scored .469 and .160 against the script. Q1 and Q1K winners are still closed. Before direct play add a **planning sensitivity** using the four one-draw smoothed script scores as scenario parameters. Apply the original transfer simulation to the primary pair at 64 blocks each with within-block correlations 0, .2 and .5, 20,000 draws per condition. Report simulated rejection rates, including when no effect exists and how often the statistic cannot be formed. This is design information under a working model. It cannot infer an effect from observed test power. Neither hypotheses nor sample choices change.
+
+Also predict the 2.5% and 97.5% quantiles for each future balanced score under those working models. Draw the direct probability from the 50,000 joint calibration bootstraps, then simulate the fresh game noise separately, using the common-shock block model from [the power code](power.py). These are marginal scenarios at all planned sizes, forecast before direct sampling, with no estimated inter-edge dependence. They assume the star link, ignore structural and protocol drift, and the bootstrap can understate uncertainty if a score is near a boundary. Include a separate pairwise 95% range for the underlying BT probability from bounded seed means, without pseudo-games or future noise. All operational checks and decision criteria remain those of the original protocols.
