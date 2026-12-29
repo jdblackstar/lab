@@ -1,0 +1,68 @@
+{
+  "start": 11001,
+  "blocks": 128,
+  "choice": {
+    "field": "keep",
+    "winner": "P00",
+    "alternative": "P02",
+    "training": 0.0078125,
+    "changed_incumbent": 0,
+    "gain": 0.01953125,
+    "gain_low": -0.02105384654492677,
+    "gain_high": 0.06011634654492677,
+    "decline": 0.01171875,
+    "decline_low": -0.026611190612200547,
+    "decline_high": 0.05004869061220055,
+    "h": 0.01171875,
+    "p": 0.27171215190756176,
+    "upper": 0.05004869061220055,
+    "upper_kl": 0.34079805551403064,
+    "holm": 1.0,
+    "supported": false
+  },
+  "comparisons": 12,
+  "upper": 0.05004869061220055,
+  "upper_kl": 0.34079805551403064,
+  "pairs": [
+    [
+      "P00",
+      "scripted_v1"
+    ],
+    [
+      "P00",
+      "Race"
+    ],
+    [
+      "P00",
+      "Guard"
+    ],
+    [
+      "P00",
+      "Raid"
+    ],
+    [
+      "P00",
+      "Swarm"
+    ],
+    [
+      "P02",
+      "scripted_v1"
+    ],
+    [
+      "P02",
+      "Race"
+    ],
+    [
+      "P02",
+      "Guard"
+    ],
+    [
+      "P02",
+      "Raid"
+    ],
+    [
+      "P02",
+      "Swarm"
+    ]
+  ]
+}

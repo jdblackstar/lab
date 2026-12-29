@@ -456,3 +456,11 @@ The 12,800-game `alternatives` arm finished at 20:22:06. All 50 pairings × 64 s
 ### 20:31–20:38 · Second secondary model arm
 
 Q4–Phi ended at 20:31:49. All 128 games indexed in 6,789 seconds with 16,912 successful queries and zero invalid answers, no runner errors and 24 truncated episodes (18.75%). No stop seats or winner labels inspected. No dropped observations. The Phi–Q1 pairing began. The [pilot timing estimate](CHANGE.md) now has both required inputs, 4,733 and 6,789 seconds.
+
+### 22:19–23:26 · Checkpoint panel complete and independent retest frozen
+
+Phi–Q1 first series 128 games in 6,448 seconds with 19,193 calls, zero invalid replies or runner errors and 19 stops. Phi–Q1K underway. No direct scores viewed.
+
+At 23:26:17 the [checkpoint test](data/optimization.csv) completed all 13,312 games, 6,765,733 audited decisions on 26 pairs. All required games present and verified in both optimization ledgers. At 23:26:22 took time remaining to the extended deadline less an hour (70,162 seconds). The full 128-block [retest](UPGRADES.md) needs 21,120 seconds under the study rule, also within the earlier time budget.
+
+I opened the 4000-series scores by running `.venv/bin/python upgrades.py freeze --seconds 70162`. The [screen](results/upgrade_screen.csv) selected P00 vs P02, always keeping an opening hand vs taking a mulligan outside 2–4 lands. The training difference was only 1/128. Here the decision was to keep the incumbent. Its screen target gain was 1.953 pp, reference decline 1.172 pp, one-sided joint p = .272, Holm 1. The global upper t bound was **5.0049 pp**, just above the 5 pp threshold, with a much larger bounded upper limit .341. No candidate reached 5 pp in both point estimates. [Frozen choice](results/upgrade_choice.json) SHA-256 `1e10d5e50f6d634614d512d55c326a8c79d0b3ab1bd2832e1c95435c20837b29`. No 11000-series games have started.
