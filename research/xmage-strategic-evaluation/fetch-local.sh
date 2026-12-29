@@ -14,6 +14,8 @@ download_checked() {
   fi
   printf '%s  %s\n' "$hash" "$file" | sha256sum --check
 }
+download_checked 88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/78eb92a46fc37e6b524df991ed9aca9bc6aa7b80/Phi-4-mini-instruct-Q4_K_M.gguf
+if [[ "${1:-}" == --phi-only ]]; then exit 0; fi
 release=https://github.com/ggml-org/llama.cpp/releases/download/b13793
 download_checked 6dc99c44ee5772f19ae2b2e52c43df744245bae2df4787f0f38089f4835f53e0 "$release/llama-b13793-bin-ubuntu-cuda-12.8-x64.tar.gz"
 download_checked 0f477e3b3da71b157ec5946d3652ac9701f1fe2dd4bde301ed4a96bef1550f6d "$release/cudart-llama-b13793-bin-ubuntu-cuda-12.8-x64.tar.gz"

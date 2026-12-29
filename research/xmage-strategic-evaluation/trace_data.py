@@ -11,13 +11,13 @@ import subprocess
 import sys
 
 from common import DATA, ROOT, write_csv
-from local_models import PLANS, PRIVATE, Q1, Q4
+from local_models import PLANS, PRIVATE, Q1, Q4, KEEP, PHI
 
 sys.path.insert(0, str(ROOT / "packages/ratings"))
 from lab_ratings import read_game  # noqa: E402
 
 SEATS = ("player_a", "player_b")
-SHORT = {Q1: "Q1", Q4: "Q4", None: "scripted_v1"}
+SHORT = {Q1: "Q1", Q4: "Q4", KEEP: "Q1K", PHI: "Phi", None: "scripted_v1"}
 COUNT = (
     "attempts",
     "invalid",

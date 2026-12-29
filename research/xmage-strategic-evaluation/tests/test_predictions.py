@@ -107,3 +107,13 @@ def test_grammar_only_excludes_undo_in_commit():
         assert "remove_attacker" in grammar(raw, "label")[0]
         assert "remove_attacker" not in grammar(raw, "commit")[0]
         assert "pass | Done" in grammar(raw, "commit")[0]
+
+
+def test_keep_changes_only_mulligans():
+    ordinary = "Query ASK: Use trick?"
+    options = MARKER + "  0: no | No / keep\n  1: yes | Yes"
+    case = "state\nQuery ASK: Mulligan down to 6 cards?" + options
+    assert "yes |" in grammar(case, "commit")[0]
+    assert "yes |" not in grammar(case, "keep")[0]
+    assert "yes |" in grammar("state\n" + ordinary + options, "keep")[0]
+    assert "No / keep" in grammar(case, "keep")[0]

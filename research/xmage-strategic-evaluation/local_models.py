@@ -26,9 +26,12 @@ LLAMA = BIN / "llama-b13793"
 CUDA = BIN / "cudart-llama-b13793-bin-ubuntu-cuda-12.8-x64"
 Q4 = "Qwen3-4B-Instruct-2507-Q4_K_M"
 Q1 = "Qwen3-1.7B-Q4_K_M"
+KEEP = Q1 + "-keep"
+PHI = "Phi-4-mini-instruct-Q4_K_M"
 WEIGHTS = {
     Q4: "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
     Q1: "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    PHI: "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
 }
 PLANS = {
     "smoke4": (Q4, None, 99031, 1, 2),
@@ -37,6 +40,8 @@ PLANS = {
     "label1": (Q1, None, 99031, 1, 2),
     "commit4": (Q4, None, 99031, 1, 2),
     "commit1": (Q1, None, 99031, 1, 2),
+    "commitk": (KEEP, None, 99031, 1, 2),
+    "commitp": (PHI, None, 99031, 1, 2),
 }
 PIN = "d61df5690af1ccc2019c844403f8d2f2c5ed3273"
 MARKER = "\nActions (choose index):\n"
@@ -50,14 +55,20 @@ def grammar(text, mode="index"):
     indices = [int(row.split(":", 1)[0].strip()) for row in rows]
     if sorted(indices) != list(range(len(rows))) or len(indices) < 2:
         raise ValueError("Ambiguous or automatic action list")
-    if mode in ("label", "commit"):
+    if mode in ("label", "commit", "keep"):
         # The prefix comes entirely from the offered option, verb first.
         # The answer index disambiguates duplicates even after truncation.
         options = []
         for i, row in zip(indices, rows, strict=True):
             label = row.split(":", 1)[1].strip().split(" [", 1)[0][:52]
-            if mode == "commit" and label.startswith(
+            if mode in ("commit", "keep") and label.startswith(
                 ("remove_attacker |", "remove_blocker |")
+            ):
+                continue
+            if (
+                mode == "keep"
+                and "\nQuery ASK: Mulligan " in text
+                and label.startswith("yes |")
             ):
                 continue
             option = (
@@ -77,9 +88,10 @@ def grammar(text, mode="index"):
 
 @contextmanager
 def engine(name, tokenfile, folder, client):
-    model = BIN / (name + ".gguf")
+    weights = Q1 if name == KEEP else name
+    model = BIN / (weights + ".gguf")
     with model.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != WEIGHTS[name]:
+        if hashlib.file_digest(f, "sha256").hexdigest() != WEIGHTS[weights]:
             raise RuntimeError("Unexpected local weights")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -193,7 +205,9 @@ def adapter(token, client, local, trace, mode, limit):
                     or data["max_tokens"] != limit
                 ):
                     raise ValueError("Unexpected model, streaming or reply cap")
-                gr, k = grammar(messages[1]["content"], mode)
+                gr, k = grammar(
+                    messages[1]["content"], "keep" if model == KEEP else mode
+                )
                 seed = secrets.randbelow(2**31)
                 body = dict(
                     model=model,
