@@ -343,7 +343,46 @@ The calibration maximin mixture and the script champion both put **all** mass on
 
 ## 7. Does optimizing the script hurt performance elsewhere?
 
-<!-- optimization_results -->
+### Heuristics improved against all four references
+
+The [six-stage search](results/checkpoints.json) tried 14 distinct policies, spending 32 blocks × four roles on each. Three stages changed the incumbent. Keeping damage spells for creature kills, taking more selective blocks and using combat tricks later all survived. The keep, attack and curve stages retained their incumbents. The trajectory reproduced exactly after omitting 29 of the 32 training seeds individually. Omitting either 3011 or 3025 would first have changed the burn choice. Omitting 3017 would have kept the earlier timing rule. Later counterfactual choices are unknown.
+
+The [13,312 test games](data/optimization.csv) cover four distinct checkpoints against five fixed opponents plus the six checkpoint pairs. All passed audit. Each row below summarizes the same 128 unseen shuffles. The four-reference rate weights opponents equally. Consecutive unchanged policies reuse the same games.
+
+| Policy | Change retained | Script training | Script test | Reference test |
+|---|---|---:|---:|---:|
+| P00 | Initial policy | 84/128 | .725 | .445 |
+| P08 | Hold damage spells | 99/128 | .807 | .540 |
+| P09 | Block for trades or safety | 103/128 | .834 | .593 |
+| P12 | Time tricks for combat | 106/128 | .857 | .644 |
+
+**The final policy gained 13.3 pp on the target [9.8, 16.8] and 19.9 pp on the reference mixture [16.8, 23.1].** These are paired seed bootstrap intervals. The predeclared active-harm test gave p = 1. The reference gain went in the opposite direction to harm, with strong support. It exceeded the target gain by 6.6 pp [2.3, 11.0], contrary to my prediction. The two-sided whole-seed sign-flip p for that gap was .00360. Across [all seed deletions](results/optimization_loo.csv) the target gain ranged from 12.8 to 13.8 pp, the reference gain from 19.5 to 20.1 pp. Against each of the [four individual references](results/checkpoint_changes.csv), the lower simultaneous t bound on improvement exceeded 12 pp. The opponent where P12 finished closest to even was Raid at .527 [.492, .563].
+
+![Training and paired held-out gains over optimization checkpoints](figures/optimization.png)
+
+**One source of the gain is specific to Red.** The largest single step, P00 to P08, changes how the controller casts and aims Shock and Lightning Strike. Neither card is in White. All **1,280** matched White games against the five fixed opponents agreed on every recorded field except the policy ID. In Red, 289 of 1,280 game scores changed. The step gained 16.4 pp [9.8, 23.0] against the script and 19.0 pp [14.7, 23.5] on the references. Later changes also affected White. From start to finish the reference gain was 12.2 pp on White and 27.6 on Red. These are [post hoc paired comparisons](results/checkpoint_decks.csv) with pointwise intervals. A fixed deck mixture can turn a large improvement in one deck into a seemingly general scalar gain.
+
+**A change in odds explains much of the difference.** Starting at .725 against the script leaves less room for improvement than starting at .445 elsewhere. In a post hoc check I added the observed script log-odds change to the starting log odds against each reference, then averaged the four implied scores. One virtual draw per measured rate. This gives **.641** against an observed **.644**, residual +0.3 pp [−5.2, 5.8]. Individual residuals run from −2.3 to +1.8 pp. Doing the same within roles before averaging gives .607 and residual +3.7 pp [−1.4, 8.7]. The [paired refits](results/checkpoint_shift.csv) use a common draw of seeds across all inputs. This is a useful explanation of a measured difference in gains. The original target-only optimizer never used this calculation. The later model study tests a change forecast prospectively.
+
+In [direct checkpoint play](results/checkpoints_payoffs.csv), the later distinct policy won all six **pairings**, ranging from .555 to .691. Each simultaneous t interval cleared .5, with two also passing the conservative check. The final checkpoint beat P00 in 354/512 games, P08 in 306/512 and P09 in 285/512. No observed cycle and no resurgence of an early policy. There is one selected search path, with no learned weights or strategic response by the benchmark. The data do not determine how long further gains would last.
+
+![Scores against the script, the reference population and previous checkpoints](figures/checkpoints.png)
+
+### Could smaller choices be misleading?
+
+When allowed to choose from all 14 policies on seeds 4001–4032, the script, Race plus Guard, and the entire reference mixture **all chose P12**. It scored .906 on the script and .621 against the two unused reference styles Raid and Swarm on 4033–4064. The [unused-style contrast](results/selection.json) between the two-reference and script selectors is exactly zero because both name the identical policy. An interval of [0, 0] here describes reuse. It gives no precision about how future selectors will compare.
+
+With [four resampled selection blocks](results/menu_choices.csv), script selection chose P12 32.8% of the time and the two-reference selector 59.5%. With 32 resampled blocks those shares rose to 73.4% and 99.5%. Expected scores on the fixed Raid–Swarm test under those two 32-block choice distributions were .608 and .620. The average script selection estimate was .831 versus .901 on the test split, opposite the expected optimism. These [resampling calculations](results/menu_resampling.csv) condition on one menu, one empirical distribution of selection seeds and one evaluation split. Two references also cost twice as many games at a given block count.
+
+A more deliberate [search for harm](results/upgrade_screen.csv) compared each strict training winner with the less successful alternatives at that stage. In three of twelve comparisons the held-out script advantage and reference decline were both positive, but the largest smaller component was only **1.17 pp**. None passed Holm or reached 5 pp on both. The approximate 95% upper bound on the largest joint tradeoff was **5.0049 pp**. Rounding that to five would hide how close this result was to the decision boundary. The conservative upper limit was 34.1 pp. The screen alone leaves practical harm unresolved.
+
+Two contrasts tied for first. The [locked tie break](results/upgrade_choice.json) picked P00 versus P02, retaining all opening hands versus taking one mulligan outside 2–4 lands. P00 led on the training script by one game in 128. The screen estimated +1.95 pp against the target and −1.17 pp against references. This contrast tests the decision to retain the incumbent. It was never a transition between deployed checkpoints.
+
+<!-- upgrade_results -->
+
+### Choosing between controllers of the same language model
+
+<!-- model_optimization -->
 
 <!-- target_results -->
 

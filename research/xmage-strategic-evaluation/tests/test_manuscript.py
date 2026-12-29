@@ -311,3 +311,101 @@ def test_heuristic_actions_from_original_rows():
             rtol=0,
             atol=0.005,
         )
+
+
+def test_checkpoint_contrasts_and_scale_check_from_cells():
+    from common import DATA
+    from opt_results import change_fit
+
+    rows = csv_rows(DATA / "optimization.csv")
+    groups = {}
+    for r in rows:
+        groups.setdefault((r["left"], r["right"]), []).append(float(r["score"]))
+    refs = ["scripted_v1", "Race", "Guard", "Raid", "Swarm"]
+    x = np.array([[groups[p, r] for r in refs] for p in ("P00", "P12")])
+    assert x.shape == (2, 5, 512)
+    assert x[:, 0].sum(-1).tolist() == [371, 439]
+    assert x[:, 1:].sum((1, 2)).tolist() == [911, 1319]
+    assert x[0, 3].sum() == 160 and x[1, 3].sum() == 270
+    ex = (HERE / "TEACH_ME.md").read_text()
+    for v in ("371/512", "439/512", "911/2,048", "1,319/2,048", "160/512", "2.278"):
+        assert v in ex
+    gain = (x[1] - x[0]).mean(-1)
+    estimate = [gain[0], gain[1:].mean(), gain[0] - gain[1:].mean()]
+    primary = json.loads((OUT / "optimization.json").read_text())["primary"]
+    np.testing.assert_allclose(estimate, primary["changes"])
+    assert not primary["magnitude"] and primary["intersection_union"] > 0.99
+    for k, policy in enumerate(("P00", "P08", "P09", "P12")):
+        (line,) = matching(r"^\| " + policy + r" \| ")
+        assert int(line[2].split("/")[0]) == [84, 99, 103, 106][k]
+        np.testing.assert_allclose(
+            [float(v) for v in line[3:]],
+            [
+                np.mean(groups[policy, refs[0]]),
+                np.mean([groups[policy, r] for r in refs[1:]]),
+            ],
+            atol=0.0005001,
+            rtol=0,
+        )
+    m = x.reshape(2, 5, 128, 4).mean(2)
+    for by_role in (True, False):
+        counts = m * 128 if by_role else x.sum(-1, keepdims=True)
+        odds = (counts + 0.5) / ((128 if by_role else 512) + 0.5 - counts)
+        ratio = odds[1, 0] / odds[0, 0]
+        alt = odds[0, 1:] * ratio
+        pred, miss = change_fit(m, 128, conditional=by_role)
+        np.testing.assert_allclose(pred, (alt / (1 + alt)).mean(-1))
+        np.testing.assert_allclose(pred + miss, x[1, 1:].mean(-1))
+        label = "by_role" if by_role else "balanced"
+        (row,) = [
+            r
+            for r in csv_rows(OUT / "checkpoint_shift.csv")
+            if r["opponent"] == "mean" and r["method"] == label
+        ]
+        np.testing.assert_allclose(
+            [float(row["implied"]), float(row["error"])], [pred.mean(), miss.mean()]
+        )
+    assert abs(pred.mean() - 0.641) < 0.0005
+    assert abs(ratio.item() - 2.278) < 0.0005
+
+
+def test_damage_choice_negative_control():
+    from common import DATA
+    from policies import BURN
+    from common import ENV
+
+    white = (ENV / "xmage_poc/decks/white.txt").read_text()
+    assert all(card not in white for card in BURN)
+    data = csv_rows(DATA / "optimization.csv")
+    fixed = {"Race", "Guard", "Raid", "Swarm", "scripted_v1"}
+
+    def collect(k):
+        return {
+            (r["right"], r["seed"], r["role"]): {
+                key: v for key, v in r.items() if key != "left"
+            }
+            for r in data
+            if r["left"] == k and r["right"] in fixed
+        }
+
+    first, second = collect("P00"), collect("P08")
+    assert first.keys() == second.keys()
+    white = [k for k in first if int(k[-1]) < 2]
+    red = [k for k in first if int(k[-1]) >= 2]
+    assert len(white) == len(red) == 1280
+    assert all(first[k] == second[k] for k in white)
+    assert sum(first[k]["score"] != second[k]["score"] for k in red) == 289
+    for p, script in [("script", True), ("reference", False)]:
+        gain = np.mean(
+            [
+                float(second[k]["score"]) - float(first[k]["score"])
+                for k in red
+                if (k[0] == "scripted_v1") == script
+            ]
+        )
+        (r,) = [
+            r
+            for r in csv_rows(OUT / "checkpoint_decks.csv")
+            if r["population"] == p and r["condition"] == "Red" and r["after"] == "P08"
+        ]
+        assert gain == float(r["gain"])

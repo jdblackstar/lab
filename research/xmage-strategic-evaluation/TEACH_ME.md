@@ -243,7 +243,21 @@ A different decision is to protect performance against a strategic choice of opp
 
 A later checkpoint losing to an earlier one is evidence against monotonic head-to-head progress on that matchup. Strategic cycling requires more, such as A beating B, B beating C and C beating A with simultaneous uncertainty control. A loop in the measured payoff graph alone does not demonstrate repeated cycling of a training process.
 
-<!-- worked_optimization -->
+### Work the optimization example on two scales
+
+We made 14 variants of one heuristic and optimized on the script. On fresh games, the start beat the script **371/512** times and the final policy **439/512** times. Across the four reference opponents the corresponding totals were **911/2,048** and **1,319/2,048**. So the improvement is 68/512 = 13.3 pp against the target and 408/2,048 = 19.9 pp on the mixture. That is evidence of improvement on both. The [paired interval](results/optimization.json) for target gain minus mixture gain is −11.0 to −2.3 pp. Both denominators contain only 128 independent shuffles.
+
+Do those extra six or seven points mean the player acquired a special talent against the references? Try predicting them with one common odds multiplier. Add half a win and half a loss on each rate as usual. Dividing the final odds against the script by the starting odds gives
+
+$$
+R=\frac{439.5/73.5}{371.5/141.5}=2.278.
+$$
+
+The starting player won 160/512 against Raid. Its smoothed odds were 160.5/352.5. Multiply by R to get about 1.037. Divide that by 1 plus itself to get **.509**. The final player actually scored .527. Repeat for Race, Guard and Swarm, then average the four predictions. You get **.641** compared with the measured **.644**. The [difference](results/checkpoint_shift.csv) is +0.3 pp, with a paired interval of −5.2 to +5.8 pp.
+
+A fixed improvement to log odds moves probabilities most near the middle of the curve. Close to the ceiling, the same improvement buys fewer points. The benchmark can understate progress in percentage points while capturing its approximate size on a different scale. Choosing a scale *after* seeing the effect is exploratory. To test it prospectively, save the multiplier and the starting odds before the changed controller plays those rivals.
+
+There is a second distinction. The score against Raid itself was initially .313 and the score against the script .725. The calculation used **both starting scores**. An arbitrary fixed difficulty against Raid is allowed. A successful prediction of change under that assumption would leave the harder task of predicting the level for an unplayed opponent open.
 
 ## 8. Pick the evidence you need before buying games
 

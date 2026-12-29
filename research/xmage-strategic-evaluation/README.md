@@ -37,6 +37,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
 | What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
+| Which deck improved, and would a common odds shift explain the gains? | [Paired changes by deck](results/checkpoint_decks.csv), [shift diagnostic](results/checkpoint_shift.csv) |
 | Can we forecast the effect of changing the controller? | [Fresh intervention](CHANGE.md), [script decision](results/target_choice.json), [forecast](results/target_forecasts.json), [pilot results](results/target_transfer.json) and [omissions](results/target_loo.csv) |
 | Could one rule change hurt other matchups? | [Design](UPGRADES.md), [strict training comparisons](results/upgrade_screen.csv), [selected pair](results/upgrade_choice.json), [new shuffles](results/upgrade_retest.json) |
 | How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |

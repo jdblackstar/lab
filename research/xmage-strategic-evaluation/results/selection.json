@@ -1,0 +1,14 @@
+{
+  "n_select": 32,
+  "n_test": 32,
+  "two_vs_script_on_unused": {
+    "mean": 0.0,
+    "lo": null,
+    "hi": null,
+    "p": null
+  },
+  "paired95": [
+    0.0,
+    0.0
+  ]
+}

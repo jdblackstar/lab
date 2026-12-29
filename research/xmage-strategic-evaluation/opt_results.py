@@ -18,11 +18,12 @@ from common import (
     ci,
     csv_rows,
     holm,
+    skill,
     write_csv,
     write_json,
 )
 from historical import block_swap
-from panels import panel
+from panels import blocks, panel
 from payoffs import graph, positive
 
 sys.path.insert(0, str(ENV))
@@ -77,6 +78,82 @@ def contrast(target, reference, w):
     )
 
 
+def change_fit(means, n, *, conditional):
+    """Same logit improvement over baseline on the script and on each peer."""
+    from scipy.special import expit
+
+    # [..., start and final, script and four peers, roles]
+    x = means if conditional else means.mean(-1, keepdims=True)
+    z = skill(x, n if conditional else 4 * n)
+    shift = z[..., 1, :1, :] - z[..., 0, :1, :]
+    implied = expit(z[..., 0, 1:, :] + shift).mean(-1)
+    observed = x[..., 1, 1:, :].mean(-1)
+    return implied, observed - implied
+
+
+def scale_check(raw, w):
+    n = len(raw)
+    rows = []
+    boot = blocks(w, raw)
+    omitted = (raw.sum(0) - raw) / (n - 1)
+
+    def include_average(values):
+        return np.concatenate([values, values.mean(-1, keepdims=True)], axis=-1)
+
+    for cond in (False, True):
+        p, error = change_fit(raw.mean(0), n, conditional=cond)
+        _, draws = change_fit(boot, n, conditional=cond)
+        _, loo = change_fit(omitted, n - 1, conditional=cond)
+        lower, upper = ci(include_average(draws))
+        loo = include_average(loo)
+        for i, name in enumerate([*REFERENCES, "mean"]):
+            rows.append(
+                dict(
+                    method="by_role" if cond else "balanced",
+                    opponent=name,
+                    implied=include_average(p)[i],
+                    observed=include_average(p + error)[i],
+                    error=include_average(error)[i],
+                    error_low=lower[i],
+                    error_high=upper[i],
+                    omit_low=loo[:, i].min(),
+                    omit_high=loo[:, i].max(),
+                )
+            )
+    write_csv(OUT / "checkpoint_shift.csv", rows)
+
+
+def deck_changes(codes, base, weights):
+    """Compare each actual edit, then the end point, on both decks separately."""
+    rows = []
+    changes = [(i - 1, i) for i in range(1, len(codes)) if codes[i - 1] != codes[i]]
+    if len(changes) > 1:
+        changes.append((0, len(codes) - 1))
+    for i, j in changes:
+        delta = base[:, j] - base[:, i]
+        for label, d in [("script", delta[:, 0]), ("reference", delta[:, 1:].mean(1))]:
+            white, red = d.reshape(len(d), 2, 2).mean(-1).T
+            for condition, x in (
+                ("White", white),
+                ("Red", red),
+                ("Red minus White", red - white),
+            ):
+                low, high = ci(weights @ x) if np.ptp(x) > 0 else ("", "")
+                rows.append(
+                    dict(
+                        before=codes[i],
+                        after=codes[j],
+                        population=label,
+                        condition=condition,
+                        gain=x.mean(),
+                        low=low,
+                        high=high,
+                    )
+                )
+    if rows:
+        write_csv(OUT / "checkpoint_decks.csv", rows)
+
+
 def analyze(result, games, pairs, alias):
     stages = result["timeline"]
     codes = [s["selected"] for s in stages]
@@ -89,6 +166,8 @@ def analyze(result, games, pairs, alias):
     target = scored[:, :, 0]
     reference = scored[:, :, 1:].mean(2)
     w = block_weights(len(games), 50000, RNG + 211)
+    scale_check(base[:, [0, -1]], w)
+    deck_changes(codes, base, w)
     trajectory = []
     distance = []
     intervals = []
