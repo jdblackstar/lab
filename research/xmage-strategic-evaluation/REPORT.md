@@ -233,7 +233,19 @@ The initial guesses for Q4 and Q1 were .65 and .50. Their observed scores gave a
 
 **One controller decision dominates the comparison.** Q1 took seven mulligans in all 256 games, making 27 model-addressed put-back choices per game and starting play with no cards in hand. The last card went back automatically. A separate check of the first upkeep confirmed the empty hand in every case. Q4 took none. Phi took at least one mulligan in 138 games and reached zero in two. Q1K forced a keep and used the same Q1 weights. On 5001–5032 it won 52/128 to 5/128. The [locked choice](results/model_choice_forecast.json) also won more against the same script on 5033–5064, 50/128 to 9/128, a gain of **32.0 pp** [24.2, 39.1] by block bootstrap. Any one calibration seed in the selection half could be omitted without changing the choice. We compare it with peers in section 7.
 
-<!-- opening_effects -->
+**What were the two Qwen models responding to?** For each of 64 shuffles we took the same single opening decision for both models. Each model saw six versions of the question. Within a hand we shared the sampling seed. A fresh answer could never affect a game. Each entry below counts mulligans out of 64. The first column of answers for each model puts “no” on line one, index zero. On the keep question a “no” means mulligan.
+
+| Opening question | Q1 no first | Q1 yes first | Q4 no first | Q4 yes first |
+|---|---:|---:|---:|---:|
+| Mulligan down to 6 cards? Original labels | 64 | 64 | 0 | 53 |
+| Same question, both actions explicit | 64 | 63 | 0 | 53 |
+| Keep this 7-card hand? Both explicit | 0 | 0 | 24 | 0 |
+
+Q1 chose “yes” in **383/384** replies, including the questions where “yes” now meant keep. On the four explicit conditions its mulligan rate changed by +99.2 pp [81.7, 100] for the mulligan question minus the keep question, averaged over orders. The change for mulligan second minus first was +0.8 pp [−37.6, 39.0]. These are simultaneous bounded-mean intervals across both contrasts and models, using **64** hands as the independent units. The [paired bootstrap intervals](results/keep_effects.csv) are much narrower. The experiment changes wording as well as semantic polarity. We cannot isolate the reason for the affirmation.
+
+I predicted Q4 would mostly reject the question. Instead its question effect was +22.7 pp [−17.0, 57.7], and its **position effect was −60.2 pp** [−85.0, −23.2]. The question effect went in the opposite direction to the prediction. The effect of position was larger in magnitude. In the original wording, switching which answer came first changed 53 hands from keep to mulligan. In this test line order and index changed together. A constant opening policy on the usual interface is compatible with dramatic sensitivity to its presentation. [Design](KEEP.md) · [Counts](results/keep_counts.csv)
+
+<!-- opening_followup -->
 
 **When the opponent stalls.** Two calibration cells needed a technical replay. Q1 on 5049 as Red/draw reached a 10,905-token question that exceeded one server slot. I switched to a shared context allocation, tested that question and resumed. On 5058 as Red/play, Q1K made 44 successful calls. Then the script repeatedly chose Youthful Knight as a blocker, reached a menu offering **only cancel**, canceled and tried again. I stopped that JVM on turn 17. Its [record](data/prefix_audits.csv) has 33,245 complete actions, including 16,404 consecutive block/cancel pairs, and a final snapshot with an incomplete script transcript. No model request was pending.
 

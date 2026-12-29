@@ -396,3 +396,17 @@ A synthetic example with a known one-logit error from ignoring physical orientat
 [Repeat B](data/repeat_b.csv) finished at 17:02:14. All 1,344 games passed with 642,374 decisions. `repeats.py` matched both repeats on every retained field within their seat assignments. As an additional check, equality of every field also holds across the two physical orientations after dropping only the `seat` column. The four measurements come from the same 16 blocks. Of the 5,376 games, 1,344 already count in the original validation panel. No evidence of a seat difference here. The [bounded interval](results/repeat_summary.csv) for mean cross-seat score disagreement still spans [0, .206]. No estimated standard error from a constant bootstrap.
 
 At 17:02:53 launched `./local.sh split.py play --workers 2` on the 4,608 missing fixtures of the [equal-budget experiment](SPLIT.md). No other 9000-series games yet. The model tournament is still on the primary edge. Counts and timing only.
+
+### 17:15–17:17 · Primary cross-play collected, still blind
+
+The pinned prime-rl runner completed `direct41` in 7,292 seconds. All 256 planned entries on 6001–6064 indexed without runner errors. `trace_data.py direct41` joined the game and request records after the batch ended, with score output redirected to a private file. `integrity.totals` reports 248 completed and audited games, eight single-seat input forfeits, 114,216 actions, 512 model seats, 26,003 replies, 43,696,848 input and 540,796 generated tokens, eight unsent prompts at the limit, no invalid reply or fallback. SHA-256 of the compact ledger `eb6dcbbe6114255bcaf0812246d18e652a4987b78297a31b35e56bfd8ca7ed85`. No winners or individual stop seats viewed. All eight stops stay in the denominator.
+
+At 17:15:51 started `./local.sh keep_probe.py run` using the paired schedule of 384 interventions on each Qwen model. No external requests. This work precedes the timing window for expanding the secondary direct panel.
+
+### 17:17–17:21 · Opening intervention and launch of the other five matchups
+
+Independently checked all eight stopped primary recordings using `prefix_audit.check` and `reconcile`, with 5,665 completed actions, 5,681 state projections and 1,680 logged prompts including eight last unanswered questions. Only counters inspected.
+
+All 768 [probe](KEEP.md) queries returned parseable replies by 17:19:23. Q1 used 418,700 input and 7,760 generated tokens. Q4 used 417,164 and 8,121. No additional game. Q1 answered yes 383 times including every “keep” question. Its question-polarity effect on choosing mulligan was +99.2 pp, position effect +0.8 pp. Q4 in the original menu took 0 mulligans with “no” first and 53/64 with “yes” moved to the first line and index zero. With explicit labels those counts also held, though six of the individual yes-first hands changed answer. Q4's explicit question effect was +22.7 pp and its second-minus-first position effect −60.2 pp. Both estimates depart from my Q4 prediction. [Counts](results/keep_counts.csv) · [Simultaneous bounds and paired bootstrap](results/keep_effects.csv).
+
+The five initial 32-block secondary runs started in the order from [the coverage rule](COVERAGE.md) at **17:19:30 UTC**. Only the timing rule determines whether the second stage runs. No direct outcome viewed. I am adding one last, small line-order versus index test because the Q4 switch is unexpectedly large and the original intervention confounded these two changes. It will use only unused GPU time after the existing enrollment decisions and games.
