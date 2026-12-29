@@ -414,3 +414,9 @@ The five initial 32-block secondary runs started in the order from [the coverage
 ### 17:30 · Follow-up preflight
 
 The combined audit now covers 71 incomplete recordings from the pilots, calibration and primary comparison. The opening follow-up prepared 512 legal menus from all 64 planned hands. Exactly 64 kept the original example, labels, indices and order. No retest inference yet. The study suite passed 128 tests, including separate controls for following the index, line, template or “yes”. Neither the retest nor these checks opens the primary score.
+
+### 18:38–20:00 · Timing renewal and a prospective change test
+
+The first Q4–Q1K batch took 4,733 seconds for 128 games, 13,199 replies, zero invalid replies, six truncations and no runner errors. The Q4–Phi pairing began successfully. Its incomplete-game counter already exceeded 10%, so the operational versus uncapped distinction will matter.
+
+At 19:55:44 the available wall time was extended to December 30 19:55:44 UTC. No winner inspection. The absolute [07:13:52 cutoff](COVERAGE.md) and decision rule for the original tournament remain fixed. Relative time settings for subsequent new work use the renewed budget. Added a [fresh model intervention study](CHANGE.md) as a feasible precursor of the larger follow-up designed before the extension. This uses the same 8100-series experiment, four entirely new 12000-series pairings, a held-out one-rule choice and an advance freeze before Q4T plays those peers. No extra paid inference or compute. No changes to the original reference mixture.
