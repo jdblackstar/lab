@@ -138,6 +138,42 @@ def positions(valid, other):
     )
 
 
+def increments(y, p):
+    """Post hoc loss comparisons, conditional on the same frozen training sample."""
+    questions = [
+        ("dense_scalar", "dense_common"),
+        ("dense_common", "dense_role"),
+        ("dense_role", "dense_traits"),
+        ("dense_role", "seen_pair"),
+        ("role_star", "dense_role"),
+        ("dense_scalar", "dense_role_average"),
+    ]
+    rows = []
+    for a, b in questions:
+        gain = comparison(y, p[a], p[b])
+        mean, low, high, _ = block_test(gain, alpha=0.05 / len(questions))
+        rows.append(
+            dict(
+                baseline=a,
+                candidate=b,
+                brier_gain=mean,
+                simultaneous_lo=low,
+                simultaneous_hi=high,
+                log_gain=comparison(y, p[a], p[b], 1).mean(),
+            )
+        )
+    write_csv(OUT / "bot_increments.csv", rows)
+
+    def score(indices):
+        # The other deck or initiative gets the complementary score on each game.
+        rates = np.where(np.isin(np.arange(4), indices), y, 1 - y).mean((1, 2))
+        return summary(rates, null=0.5)
+
+    return dict(
+        white=score([0, 1]), starting=score([0, 2]), draws=int((y == 0.5).sum())
+    )
+
+
 def stability(train, valid):
     x, y = train.mean(-1), valid.mean(-1)
     se = np.sqrt(x.var(0, ddof=1) / len(x) + y.var(0, ddof=1) / len(y))
@@ -209,6 +245,7 @@ def main():
         OUT / "bot.json",
         dict(
             primary=primary,
+            held_out_roles=increments(test, p),
             seats=positions(full, seats),
             graph=graph("bot", full, PAIRS, POOL),
             marginal=audit("bot", full, PAIRS, POOL, train[:, :-1]),

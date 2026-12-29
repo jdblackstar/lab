@@ -141,3 +141,97 @@ def test_follow_up_design_table_tracks_simulation_only():
         assert (
             abs(float(equiv) - float(scenarios[0.0]["supported_agreement"])) <= 0.000501
         )
+
+
+def test_bot_table_and_primary_contrast_from_rows():
+    from collections import defaultdict
+    from scipy.stats import ttest_1samp
+    from common import DATA
+
+    # Recompute without forecast fitting, role rotation or the panel loaders.
+    forecasts = csv_rows(OUT / "bot_forecasts.csv")
+    keys = [(r["left"], r["right"], i % 4) for i, r in enumerate(forecasts)]
+    p = dict(zip(keys, forecasts, strict=True))
+    loss = defaultdict(list)
+    report = json.loads((OUT / "bot.json").read_text())
+    white = starter = 0
+    for r in csv_rows(DATA / "test.csv"):
+        if r["right"] == "scripted_v1":
+            continue
+        role = int(r["role"])
+        z = p[r["left"], r["right"], role]
+        y = float(r["score"])
+        white += y if role < 2 else 1 - y
+        starter += y if role % 2 == 0 else 1 - y
+        loss[r["seed"]].append(
+            (y - float(z["star"])) ** 2 - (y - float(z["role_star"])) ** 2
+        )
+    assert len(loss) == 128 and {len(v) for v in loss.values()} == {60}
+    d = np.array([np.mean(v) for v in loss.values()])
+    stated = report["primary"]
+    t = ttest_1samp(d, 0)
+    np.testing.assert_allclose(
+        [d.mean(), t.pvalue, *t.confidence_interval()],
+        [stated["mean"], stated["p"], stated["lo"], stated["hi"]],
+        atol=1e-12,
+        rtol=0,
+    )
+    for name, total in (("white", white), ("starting", starter)):
+        assert report["held_out_roles"][name]["mean"] == total / 7680
+    table = TEXT.split("| Heuristic forecast |")[1].split("\n\n")[0].splitlines()[2:]
+    metrics = {r["model"]: r for r in csv_rows(OUT / "bot_metrics.csv")}
+    labels = [
+        "star",
+        "common_star",
+        "role_star",
+        "dense_scalar",
+        "dense_common",
+        "dense_role",
+        "dense_traits",
+        "seen_pair",
+    ]
+    for row, key in zip(table, labels, strict=True):
+        _, brier, log, mean, worst, wins = row.split("|")[1:-1]
+        vals = metrics[key]
+        np.testing.assert_allclose(
+            [
+                float(brier),
+                float(log),
+                float(mean.split()[0]) / 100,
+                float(worst.split()[0]) / 100,
+            ],
+            [
+                float(vals[k])
+                for k in ["brier", "log_loss", "edge_mae", "max_abs_edge_error"]
+            ],
+            atol=0.00005001,
+            rtol=0,
+        )
+        assert int(wins) == int(vals["correct"])
+
+
+def test_tutorial_fresh_roles_and_losses():
+    from common import DATA
+
+    text = (HERE / "TEACH_ME.md").read_text()
+    inputs = json.loads((OUT / "pooled_bot_forecasts.json").read_text())
+    idx = inputs["pairs"].index(["Race", "Guard"])
+    cells = [
+        r
+        for r in csv_rows(DATA / "test.csv")
+        if [r["left"], r["right"]] == ["Race", "Guard"] and int(r["seed"]) >= 2017
+    ]
+    y = np.array(
+        [[float(r["score"]) for r in cells if int(r["role"]) == i] for i in range(4)]
+    ).T
+    assert y.shape == (112, 4) and y.sum(0).tolist() == [82, 80, 22, 19]
+    assert "82, 80, 22 and 19 of 112" in text
+    rows = text.split("| Forecast on 2017–2128 |")[1].split("\n\n")[0].splitlines()[2:]
+    for row, key in zip(rows, ["star", "pooled", "role_star"], strict=True):
+        p = np.array(inputs["probabilities"][key][idx])
+        np.testing.assert_allclose(
+            [float(x) for x in row.split("|")[2:-1]],
+            [np.mean((y - p) ** 2), p.mean() - y.mean()],
+            atol=0.00005001,
+            rtol=0,
+        )

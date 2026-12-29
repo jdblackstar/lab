@@ -235,7 +235,50 @@ There is a catch. On the 157 menus with more than one target, the integer decode
 
 ## 6. Heuristic cross-play and the shape of the payoff table
 
-<!-- heuristic_results -->
+### Which part of the forecast improved?
+
+The [10,752-game validation panel](data/test.csv) covers 128 new seeds, 21 pairs and four roles. All games finished and passed audit. The forecast comparison uses only the 7,680 games on the 15 non-script pairs, with 128 independent blocks. White won **71.7%** [67.5, 75.9] and the starting player won 51.3% [49.9, 52.7]. The script mirror alone understates the White advantage here.
+
+| Heuristic forecast | Brier ↓ | Log loss ↓ | Mean absolute balanced error | Worst error | Correct directions / 15 |
+|---|---:|---:|---:|---:|---:|
+| Script star | .2352 | .6636 | 6.15 pp | 14.11 pp | 13 |
+| Star with common mirror offsets | .2146 | .6167 | 6.13 pp | 14.08 pp | 13 |
+| Star with individual roles | .1881 | .5633 | 4.95 pp | 11.75 pp | 14 |
+| Dense scalar | .2316 | .6553 | 3.40 pp | 9.29 pp | 15 |
+| Dense with common roles | .1853 | .5512 | 3.31 pp | 9.14 pp | 15 |
+| Dense with individual roles | .1824 | .5447 | 3.00 pp | 7.97 pp | 15 |
+| Dense with roles and policy interactions | .1823 | .5445 | 3.15 pp | 9.04 pp | 14 |
+| Rematch using earlier games of this pair | .1810 | .5411 | 1.95 pp | 4.49 pp | 15 |
+
+Lower losses are better. A constant .5 gives .2500 and .6931. The star predicted a tie for Race–Guard and picked the wrong side of Trade–Tempo. The rematch row has privileged pair information. [Full table](results/bot_metrics.csv) · [Edge and role predictions](results/bot_edges.csv) · [Calibration bins](results/bot_calibration.csv)
+
+**The primary gain was real but easy to misinterpret.** Adding individual role profiles to the star improved Brier by .04710 [paired t .02318, .07102], p = .000157 before the two-test Holm adjustment. Even the twofold penalty gives p < .00032. Resampling both calibration and test gave [.01329, .06692]. Deleting any single training or validation seed gave .04441–.04987. Log loss improved by .1003 but its joint interval [−.0170, .1473] crossed zero. Only .00259 of the Brier gain came from more accurate balanced probabilities. **94.5% came from distinguishing the roles within a pairing**. The script star's mean squared error on balanced probabilities was .00574. Subtracting estimated test noise .00034 left .00540, compared with .00281 for role profiles and .00174 for the denser scalar.
+
+On the [112 eligible blocks](results/pooled_bot.csv), one strength per policy with pooled common offsets achieved .19206 Brier, a .04188 improvement over the marginal rating [joint .02537, .05762]. Individual role profiles improved a further .00193 [−.02565, .01811]. The interval spans both meaningful gains and losses. Modeling the common deck effect accounts for much of the apparent benefit. The role star also appeared overconfident. In the top probability bin its mean .893 forecast met .815 observed [.777, .852]. The simple star's .60–.80 bin predicted .686 and realized .616 [.595, .638]. Bins summarize these fixed choices of which player to list first.
+
+In [six post hoc comparisons](results/bot_increments.csv) conditioning on the frozen fits, individual roles improved dense common-role Brier by .00290 [simultaneous .00054, .00526]. Adding the policy interactions improved only .00007 [−.00055, .00068]. These intervals adjust across those six comparisons and cannot erase retrospective selection. Separately, [matching on script difficulty](results/matched_bot.json) **worsened** Brier on its designated 64 blocks, .26442 versus .23524, loss increase .02918 [joint .01913, .04285]. Shared difficulty in outcomes does not make the odds on discordant cells a calibrated cross-play model.
+
+<!-- split_results -->
+
+### How much did the script mislead?
+
+Four of 15 observed misses exceeded 10 pp. Four pointwise joint 95% intervals fit entirely inside ±10 pp. The largest miss was Trade over Swarm, .729 forecast and **301/512 = .588** observed. The discrepancy was −14.1 pp [fixed −18.0, −10.2] or [joint −22.2, −5.6]. The logit test gave p = .00326, Holm .04890 across 15, the only one below .05. A worst-case bounded-mean interval was much wider [−49.4, 38.8]. Dropping any one training or test seed left the miss between −15.2 and −12.9 pp. Guard–Trade showed the opposite error, +13.2 pp, Holm .082. These magnitudes coexist with mostly correct winner predictions. [All transfers](results/bot_transfer.csv) · [Omissions](results/bot_loo.csv)
+
+The [same-pair comparisons](results/bot_repeat.csv) moved at most 4.9 pp from calibration to validation across all 21 edges. None resolved after multiplicity control. A second diagnostic removes sample drift by estimating **every** edge on the same 128 validation blocks. For each contrast we take a logit difference around a loop, estimate its influence within each seed and simulate the largest studentized error by applying one common Gaussian weight per seed, 20,000 times. Five of 15 [marginal contrasts](results/bot_marginal_closures.csv) survived both this adjustment and Bonferroni. Overall p ≈ .00005 on the simulated maximum. In the [420 fixed-role rectangles](results/bot_roles_closures.csv) eight survived the maximum test (overall p = .00205), five Bonferroni. A role mixture alone cannot easily explain all the residuals. These large-sample diagnostics are sensitive to sparse cells. The [least-squares projection](results/bot_marginal_projection.csv) still explains 96.3% of the squared smoothed logits. Detectable incompatibility can be small.
+
+### A usable ordering despite inaccurate odds
+
+![Observed payoffs with simultaneous directional tests for both tournaments](figures/payoffs.png)
+
+No strict triangle occurred, even by point estimates. Of 21 directions, 17 cleared simultaneous t intervals and seven the bounded check. No strict four-edge cycle occurred in the 420 role rectangles. The point majority order was **Raid, Tempo, Trade, Guard, Race, Swarm, script**. Both the script ranking on the validation panel and a [uniform opponent average](results/bot_rankings.csv) gave the same order. The smallest possible worst error with hindsight was 0 pp for majority order, 2.73 pp for strong stochastic transitivity and 4.79 pp for BT. [Simultaneous t regions](results/ordering.csv) gave bounds of 0–6.95, 0–7.69 and 0–11.19 pp. The more conservative bounded regions allow up to 16.54, 19.00 and 19.86 pp. The confidence box permits independent adjustment of all edges and ignores helpful covariance. It can include a perfectly additive table even when a paired test rejects exact additivity.
+
+None of the [three patterns chosen on calibration](results/population.json) survived. Trade trailed Tempo against the script by .4 pp, reversing the original narrow lead. Tempo led on four other references by 8.5 pp. Raid beat Tempo by 4.1 pp in script score and also did 1.4 pp better against Trade, contrary to the proposed reversal. The candidate Race → Swarm → Guard → Race triangle broke at Swarm–Guard (.486). All three adjusted p-values were 1. Two of 21 policy pairs changed their relative score across single common opponents in the [validation sample](results/bot_reference_sensitivity.csv), neither under simultaneous intervals across all 105 contrasts.
+
+The calibration maximin mixture and the script champion both put **all** mass on Raid. Its largest validation shortfall from .5 was zero [simultaneous 0, .020] against this restricted panel, compared with .166 [.136, .197] for uniform randomization, which was most vulnerable to Raid. Validation payoffs also yield a pure Raid solution. Its closest contest was .525 against Tempo. In 1,000 validation seed bootstraps the fitted support included Raid in 96.9% and Tempo in 3.1%. No evidence here requires multiple equilibria. Pure Raid can be an excellent decision for these opponents even when using Raid's script odds to price each match is inaccurate.
+
+<!-- repeat_results -->
+
+<!-- confirm_results -->
 
 ## 7. Does optimizing the script hurt performance elsewhere?
 

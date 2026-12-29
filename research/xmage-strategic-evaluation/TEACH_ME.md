@@ -167,7 +167,17 @@ Here are the [original predictions](results/bot_forecasts.csv) alongside the [po
 
 In the old **direct** calibration data, the same row was 48, 45, 18 and 16 wins in 64 games per role. Those data can inform a forecast of a rematch. None entered the three calculations above. To compare the forecasts on equal terms after adding the pooled control we use fresh seeds starting at 2017.
 
-<!-- worked_results -->
+Race won **82, 80, 22 and 19 of 112** on those four roles. The combined score, 203/448 = .453, was close to a toss-up. The roles were far from interchangeable. For a fixed probability p and w wins out of n, the sum of squared errors is $w(1-p)^2+(n-w)p^2$. Apply this formula to each column above using unrounded forecasts, then divide by 448.
+
+| Forecast on 2017–2128 | Per-game Brier | Balanced forecast minus observed |
+|---|---:|---:|
+| Marginal | .2500 | +.0469 |
+| Pooled offsets | .1858 | +.0469 |
+| Individual roles | .1829 | +.0390 |
+
+**The pooled model improved the game forecast by .0642 without moving the average one bit.** It knew only one strength per player and two shared role offsets. The more flexible model improved game Brier by another .0029 on this example. A comparison to the flat .500 forecast alone would give it undue credit. The first .0642 measures the value of observable context.
+
+This lesson survived aggregation. On the same 112 seeds across all 15 unseen pairs the individual-role gain over pooled was .0019. The [interval including training noise](results/pooled_bot.csv) spans approximately −.026 to +.018 after orienting it as an individual-role gain. That's too wide to claim a practically useful .005 advantage. It is also too wide to rule one out.
 
 ### Local correctness and global behavior
 
