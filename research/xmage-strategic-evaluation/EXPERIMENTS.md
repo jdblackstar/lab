@@ -380,3 +380,9 @@ Also specified [an additional test of a harmful single edit](UPGRADES.md) before
 ### 15:28–15:31 · Runtime and analysis preflight
 
 The analysis environment includes SciPy. The collection environment does not. Importing the new opening-hand collector in the latter exposed this during dry setup, before any GPU call. Moved the common statistical imports inside the estimators. Both interpreters now prepare the same 384 legal menus per actor. No package or production changes. The script-choice code reproduced the 14 candidate labels, 12 comparisons and three actual improvements in the training path. Checked signed differences, a constant sample, ties, timing, pairing and every omission on synthetic inputs. The validation panel and direct scores remain closed.
+
+### 15:32–15:34 · Reproduction rehearsal and a fixed-seat design
+
+Exercised the portable analysis and nine plots in a temporary copy, using synthetic fixtures for every unfinished stage and only committed data elsewhere. Checked an unequal direct panel, both optional replications, and the new opening contrast. The integration run reached the end. No synthetic outcomes from this test enter the report, ledgers or archived results. No live scoring files read.
+
+A review of the physical seat assumption motivated [a further diagnostic](FIXED_ROLES.md). A seat effect could invalidate a contrast that infers a missing orientation. The selected six-edge heuristic and four-edge local comparisons cancel independent strengths for each physical seat, holding both deck assignments and initiative fixed. No additional games. The original held-out forecast tests remain primary.
