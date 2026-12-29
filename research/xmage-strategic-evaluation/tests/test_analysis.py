@@ -99,3 +99,112 @@ def test_entire_bot_pipeline_on_mock_games(monkeypatch, tmp_path):
     assert check["role"]["rank"] == 26
     assert len((tmp_path / "bot_loo.csv").read_text().splitlines()) == 193
     assert len((tmp_path / "bot_transfer.csv").read_text().splitlines()) == 16
+
+
+def test_entire_local_pipeline_on_mock_games(monkeypatch, tmp_path):
+    import local_results as lr
+    import localfit as lf
+    from trace_data import COUNT
+    from common import write_csv, csv_rows
+
+    for mod in [lr, lf, evaluate, payoffs]:
+        monkeypatch.setattr(mod, "OUT", tmp_path)
+    monkeypatch.setattr(panels, "DATA", tmp_path)
+    rng = np.random.default_rng(8020)
+    for key, (a, b, start, n, _) in {
+        **lr.PLANS,
+        "mirror": (None, None, 5001, 64, 1),
+    }.items():
+        rows = []
+        for seed in range(start, start + n):
+            for role in range(4):
+                forfeit = bool(a and rng.random() < 0.02)
+                row = dict(
+                    left=lf.SHORT[a],
+                    right=lf.SHORT[b],
+                    seed=seed,
+                    role=role,
+                    seat="player_a",
+                    score=int(rng.random() < 0.4 and not forfeit),
+                    audit=int(not forfeit),
+                    forfeit=int(forfeit),
+                    turn=1,
+                )
+                row.update({side + "_" + k: 0 for side in ["a", "b"] for k in COUNT})
+                rows.append(row)
+        write_csv(tmp_path / (key + ".csv"), rows)
+    lf.main()
+    lr.main()
+    check = json.loads((tmp_path / "local.json").read_text())
+    assert check["graph"]["edge_count"] == 10
+    assert check["triangle"]["edge_count"] == 3
+    for row in csv_rows(tmp_path / "local_transfer.csv"):
+        assert (
+            float(row["adverse_low"]) - 1e-10
+            <= float(row["error"])
+            <= float(row["adverse_high"]) + 1e-10
+        )
+    assert len(csv_rows(tmp_path / "local_loo.csv")) == 128
+
+
+def test_position_information_is_calibrated_and_does_not_leak():
+    from difficulty import difficulty, refine
+
+    rng = np.random.default_rng(4812)
+    m = rng.binomial(1, 0.5, (64, 4))
+    z = difficulty(m)
+    np.testing.assert_array_equal(z, 1 - z[:, ::-1])
+    y = rng.binomial(1, expit(3 * (z[:, None, :] - 0.5)), (64, 5, 4))
+    base = np.array([[0.33, 0.31, 0.75, 0.91], [0.45, 0.49, 0.55, 0.67]])
+    pred, beta = refine(y, m, base, m)
+    assert beta > 1
+    np.testing.assert_allclose(pred.mean(0), base)
+    reorder, _ = refine(y, m, base, m[::-1])
+    np.testing.assert_allclose(reorder, pred[::-1])
+
+
+def test_checkpoint_trajectory_handles_retained_incumbents(monkeypatch, tmp_path):
+    import opt_results
+    import optimize
+    from policies import STYLES
+    from dataclasses import asdict
+    from common import csv_rows
+
+    for mod in [opt_results, payoffs]:
+        monkeypatch.setattr(mod, "OUT", tmp_path)
+    # Include an exact match against a frozen reference, then carry it forward.
+    result = dict(
+        styles={"P00": asdict(STYLES["Start"]), "P01": asdict(STYLES["Guard"])},
+        timeline=[
+            dict(field=f, selected=s, options={"P00": 0.4, "P01": 0.7})
+            for f, s in [("start", "P00"), ("keep", "P01"), ("attack", "P01")]
+        ],
+    )
+    pairs, _, alias = optimize.validation(result)
+    assert alias["P01"] == "Guard" and ("Guard", "Guard") in pairs
+    rng = np.random.default_rng(301)
+    probs = np.array(
+        [
+            0.5 if a == "P00" else 0.85 if b == opt_results.SCRIPT else 0.2
+            for a, b in pairs
+        ]
+    )
+    test = rng.binomial(1, probs[None, :, None], (128, len(pairs), 4))
+    out = opt_results.analyze(result, test, pairs, alias)
+    assert out["primary"]["intersection_union"] < 0.05 and out["primary"]["magnitude"]
+    rows = csv_rows(tmp_path / "checkpoint_previous.csv")
+    assert (
+        len(rows) == 3 and rows[-1]["structural"] == "1" and rows[-1]["score"] == "0.5"
+    )
+    rows = csv_rows(tmp_path / "trajectory.csv")
+    assert rows[-1]["reference"] == rows[1]["reference"]
+
+
+def test_all_omissions_preserve_the_role_intercept():
+    from openings import coefficient
+
+    rng = np.random.default_rng(205)
+    x = rng.uniform(size=(12, 4))
+    y = np.array([0.12, 0.15, 0.20, 0.37]) + x * 0.4
+    weights = (1 - np.eye(len(y))) / (len(y) - 1)
+    np.testing.assert_allclose(coefficient(x, y, weights), 0.4)

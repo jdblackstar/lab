@@ -1,0 +1,287 @@
+"""Blind evaluation of the local-model forecasts, with operational sensitivities."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+from scipy.special import expit
+
+from common import (
+    OUT,
+    ROLES,
+    RNG,
+    block_weights,
+    ci,
+    holm,
+    skill,
+    write_csv,
+    write_json,
+)
+from evaluate import comparison, evaluate, summary
+from localfit import (
+    CAL,
+    DIRECT,
+    NAMES,
+    PAIRS,
+    INDEX,
+    SCRIPT,
+    calibration,
+    draws,
+    fit,
+    games,
+)
+from local_models import PLANS
+from panels import blocks, field
+from payoffs import graph, matrix
+from transfer import paired_resample, transfer_rows
+
+PILOTS = [k for k in PLANS if k.startswith(("smoke", "label", "commit"))]
+
+
+def phase_stats(phases, tag):
+    """Use one row per actual seat. Role is always the actor's own role."""
+    totals = []
+    strata = []
+    for key in phases:
+        data = games([key], keep=True)[:, 0]
+        for side in ["a", "b"]:
+            if side == "b" and not PLANS[key][1]:
+                continue
+            actor, other = ("left", "right") if side == "a" else ("right", "left")
+            actual = field(data, "score")
+            scored = actual if side == "a" else 1 - actual
+            unresolved = field(data, "forfeit").astype(bool)
+            attempts = field(data, side + "_attempts")
+
+            def row(values):
+                return np.nan if len(values) == 0 else values.mean()
+
+            for role in [None, 0, 1, 2, 3]:
+                subset = np.ones_like(scored, bool)
+                if role is not None:
+                    subset[:, :] = False
+                    subset[:, role if side == "a" else 3 - role] = True
+                mask = subset & ~unresolved
+                s = scored[subset]
+                f = unresolved[subset]
+                info = dict(
+                    phase=key,
+                    side=side,
+                    agent=data[0, 0][actor],
+                    opponent=data[0, 0][other],
+                    role=ROLES[role] if role is not None else "balanced",
+                    games=len(s),
+                    score=s.mean(),
+                    wins=(s == 1).sum(),
+                    losses=(s == 0).sum(),
+                    draws=(s == 0.5).sum(),
+                    by_forfeit=((s == 1) & f).sum(),
+                    forfeited=((s == 0) & f).sum(),
+                    audited=(~f).sum(),
+                    finished_only=row(scored[mask]),
+                    if_all_loss=s[~f].sum() / len(s),
+                    if_all_win=(s[~f].sum() + f.sum()) / len(s),
+                    turns=field(data, "turn")[subset].mean(),
+                    calls=attempts[subset].sum(),
+                )
+                for k in (
+                    "invalid",
+                    "fallback",
+                    "zero",
+                    "attack",
+                    "attack_all",
+                    "cast",
+                    "land",
+                    "block",
+                    "pass",
+                    "undo",
+                    "undo_offered",
+                    "would_force",
+                    "cancel",
+                    "both_players",
+                    "self",
+                    "other",
+                    "mulligans",
+                    "putback",
+                    "input",
+                    "output",
+                    "unsent",
+                    "develop_offered",
+                    "develop_pass",
+                    "unique",
+                ):
+                    info[k] = field(data, side + "_" + k)[subset].sum()
+                info["to_zero"] = (field(data, side + "_mulligans")[subset] == 7).sum()
+                info["always_forced"] = (
+                    info["would_force"] + int(info["agent"] == "Q1K") * len(s)
+                    if not key.startswith(("smoke", "label"))
+                    else 0
+                )
+                (totals if role is None else strata).append(info)
+    write_csv(OUT / (tag + "_summary.csv"), totals)
+    write_csv(OUT / (tag + "_roles.csv"), strata)
+    return totals
+
+
+def censoring(c, d, rows):
+    def bounds(data):
+        y = field(data, "score")
+        gone = field(data, "forfeit").astype(bool)
+        low = (y * (1 - gone)).mean((0, 2))
+        high = low + gone.mean((0, 2))
+        # Retain the complete-case denominator to refit the smoothed predictor.
+        valid = (~gone).sum((0, 2))
+        mean = np.divide(
+            (y * (1 - gone)).sum((0, 2)),
+            valid,
+            out=np.full(len(valid), np.nan),
+            where=valid != 0,
+        )
+        return low, high, mean, valid
+
+    a, b, ca, n = bounds(c)
+    x, z, da, _ = bounds(d)
+    i, j = INDEX
+    observed = skill(ca, n)
+    p = expit(observed[i] - observed[j])
+    high_pred = expit(skill(b[i], 4 * len(c)) - skill(a[j], 4 * len(c)))
+    low_pred = expit(skill(a[i], 4 * len(c)) - skill(b[j], 4 * len(c)))
+    for e, row in enumerate(rows):
+        row.update(
+            finished_score=da[e],
+            finished_prediction=p[e],
+            finished_error=da[e] - p[e],
+            adverse_low=x[e] - high_pred[e],
+            adverse_high=z[e] - low_pred[e],
+        )
+
+
+def opening(y, test):
+    a, b = NAMES.index("Q1K"), NAMES.index("Q1")
+    i, j = DIRECT.index("direct41"), DIRECT.index("direct4k")
+    raw = [y[:, a] - y[:, b], test[:, i] - test[:, j]]
+    rows = []
+    for label, x in zip(
+        ["K_minus_Q1_vs_script", "Q4_vs_Q1_minus_Q4_vs_K"], raw, strict=True
+    ):
+        w = block_weights(len(x), 50000, RNG + 50 + len(rows))
+        d = x.mean(-1)
+        result = summary(d)
+        rows.append(
+            dict(
+                contrast=label,
+                **result,
+                boot_lo=ci(w @ d)[0],
+                boot_hi=ci(w @ d)[1],
+                **dict(zip(ROLES, x.mean(0), strict=True)),
+            )
+        )
+    for r, p in zip(rows, holm([v["p"] for v in rows]), strict=True):
+        r["holm"] = p
+    write_csv(OUT / "opening.csv", rows)
+
+
+def leave_out(anchors, test):
+    from common import csv_rows
+
+    calibration_loo = csv_rows(OUT / "local_forecasts_loo.csv")
+    q = fit(anchors.mean(0), np.full(4, 0.5), len(anchors))["star"][:, 0]
+    d = test.mean(-1)
+    out = []
+    for ix, r in enumerate(calibration_loo):
+        out.append(
+            dict(
+                panel="calibration",
+                omitted=int(r["omitted"]),
+                **{k: d[:, j].mean() - float(r[k]) for j, k in enumerate(DIRECT)},
+            )
+        )
+    for ix, error in enumerate((d.sum(0) - d) / (len(d) - 1) - q):
+        out.append(
+            dict(
+                panel="test", omitted=6001 + ix, **dict(zip(DIRECT, error, strict=True))
+            )
+        )
+    write_csv(OUT / "local_loo.csv", out)
+
+
+def rankings(anchor, direct, bc, bd):
+    """Population rankings with separate resampling of the two panels."""
+    d = matrix(direct.mean(0), PAIRS, NAMES).mean(-1)
+    boot = matrix(bd[..., None].repeat(4, -1), PAIRS, NAMES)[..., 0]
+    # Every non-script player faces all other actors and the script equally.
+    all_members = (*NAMES, SCRIPT)
+    head = np.r_[(d.sum(1) - 0.5) / (len(NAMES) - 1), 1 - anchor.mean()]
+    fixed = anchor.mean((0, 2))
+    mixed = np.r_[(d.sum(1) - 0.5 + fixed) / len(NAMES), 1 - anchor.mean()]
+    bm = np.column_stack(((boot.sum(2) - 0.5 + bc) / len(NAMES), 1 - bc.mean(1)))
+    lo, hi = ci(bm)
+    rows = []
+    for k, name in enumerate(all_members):
+        rows.append(
+            dict(
+                name=name,
+                script=fixed[k] if name != SCRIPT else 0.5,
+                vs_other_models=head[k],
+                uniform_others=mixed[k],
+                lo=lo[k],
+                hi=hi[k],
+            )
+        )
+    write_csv(OUT / "local_rankings.csv", rows)
+
+
+def main():
+    phase_stats(PILOTS, "pilots")
+    phase_stats(CAL + DIRECT, "local")
+    a, m = calibration()
+    raw = games(DIRECT, keep=True)
+    y = field(raw, "score")
+    saved = json.loads((OUT / "local_forecasts.json").read_text())
+    assert [list(k) for k in PAIRS] == saved["direct_order"]
+    assert saved["agent_order"] == NAMES and saved["roles"] == list(ROLES)
+    p = {k: np.array(v) for k, v in saved["probabilities"].items()}
+    for k, v in fit(a.mean(0), m.mean(0), len(a)).items():
+        np.testing.assert_allclose(p[k], v, rtol=0, atol=1e-12)
+    evaluate("local", y, PAIRS, p)
+    evaluate("primary", y[:, :1], PAIRS[:1], {k: v[:1] for k, v in p.items()})
+    dist = draws(a, m)
+    w = block_weights(len(y), 50000, RNG + 32)
+    direct = blocks(w, y)
+    observed = direct.mean(-1)
+    tr = transfer_rows(
+        PAIRS, a.mean(-1), y.mean(-1), INDEX, observed, dist["star"][..., 0]
+    )
+    censoring(games(CAL, keep=True), raw, tr)
+    write_csv(OUT / "local_transfer.csv", tr)
+    opening(a, y)
+    leave_out(a, y)
+    rankings(a, y, block_weights(len(a), 50000, RNG + 31) @ a.mean(-1), observed)
+    # t/Bonferroni directions are marginal, each edge uses only its own blocks.
+    # Do not pair these different seed panels for contrasts or bootstraps.
+    assert len(a) == len(y)
+    combined = np.concatenate([y, a], axis=1)
+    edges = PAIRS + [(n, SCRIPT) for n in NAMES]
+    first = [0, len(PAIRS) + NAMES.index("Q4"), len(PAIRS) + NAMES.index("Q1")]
+    triangle = graph(
+        "local_triangle",
+        combined[:, first],
+        [edges[e] for e in first],
+        ["Q4", "Q1", SCRIPT],
+        strata=False,
+    )
+    full = graph("local", combined, edges, [*NAMES, SCRIPT])
+    write_json(
+        OUT / "local.json",
+        dict(
+            triangle=triangle,
+            graph=full,
+            conditional=summary(comparison(y, p["star"], p["role_star"])),
+            joint=paired_resample(direct, dist["star"], dist["role_star"]),
+        ),
+    )
+
+
+if __name__ == "__main__":
+    main()
