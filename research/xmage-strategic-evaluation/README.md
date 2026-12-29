@@ -31,6 +31,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
+| How strong a cycle could be hiding in these data? | [All lengths on balanced and role graphs](results/cycle_strength.csv), [algorithm](cycle_strength.py) |
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
 | Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
@@ -194,6 +195,7 @@ done
 .venv/bin/python fixed_roles.py
 .venv/bin/python allocation.py
 .venv/bin/python ordering.py
+.venv/bin/python cycle_strength.py
 .venv/bin/python combined.py
 .venv/bin/python panel_figures.py
 ```

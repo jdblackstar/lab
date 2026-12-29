@@ -133,3 +133,51 @@ def test_caps_make_total_separation_uninformative():
         assert r["direct_errors"][0]["upper"] == 1
         assert max(r["minimum"].values()) == 0
         assert min(r["sufficient"].values()) == 0.5
+
+
+def test_longer_cycles_and_inconsistent_upper_edges():
+    from cycle_strength import strongest
+
+    rng = np.random.default_rng(85)
+    for n in range(3, 7):
+        for _ in range(8):
+            # Simultaneous upper limits need not be complementary.
+            q = rng.random((n, n))
+            np.fill_diagonal(q, np.nan)
+            brute = max(
+                min(q[i, j] for i, j in zip(p, (*p[1:], p[0]), strict=True))
+                for length in range(3, n + 1)
+                for p in permutations(range(n), length)
+            )
+            level, route = strongest(q)
+            assert level == brute and len(set(route)) == len(route)
+            assert min(q[route, np.roll(route, -1)]) == brute
+    q = np.full((4, 4), 0.5)
+    np.fill_diagonal(q, np.nan)
+    i = np.arange(4)
+    q[i, (i + 1) % 4], q[(i + 1) % 4, i] = 0.8, 0.2
+    level, route = strongest(q)
+    assert level == 0.8 and len(route) == 4
+
+
+def test_off_diagonal_six_cycle_with_fixed_roles():
+    from cycle_strength import analyze
+
+    labels = "abc"
+    edges = []
+    for i, j in combinations(range(3), 2):
+        x = np.full((20, 4), 0.5)
+        x[:, 0] = x[:, 3] = float((j - i) % 3 == 1)
+        edges.append(((labels[i], labels[j]), x))
+    rows = list(analyze("example", labels, edges, 0.05 / 15))
+    by_graph = {(r["graph"], r["estimate"]): r for r in rows}
+    assert by_graph["white-draw", "point"]["weakest"] == 0.5
+    row = by_graph["white-play", "point"]
+    assert row["weakest"] == 1 and row["path"].count(" > ") == 6
+    assert "a red-draw" in row["path"] and "a white-play" in row["path"]
+    assert by_graph["balanced", "point"]["weakest"] == 0.75
+    assert 0 < by_graph["white-play", "t_low"]["weakest"] < 1
+    assert (
+        by_graph["white-play", "t_low"]["weakest"]
+        == by_graph["white-play", "bounded_low"]["weakest"]
+    )

@@ -95,6 +95,7 @@ def rebuild(tmp, *, baseline=False):
         run("fixed_roles.py")
         run("allocation.py")
         run("ordering.py")
+        run("cycle_strength.py")
         run("combined.py")
         # Derive the trajectory from search scores, without starting any JVM.
         run(
