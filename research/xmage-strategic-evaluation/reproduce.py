@@ -100,6 +100,8 @@ def rebuild(tmp, *, baseline=False):
         run("selection.py", "freeze", "--seeds", "64")
         run("opt_results.py")
         run("selection.py", "results")
+        run("upgrades.py", "freeze")
+        run("upgrades.py", "results")
         run("panel_figures.py")
     run("figures.py")
     return work

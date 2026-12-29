@@ -177,6 +177,7 @@ def usage(data, root=DATA):
 def main():
     from formats import register
     from prefix_audit import reconcile
+    from upgrades import CLOCK, size
 
     register()
     check_retries()
@@ -199,6 +200,8 @@ def main():
         "split",
         *PLANS,
     ]
+    if size(json.loads(CLOCK.read_text())["available_seconds"]):
+        jobs.append("upgrade")
     data = [totals(k) for k in jobs]
     write_csv(OUT / "games.csv", data)
     write_csv(OUT / "local_usage.csv", usage(data))

@@ -34,6 +34,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
 | What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
+| Could one rule change hurt other matchups? | [Design](UPGRADES.md), [strict training comparisons](results/upgrade_screen.csv), [selected pair](results/upgrade_choice.json), [new shuffles](results/upgrade_retest.json) |
 | How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
 | Which local requests were counted? | [Successful responses, tokens and prompts without replies](results/local_usage.csv), with separate counts for technical restarts and decision probes |
@@ -119,6 +120,11 @@ set -e
 ./local.sh selection.py play --workers 8
 .venv/bin/python opt_results.py
 .venv/bin/python selection.py results
+cp private/recorded-data/upgrade_time.json data/
+.venv/bin/python upgrades.py freeze
+# Freeze the screen winner before opening any fresh 11000-series outcomes.
+./local.sh upgrades.py play
+.venv/bin/python upgrades.py results
 ```
 
 ### Offline models

@@ -8,8 +8,9 @@ import math
 from pathlib import Path
 
 import numpy as np
-from scipy.special import expit, logit
-from scipy.stats import t
+
+# Collection imports the CSV helpers in the XMage project, which does not
+# depend on SciPy. Load the statistical routines only for offline analysis.
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -64,6 +65,8 @@ def holm(p):
 
 def block_test(values, null=0.0, alpha=0.05):
     """Two-sided t over independent seeds. A constant sample is not a CI."""
+    from scipy.stats import t
+
     x = np.asarray(values)
     n = len(x)
     e = x.std(ddof=1, axis=0) / np.sqrt(n)
@@ -83,10 +86,14 @@ def wilson(x, n):
 
 def skill(scores, n, prior=1.0):
     """Analytic log strength on an anchored star. scores are *means*."""
+    from scipy.special import logit
+
     return logit((np.asarray(scores) * n + 0.5 * prior) / (n + prior))
 
 
 def star(anchors, n=1, prior=1.0):
+    from scipy.special import expit
+
     s = skill(anchors, n, prior)
     return expit(s[..., :, None] - s[..., None, :])
 
@@ -97,6 +104,8 @@ def role_star(left, right, mirror, n):
     L_ij(c) = L_i0(c) - L_j0(c*) - L_00(c). Symmetrize both mirror orientations.
     n is calibration seeds per role, with one game in that role per seed.
     """
+    from scipy.special import expit
+
     m = (mirror + 1 - mirror[..., OPPOSITE]) / 2
     return expit(skill(left, n) - skill(right[..., OPPOSITE], n) - skill(m, 2 * n))
 

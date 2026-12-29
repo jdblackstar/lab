@@ -212,6 +212,8 @@ A deterministic coordinate search changes the keep rule, attacks, burn, blocks, 
 
 **Active harm** requires both a positive held-out target change and a negative held-out reference change relative to the start. Each must pass its one-sided 5% paired test. This intersection-union rule needs no split of .05 between its two necessary conditions. Changes of at least 5 pp each matter practically. A growing gap alone can coexist with improvement on both. A separate [selection study](SELECTION.md) asks what happens when the same finite menu is scored on the script, two references or four. The partition used for this question does not feed back into the original optimizer.
 
+A [second check](UPGRADES.md) considers every strict training choice within a search stage. The winner and alternative differ in one rule. Measure the smaller of target gain and reference decline on 4001–4064, then select the largest of those 12 estimates for an independent test. This deliberate search for harm uses the reference to choose a diagnostic, while the original optimizer saw only script scores. We also bound how large both effects could be anywhere in the catalog. For each pair take the smaller of two one-sided 97.5% upper bounds, then the maximum over pairs. A true maximizing pair has both components covered with at least 95% probability under valid marginal bounds. This supplies a global upper limit even though it cannot guarantee individual limits simultaneously.
+
 ## 5. Unseen opponents and the local language models
 
 ### Calibration and choice of action
