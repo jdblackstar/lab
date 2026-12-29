@@ -12,6 +12,30 @@
       }
     }
   },
+  "historical_proxy": {
+    "claude-haiku-5-5": {
+      "recorded_receipts": 6468,
+      "finished_run_calls": 6206,
+      "max_generated_tokens": 874,
+      "completed_batches": 893,
+      "unresolved_batches": 0,
+      "unreceipted": 0,
+      "recorded_usd": 1.322732,
+      "completed_usd": 1.2753277,
+      "extra_usd": 0.047404299999999955
+    },
+    "claude-sonnet-5-5": {
+      "recorded_receipts": 7548,
+      "finished_run_calls": 6860,
+      "max_generated_tokens": 1017,
+      "completed_batches": 969,
+      "unresolved_batches": 2,
+      "unreceipted": 16,
+      "recorded_usd": 30.49685,
+      "completed_usd": 28.176379,
+      "extra_usd": 2.3204709999999977
+    }
+  },
   "baselines": {
     "random-vs-scripted-200": {
       "games": 200,

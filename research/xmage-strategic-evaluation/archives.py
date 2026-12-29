@@ -96,6 +96,54 @@ def claimed(checkout, published, path):
     return dict(derived_matched=len(derived), summary=summary)
 
 
+def batch_accounting(path):
+    """Historical proxy receipts vs final games. No billing API or credentials."""
+    from historical import PRICES
+
+    requests = list(lines(path / "requests.jsonl"))
+    batches = list(lines(path / "batches.jsonl"))
+    assert len({r["id"] for r in requests}) == len(requests)
+    summary = {}
+    for name, (pin, pout) in zip(MODELS[2:], PRICES[2:], strict=True):
+        calls = [r for r in requests if r["model"] == name]
+        group = [b for b in batches if b["model"] == name]
+        valid = [b for b in group if "counts" in b]
+        assert Counter(r["batch"] for r in calls) == {
+            b["batch"]: b["counts"]["succeeded"] for b in valid
+        }
+        assert all(r["stop_reason"] == "end_turn" for r in calls)
+        usage = [r["usage"] for r in calls]
+        assert all(
+            not u["cache_creation_input_tokens"] and not u["cache_read_input_tokens"]
+            for u in usage
+        )
+        rows = [r for r in load()[0] if r["model"] == name]
+
+        def cost(data):
+            return (
+                sum(
+                    int(r["input_tokens"]) * pin + int(r["output_tokens"]) * pout
+                    for r in data
+                )
+                / 2e6
+            )
+
+        assert abs(cost(usage) - sum(r["cost"] for r in calls)) < 1e-8
+        assert abs(cost(usage) - sum(b["cost"] for b in valid)) < 1e-8
+        summary[name] = dict(
+            recorded_receipts=len(calls),
+            finished_run_calls=sum(int(r["model_calls"]) for r in rows),
+            max_generated_tokens=max(r["output_tokens"] for r in usage),
+            completed_batches=len(valid),
+            unresolved_batches=len(group) - len(valid),
+            unreceipted=sum(b["n"] for b in group if "counts" not in b),
+            recorded_usd=cost(usage),
+            completed_usd=cost(rows),
+            extra_usd=cost(usage) - cost(rows),
+        )
+    return summary
+
+
 def baselines(root):
     source = root / "baselines"
     info = {}
@@ -300,6 +348,7 @@ def main():
             OUT / "archives.json",
             dict(
                 claimed=claimed(args.private, published, args.summaries),
+                historical_proxy=batch_accounting(args.summaries),
                 baselines=baselines(args.private),
                 medium=medium(args.private, published),
             ),

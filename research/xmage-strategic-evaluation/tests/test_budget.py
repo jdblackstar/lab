@@ -192,3 +192,112 @@ def test_accounted_receipt_can_be_read_after_restart(tmp_path, monkeypatch):
     b.initialize(db)
     assert b.status(db)["settled"] == 260000
     assert b.status(db)["reservations"] == 0
+
+
+def test_old_or_missing_db_read_without_modification(tmp_path):
+    db = tmp_path / "existing.sqlite3"
+    assert b.status(db)["ledger_headroom"] == b.STUDY_CAP
+    assert not db.exists()
+    with sqlite3.connect(db) as con:
+        con.execute(
+            "CREATE TABLE moves (id TEXT PRIMARY KEY, provider TEXT, model TEXT, cost INTEGER, settled INTEGER DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP)"
+        )
+        con.execute(
+            "INSERT INTO moves(id, provider, cost) VALUES ('other','openai',?)",
+            (33 * b.USD,),
+        )
+    before = db.read_bytes()
+    assert b.status(db) == dict(
+        reservations=0, settled=0, remaining=b.CAP, ledger_headroom=2 * b.USD, rows=[]
+    )
+    assert db.read_bytes() == before
+    b.initialize(db)
+    b.reserve(db, "pilot-l", b.LUNA)
+    assert b.status(db)["ledger_headroom"] == 2 * b.USD - b.ceiling(b.LUNA)
+    with pytest.raises(b.CapReached):
+        b.reserve(db, "pilot-l", b.LUNA)
+
+
+def test_unsettled_previous_run_stops_before_network(tmp_path, monkeypatch):
+    import collect
+
+    db = tmp_path / "existing.sqlite3"
+    monkeypatch.setattr(collect, "LIVE", db)
+    monkeypatch.setattr(
+        collect, "lookup_key", lambda: pytest.fail("Should stop before key lookup")
+    )
+    b.initialize(db)
+    b.reserve(db, "pilot-l", b.LUNA)
+    with pytest.raises(RuntimeError, match="Unsettled"):
+        collect.run_phase("pilot-n", tmp_path / "unused")
+
+
+def test_hosted_design_limits_and_manifest(tmp_path, monkeypatch):
+    from hosted import allocation
+    import collect
+    import json
+
+    def ledger(cents):
+        n = int(cents * b.USD // 100)
+        return dict(
+            reservations=0,
+            settled=n,
+            rows=[
+                dict(phase="pilot-l", model=b.LUNA, settled=1, cost=n // 2),
+                dict(phase="pilot-n", model=b.NANO, settled=1, cost=n - n // 2),
+            ],
+            ledger_headroom=31 * b.USD - n,
+        )
+
+    a = allocation(ledger(30), [0, 1])
+    assert (a["calibration"], a["test"]) == (48, 32)
+    assert a["estimate_usd"] == 24
+    assert allocation(ledger(31), [0, 0])["calibration"] == 40
+    a = allocation(ledger(45), [0, 0])
+    assert (a["calibration"], a["test"]) == (24, 24)
+    with pytest.raises(ValueError):
+        allocation(ledger(100), [0, 0])
+    for fail in (
+        dict(reservations=1),
+        dict(ledger_headroom=0),
+        dict(rows=[]),
+        dict(settled=0),
+    ):
+        with pytest.raises(ValueError):
+            allocation(ledger(23) | fail, [0, 0])
+    with pytest.raises(ValueError):
+        allocation(ledger(24), [0, 2])
+    path = tmp_path / "plan"
+    monkeypatch.setattr(collect, "ALLOCATION", path)
+    path.write_text(json.dumps(a))
+    assert collect.phase_plan("pilot-n", True)[2:4] == (5001, 1)
+    assert collect.phase_plan("cal-n", True)[2:4] == (5002, 23)
+    assert collect.phase_plan("direct", True)[2:4] == (6001, 24)
+    path.write_text(json.dumps(a | {"test": 21}))
+    with pytest.raises(ValueError):
+        collect.phase_plan("direct", True)
+
+
+def test_offline_forecast_frozen_before_reveal(tmp_path, monkeypatch):
+    import numpy as np
+    import hosted
+    import evaluate
+
+    rng = np.random.default_rng(72)
+    a = rng.binomial(1, 0.65, (48, 2, 4))
+    m = rng.binomial(1, 0.5, (48, 4))
+    t = rng.binomial(1, 0.5, (32, 4))
+    path = tmp_path / "freeze.json"
+    monkeypatch.setattr(hosted, "OUT", tmp_path)
+    monkeypatch.setattr(evaluate, "OUT", tmp_path)
+    monkeypatch.setattr(hosted, "FORECAST", path)
+    hosted.forecast(a, m)
+    saved = path.read_bytes()
+    hosted.forecast(a, m, t)
+    assert (
+        path.read_bytes() == saved
+        and (tmp_path / "hosted_transfer.csv").stat().st_size > 0
+    )
+    a[:, 0] = 1
+    with pytest.raises(AssertionError):
+        hosted.forecast(a, m, t)

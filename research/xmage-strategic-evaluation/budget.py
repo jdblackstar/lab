@@ -241,16 +241,30 @@ def settle(path, key, response):
 
 def status(path=LIVE):
     if not path.exists():
-        return {"reservations": 0, "settled": 0, "remaining": CAP, "rows": []}
+        return dict(
+            reservations=0,
+            settled=0,
+            remaining=CAP,
+            ledger_headroom=min(CAP, LIMITS["openai"], STUDY_CAP),
+            rows=[],
+        )
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
-        grouped = [
-            dict(row)
-            for row in db.execute("""SELECT phase,model,served,settled,COUNT(*) n,SUM(cost) cost,
+        db.execute("BEGIN")
+        has_study = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='xse_receipts'"
+        ).fetchone()
+        grouped = (
+            [
+                dict(row)
+                for row in db.execute("""SELECT phase,model,served,settled,COUNT(*) n,SUM(cost) cost,
                SUM(inputs) inputs,SUM(cached) cached,SUM(outputs) outputs,SUM(reasoning) reasoning,
                MAX(reservation) per_request_bound FROM moves JOIN xse_receipts USING(id)
                GROUP BY phase,model,served,settled ORDER BY phase,model,settled""")
-        ]
+            ]
+            if has_study
+            else []
+        )
         all_cost, openai = db.execute(
             """SELECT COALESCE(SUM(cost),0),COALESCE(SUM(cost) FILTER(WHERE provider='openai'),0) FROM moves"""
         ).fetchone()

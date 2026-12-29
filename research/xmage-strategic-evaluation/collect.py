@@ -39,6 +39,19 @@ PHASES = {
     "cal-n": (NANO, None, 5002, 47, 5),
     "direct": (LUNA, NANO, 6001, 32, 5),
 }
+SIZES = [(48, 32), (40, 32), (32, 32), (24, 24), (12, 12)]
+ALLOCATION = STUDY / "private/hosted-plan.json"
+
+
+def phase_plan(phase, live):
+    plan = PHASES[phase]
+    if live and phase in {"cal-l", "cal-n", "direct"}:
+        allocation = json.loads(ALLOCATION.read_text())
+        cal, test = allocation["calibration"], allocation["test"]
+        if (cal, test) not in SIZES:
+            raise ValueError("Unregistered allocation")
+        plan = (*plan[:3], test if phase == "direct" else cal - 1, plan[-1])
+    return plan
 
 
 def mock_response(payload):
@@ -205,17 +218,22 @@ def handler(phase, auth, client, secret, db, halt):
 
 
 def run_phase(phase, run, *, dry=False):
-    import httpx
-
     live = phase != "mock" and not dry
+    spec = phase_plan(phase, live)
     if (
         live
         and phase == "direct"
         and not (STUDY / "results/llm_forecasts.json").exists()
     ):
         raise RuntimeError("Missing precommitted direct probability")
-    run.mkdir(parents=True, exist_ok=False)
     db = LIVE if live else run / "simulation.sqlite3"
+    if live and status(db)["reservations"]:
+        raise RuntimeError(
+            "Unsettled study requests from an earlier run. Stop and reconcile."
+        )
+    import httpx
+
+    run.mkdir(parents=True, exist_ok=False)
     initialize(db)
     secret = lookup_key() if live else None
     auth = secrets.token_hex(32)
@@ -235,7 +253,7 @@ def run_phase(phase, run, *, dry=False):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             args = runner_command(
-                PHASES[phase], run, f"http://127.0.0.1:{server.server_port}/v1", dry=dry
+                spec, run, f"http://127.0.0.1:{server.server_port}/v1", dry=dry
             )
             env = {
                 k: v
@@ -267,7 +285,7 @@ def run_phase(phase, run, *, dry=False):
     )
     errors = sum(not i["ok"] or bool(i["num_errors"]) for i in idx)
     print("planned, received, error", n, len(idx), errors, flush=True)
-    if halt.is_set() or n != len(idx) or n != 4 * PHASES[phase][3] or errors:
+    if halt.is_set() or n != len(idx) or n != 4 * spec[3] or errors:
         raise RuntimeError("Investigate episode or request failure before proceeding")
     if not live:
         prompts = sum(
