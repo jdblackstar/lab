@@ -83,3 +83,9 @@ Implemented the projected-cost grid and post-processing of the optional hosted t
 ### 08:39–08:42 · Allocation diagnostic
 
 While model calibration is collecting, froze a secondary [equal-seat comparison](ALLOCATION.md). It is a marginal prediction problem for one target pair, using the same scheduled data with additional seed separation. Direct-repeat loss is the cost-of-opportunity comparison. It cannot count as edge transfer. Unit tests invert entire held-out edges, perturb test outcomes, hand-calculate the pooled predictions and check the number of seats. Synthetic end-to-end test at the full size yielded 240, 240, 1,200, 240 and zero model seat-games for the five designs as expected. No new games or charges.
+
+### 08:43–08:46 · Replay and link sensitivity
+
+A skeptical review of the replays prompted a conditional missing-outcome stress test. If all 49 reported S55 replays replace distinct cells, 47–51 wins must be among the 51 uninterrupted cells. Allowing every interrupted game either potential result gives .47 to 1 for the hypothetical full first-draw score. The corresponding H55 range is .83 to .97. These are worst cases conditional on counts from the README. They neither identify the missing results nor invalidate the retained-game estimand. All seven-game combinatorial test cases passed.
+
+The [ordering analysis](ORDER.md) addresses the possibility that one weak reference or a bad link explains apparent failure of a scalar. Locked before new validation or direct play, with no calibration winners inspected. The minimum feasible logistic error passed independent linear programming checks on three synthetic graphs. Nested-interval constraints, simultaneous-region bounds and a constant-edge case passed additional checks.
