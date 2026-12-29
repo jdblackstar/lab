@@ -1,0 +1,12 @@
+[project]
+name = "xmage-strategic-evaluation"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "matplotlib==3.10.8",
+    "pytest>=8,<10",
+]
+[tool.pytest.ini_options]
+pythonpath = [".", "../../packages/ratings", "../../environments/xmage_poc"]
