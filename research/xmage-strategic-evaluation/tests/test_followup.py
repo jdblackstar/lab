@@ -1,0 +1,89 @@
+"""Synthetic checks only. No new games or credentials required."""
+
+from itertools import product
+import json
+
+import numpy as np
+import pytest
+from scipy.stats import t
+
+import common
+import followup as f
+from next_power import scenario
+
+
+def test_design_counts_and_power():
+    rng = np.random.default_rng(212)
+    null = scenario(rng, f.N, f.M, 0.2, True, 0, reps=3000)
+    miss = scenario(rng, f.N, f.M, 0.2, False, -0.1, reps=3000)
+    assert (null["games"], null["seat_games"]) == (6144, 9216)
+    assert 0.025 < null["rejection"] < 0.08 and null["supported_agreement"] > 0.80
+    assert miss["rejection"] > 0.78
+
+
+def test_freeze_and_paired_influence_against_finite_differences():
+    rng = np.random.default_rng(342)
+    a = rng.binomial(4, [0.5, 0.6], (17, 2)) / 4
+    b = rng.binomial(4, [0.4, 0.7], (12, 2)) / 4
+    y = np.column_stack((b[:, 0], rng.binomial(4, 0.7, 12) / 4))
+    fit = f.forecast(a, b)
+    res = f.analyze(a, b, y, fit)
+    assert abs(res["peer_changes"][0]) < 1e-12
+    with pytest.raises(AssertionError):
+        f.analyze(a, b, y, dict(fit, predicted=[0, 0]))
+
+    def plug(a0, b0, y0):
+        return np.mean(y0 - f.project(a0, b0, len(a), len(b)))
+
+    a0, b0, y0 = [x.mean(0) for x in [a, b, y]]
+    h = 1e-6
+    change_a = [(plug(a0 + h * (v - a0), b0, y0) - plug(a0, b0, y0)) / h for v in a]
+    change_b = [
+        (plug(a0, b0 + h * (x - b0), y0 + h * (z - y0)) - plug(a0, b0, y0)) / h
+        for x, z in zip(b, y, strict=True)
+    ]
+    variance = np.var(change_a, ddof=1) / len(a) + np.var(change_b, ddof=1) / len(b)
+    radius = t.ppf(0.975, len(b) - 1) * np.sqrt(variance)
+    np.testing.assert_allclose(
+        res["t95"], plug(a0, b0, y0) + np.array([-1, 1]) * radius, rtol=1e-5
+    )
+    flat = np.zeros_like(y)
+    assert f.analyze(a, b, flat, fit)["t95"] is None
+
+
+def test_holdout_gate_and_cap_extremes(monkeypatch, tmp_path):
+    monkeypatch.setattr(f, "LOCK", tmp_path / "frozen.json")
+    monkeypatch.setattr(common, "OUT", tmp_path)
+    monkeypatch.setattr(f, "PRIVATE", tmp_path)
+    monkeypatch.setattr(f, "STUDY", tmp_path)
+    monkeypatch.setattr(f, "N", 8)
+    monkeypatch.setattr(f, "M", 8)
+    rng = np.random.default_rng(4)
+    data = {}
+    for group in (f.ANCHOR, f.BASE, f.TEST):
+        y = rng.binomial(1, 0.5, (8, 2, 4))
+        ok = np.ones_like(y)
+        ok[1, :, 0] = 0
+        data[group] = (y.mean(-1), ok, y)
+    monkeypatch.setattr(f, "measure", data.__getitem__)
+    (tmp_path / f.TEST[0]).mkdir()
+    with pytest.raises(FileExistsError):
+        f.run_analysis("freeze")
+    (tmp_path / f.TEST[0]).rmdir()
+    f.run_analysis("freeze")
+    with pytest.raises(FileExistsError):
+        f.run_analysis("freeze")
+    f.run_analysis("score")
+    expected = []
+    for state in product([0, 1], repeat=6):
+        samples = []
+        for i, (_, ok, y) in enumerate(data.values()):
+            a = y.copy()
+            a[ok == 0] = state[2 * i : 2 * i + 2]
+            samples.append(a.mean((0, 2)))
+        x, b, z = samples
+        expected.append((z - f.project(x, b, 8, 8)).mean())
+    bounds = json.loads((tmp_path / "change_results.json").read_text())[
+        "uncapped_range"
+    ]
+    np.testing.assert_allclose(bounds, [min(expected), max(expected)])

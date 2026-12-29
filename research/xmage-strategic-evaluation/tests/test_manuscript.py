@@ -114,3 +114,30 @@ def test_race_guard_tutorial():
     np.testing.assert_allclose(
         odds / (1 + odds), frozen["probabilities"]["role_star"][edge][0]
     )
+
+
+def test_follow_up_design_table_tracks_simulation_only():
+    from followup import N, M
+
+    report = (HERE / "NEXT_EXPERIMENT.md").read_text().splitlines()
+    rows = [
+        s.split("|")[1:-1]
+        for s in report
+        if re.match(r"^\| \.[25] \| (Identical|Independent)", s)
+    ]
+    assert len(rows) == 4
+    table = csv_rows(OUT / "next_power.csv")
+    for correlation, dep, size, down, up, equiv in rows:
+        scenarios = {
+            float(z["shift"]): z
+            for z in table
+            if int(z["calibration"]) == N
+            and int(z["direct"]) == M
+            and float(z["rho"]) == float(correlation)
+            and z["peer_dependence"] == dep.lower().strip()
+        }
+        for v, delta in [(size, 0.0), (down, -0.1), (up, 0.1)]:
+            assert abs(float(v) - float(scenarios[delta]["rejection"])) <= 0.000501
+        assert (
+            abs(float(equiv) - float(scenarios[0.0]["supported_agreement"])) <= 0.000501
+        )

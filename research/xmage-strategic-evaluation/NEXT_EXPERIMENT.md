@@ -1,0 +1,93 @@
+# Does a controller improvement carry to new opponents?
+
+**Run one paired test of a change to Qwen3-4B-Instruct-2507.** Use the script to predict how much that change will help against a fixed two-model population. This tests a decision a team actually faces after a benchmark goes up. It also gives a scalar a fair chance. The baseline player gets its own estimates against the exact opponents of interest. We only need the *change* in log odds to transfer.
+
+## Why this one
+
+Q4 spent 24.4% of its scripted calibration requests casting and canceling. A [counterbalanced probe](CANCEL.md) found zero cancellations with an integer grammar on 240 visited menus, versus 94 when producing labels. But reordering changed the chosen target in 116 of 157 larger menus. [Q4T](TARGET.md) uses that integer grammar **only** on target-or-cancel menus. The change could save turns, improve completions and still make targeting worse against a particular style. Neither a perfect replay score nor a win against the script can answer that question.
+
+<!-- outcomes -->
+
+Use Q1K and Phi with equal weight. One shares Q4's family and has a forced opening keep. The other is a different model family. Q4T has no role in choosing either opponent. The intervention, controllers and main result use fixed settings and weights. This is a forecast about **two** specified rivals. Extending it to a new model family is a further assumption.
+
+## Design and forecast lock
+
+| Panel | Opponents | Seeds | New games |
+|---|---|---|---:|
+| Script, both Q4 and Q4T in seat A | scripted_v1 | 15001–15384 | 3,072 |
+| Baseline, Q4 in A | Q1K and Phi | 20001–20192 | 1,536 |
+| New pairings, Q4T in A | Q1K and Phi | the same 20001–20192 | 1,536 |
+
+Keep the same bridge, caps, fixed model digests, one decision of history and [sampling](MODEL_PANEL.md). Every block crosses both decks with both play orders. Pair the **engine seeds** across the two arms. Each game gets fresh sampling randomness. The role and seat identity stay fixed across arms. No selection of the better arm, stopping for a promising result or substitution of games from this study. Retain capped games as operational forfeits. A provider, transport or engine failure calls for an exact technical retry. Preserve it in the logs. The script and peer samples are independent. Use the same versions throughout, because fixed batch order could confound a time trend with the intervention.
+
+Let $a$ and $a'$ be the baseline and variant script scores, $b_j$ the baseline peer scores, and $y_j$ the new peer scores. For a four-role block design with $n$ seeds, let $\ell_n(x)=\operatorname{logit}[(4nx+0.5)/(4n+1)]$. Use **only the first two panels** to freeze
+
+$$
+q_j=\sigma\{\ell_{192}(b_j)+\ell_{384}(a')-\ell_{384}(a)\}.
+$$
+
+The sole primary endpoint is the equal-weight mean of $y_j-q_j$. This is the error in the predicted improvement, since subtracting $b_j$ from both cancels. Any stable opponent-specific intercept for Q4 cancels on the logit scale. Interactions with the *change* can survive. A near-zero aggregate can also hide opposite errors. Show each peer, raw script and peer score changes, and the Brier gain over leaving the baseline unchanged.
+
+Compute a two-sided 95% delta interval, t critical value with 191 degrees of freedom. The script influence is the paired logit difference times the mean derivative $q_j(1-q_j)$. The peer influence on each seed is the average of the new score minus the baseline logit influence times the corresponding derivative. Add the two independently estimated variances of the means. This keeps the covariance between interventions, between peers and between all four roles. Use 20,000 cluster bootstrap refits as a check. Resample one common set of indices for **all** peer games, including Q4 baselines, and draw a separate set for both script arms. Do not claim precision from a constant block sample. Show the extreme range allowing either winner on every cap in any panel.
+
+## What would change my mind?
+
+* A mean error of at least 10 percentage points with a 95% interval excluding zero would contradict decision-relevant transfer of this logit shift. A negative miss means the benchmark oversold the change. To call it harmful, also require credible evidence of an actual script gain and an actual peer decline. A smaller peer gain can be useful.
+* An interval entirely inside ±10 points would support this narrow use case. Check the size of the intervention and both peers. A negligible change is an easy transfer test. Large, opposite peer errors would constrain any deployment claim to this specific mixture.
+* A wide interval reaching important errors and zero leaves the question open. If the result depends on assigning cap outcomes, describe the change in completion behavior and separate it from any strategic interpretation.
+
+## Power and budget
+
+These are **planning simulations** ([code](next_power.py), [all scenarios](results/next_power.csv)). Assume .50 for Q4 everywhere, .60 for Q4T on the script, and .60 plus the chosen miss for Q4T against each peer. The [block generator](power.py) repeats a common Bernoulli outcome across the four roles with probability $\rho$. Half these shocks also share a uniform draw between controllers. Either simulate the two peers independently or duplicate their full outcomes as a stress test. The actual analysis estimates their covariance. Each scenario has 20,000 simulations, maximum Monte Carlo SE .0036.
+
+| Within-seed correlation | Peer outcomes | Reject under exact transfer | Detect −10 pp | Detect +10 pp | Support ±10 pp under exact transfer |
+|---:|---|---:|---:|---:|---:|
+| .2 | Independent | .048 | .945 | .954 | .893 |
+| .2 | Identical | .050 | .837 | .839 | .659 |
+| .5 | Independent | .048 | .879 | .879 | .752 |
+| .5 | Identical | .050 | .742 | .722 | .439 |
+
+Power here means excluding zero. A result must also reach the practical point threshold to be called important. With 256 script and 128 peer blocks, at $\rho=.2$ and duplicated peers, detection of −10 pp would drop to .670 and support for agreement to .313. The script effect is shared by both forecasts. Its estimation deserves more blocks, and it costs fewer model seats per block.
+
+**6,144 games, 9,216 model seat-games, $0 incremental inference** on already available local hardware. No remote requests during play. Electricity and machine time have real opportunity cost.
+
+<!-- runtime -->
+
+## Execute in a fresh checkout of this research branch
+
+Keep the checked-in results and data in place. These commands use new phase names and seed ranges. Use a compatible existing GPU, Java 21, zstd and sufficient **private** recording storage. The first setup may retrieve public software and weights. The local mock uses simulated provider receipts only. Verify the [environment dependencies](../../environments/xmage_poc/README.md) before collecting.
+
+```bash
+set -euo pipefail
+cd research/xmage-strategic-evaluation
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+uv sync --frozen
+(cd ../../environments/xmage_poc && uv sync --frozen --extra dev)
+.venv/bin/python -m pytest -q tests/test_followup.py
+.venv/bin/python next_power.py
+./local.sh collect.py mock
+.venv/bin/python hosted.py mock
+./fetch-local.sh
+for phase in changeScript changeScriptT changeK changePhi
+do
+  ./local.sh followup.py play "$phase"
+  .venv/bin/python followup.py extract "$phase"
+done
+.venv/bin/python followup.py freeze
+sha256sum results/change_forecasts.json
+```
+
+Record the timestamped forecast and its hash before starting the new pairings. The [launcher](followup.py) refuses to freeze after the test has started or launch those pairings without the file. It rechecks the numeric forecasts against the original panels at scoring.
+
+```bash
+set -euo pipefail
+for phase in changeKT changePhiT
+do
+  ./local.sh followup.py play "$phase"
+  .venv/bin/python followup.py extract "$phase"
+done
+.venv/bin/python followup.py score
+cat results/change_results.json
+```
+
+After diagnosing a failed run, use the same phase with `--resume` on the play command. Repeat extraction once the full panel is valid, then continue at the next phase. Neither a partial panel nor a revised trial silently replaces the original. The toolkit has [synthetic tests](tests/test_followup.py) for the forecast gate, paired variance, cap bounds and power code. The proposed 6,144 games have not been run.

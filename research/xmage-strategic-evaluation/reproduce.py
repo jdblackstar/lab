@@ -49,6 +49,7 @@ def rebuild(tmp, *, baseline=False):
         "replays",
         "power",
         "precision",
+        "next_power",
         "probe_results",
         "cancel_results",
     ):
