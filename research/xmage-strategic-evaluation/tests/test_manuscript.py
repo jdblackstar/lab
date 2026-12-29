@@ -1,0 +1,81 @@
+"""Numerical table checks against the derived data, without running games."""
+
+import json
+import re
+
+import numpy as np
+
+from common import HERE, OUT, csv_rows
+
+TEXT = (HERE / "REPORT.md").read_text()
+
+
+def matching(pattern):
+    return [x.split("|")[1:-1] for x in TEXT.splitlines() if re.match(pattern, x)]
+
+
+def test_transfer_power_table_matches_simulation():
+    reported = matching(r"^\| \.\d+ / \.")
+    assert len(reported) == 7
+    grid = csv_rows(OUT / "power_transfer.csv") + csv_rows(OUT / "power_floor.csv")
+    for ab, small, large, sizing in reported:
+        a, b = map(float, ab.split("/"))
+        for delta, rate, n in zip(
+            (-0.10, -0.20),
+            (small, large),
+            sizing.replace(",", "").split("/"),
+            strict=True,
+        ):
+            cells = {
+                int(r["train"]): float(r["joint"])
+                for r in grid
+                if (float(r["a"]), float(r["b"]), float(r["rho"]), float(r["shift"]))
+                == (a, b, 0.2, delta)
+                and r["test"] == r["train"]
+            }
+            assert abs(cells[64] - float(rate)) <= 0.00050001
+            assert int(n) == min(t for t, p in cells.items() if p >= 0.8)
+
+
+def test_historical_forecasts_and_omissions():
+    predicted = csv_rows(OUT / "historical_predictions.csv")
+    loo = csv_rows(OUT / "historical_loo.csv")
+    reported = matching(r"^\| [SH][45]5 over ")
+    assert len(reported) == len(predicted) == 6
+    assert len(loo) == 25
+    for model, mean, interval, deletion in reported:
+        a, b = model.strip().split(" over ")
+        (row,) = [r for r in predicted if r["first"] == a and r["second"] == b]
+        estimates = [float(r[f"{a}_vs_{b}"]) for r in loo]
+        np.testing.assert_allclose(
+            list(map(float, [mean, *interval.split("–"), *deletion.split("–")])),
+            [
+                *map(float, (row["p"], row["lo"], row["hi"])),
+                min(estimates),
+                max(estimates),
+            ],
+            atol=0.00050001,
+            rtol=0,
+        )
+
+
+def test_historical_headlines():
+    report = matching(r"^\| [SH][45]5 \|")
+    data = json.loads((OUT / "historical.json").read_text())
+    assert len(report) == 4
+    for name, wins, w, b, deck, play, elo in report:
+        q = name.strip()
+        table = data["archive"][q]["conditions"]
+        assert int(wins) == table["overall"]["wld"][0]
+        for r, v in [(w, "wilson"), (b, "cluster95")]:
+            assert list(map(int, re.findall(r"\d+", r))) == [
+                round(100 * i) for i in table["overall"][v]
+            ]
+        for s, keys in [(deck, ("white", "red")), (play, ("play", "draw"))]:
+            assert list(map(int, re.findall(r"\d+", s))) == [
+                round(100 * table[k]["rate"]) for k in keys
+            ]
+        rank = data["rankings"][q]
+        assert list(map(int, re.findall(r"\d+", elo))) == [
+            round(x) for x in [rank["elo"], *rank["elo95"]]
+        ]

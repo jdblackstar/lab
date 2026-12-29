@@ -1,0 +1,232 @@
+# Can a single rating predict who wins in XMage?
+
+*An empirical study of shared opponents, matchup transfer and benchmark optimization*  
+Local research branch from [ef6285b](https://github.com/jdblackstar/lab/commit/ef6285b0cf3086cfdf0c28eb270a3791292f3892) · [Time-stamped design](PROTOCOL.md) · [Experiment log](EXPERIMENTS.md) · [Analysis guide](README.md) · [Worked tutorial](TEACH_ME.md)
+
+## Abstract
+
+<!-- abstract -->
+
+## 1. What would a rating have to do?
+
+Suppose two controllers both beat the evaluator's script. You can ship one, evaluate it against a new opponent tomorrow, or spend another week optimizing it against the script. These are three different decisions. Only the first has an obvious answer if the deployment opponent is exactly that same script. The interesting question is what the scalar measured today tells you about a different game tomorrow.
+
+Let \(P_{ij}\) be the expected score of a particular controller \(i\) against \(j\) over new engine seeds, model sampling and the four equally weighted deck and play-order assignments. An audited win scores 1, a draw ½ and a loss 0. Our operational score also counts a single attributable turn or token cap as a forfeit. We separately inspect finished games. For a deployment distribution \(w\) the relevant scalar is \(V_i(w)=\sum_j w_j P_{ij}\). Change \(w\) and a different controller can maximize the objective. A fixed-population average makes sense even when no global order of players exists.
+
+We distinguish four claims, each easier to satisfy than the previous one.
+
+1. A fit to shared opponents **predicts new pairings** accurately enough to use. We predeclared 10 percentage points (pp) of balanced score as a meaningful miss. To support agreement on a pair, we require its entire 95% discrepancy interval inside ±10 pp.
+2. Some choice of **Bradley–Terry** (BT) strengths can describe the complete table, even with hindsight. It requires \(\operatorname{logit}P_{ij}=s_i-s_j\). The fitted differences must close around every loop.
+3. A **common ranking** improves or preserves performance against every opponent. This is strong stochastic transitivity. It permits a broader class of tables than BT. If A ranks above B, then \(P_{Ak}\ge P_{Bk}\) for every k.
+4. The **majority winners** can be ordered without a contradiction. A strict A beats B, B beats C, C beats A cycle rules this out. Errors in an odds forecast alone have no such implication.
+
+The first is a prediction task for a specified procedure. Even a correct population model can transfer poorly with noisy calibration. The last three are nested structural requirements on a finite table. None purports to exclude a scalar that encodes a lookup table or that summarizes just one chosen distribution. In constructed square tables we fill the other direction by complementation and put .5 on the diagonal. This is an assumption about seat exchange and an ex ante symmetric role lottery. We only observe one physical orientation for most pairs.
+
+### Prior work and design choices
+
+[Bradley and Terry](https://doi.org/10.1093/biomet/39.3-4.324) provide the likelihood model. [Wu, Niezink and Junker](https://doi.org/10.1111/rssa.12959) motivate checking functional form, dependence and heterogeneity. [Shah et al.](https://proceedings.mlr.press/v48/shahb16.html) motivate the weaker common-ranking test. Following the graph perspective of [Jiang et al.](https://arxiv.org/abs/0811.1067), we measure the part of the log-odds table incompatible with differences of scores. We also make forecasts before playing the missing edges and score them using [proper losses](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf). Goodness of fit on a complete graph can conceal poor predictions off the training graph.
+
+[Open-ended Learning in Symmetric Zero-sum Games](https://proceedings.mlr.press/v97/balduzzi19a.html) and [policy-space response oracles](https://proceedings.neurips.cc/paper/2017/hash/3323fe11e9595c09af38fe67567a9394-Abstract.html) motivate keeping a population and playing old checkpoints. [Other-Play](https://proceedings.mlr.press/v119/hu20a.html) highlights the challenge of cross-play beyond familiar partners in cooperative games. XMage is competitive. [Xu et al.](https://arxiv.org/abs/2502.14074) document reference sensitivity in LLM judging. Here the engine adjudicates the game, removing the language judge as an explanation. Neither external result predicts an XMage cycle.
+
+[Scaling Laws for Reward Model Overoptimization](https://proceedings.mlr.press/v202/gao23h.html) motivates monitoring a separate objective while optimizing a proxy. Our alternate objective is a declared reference mixture with no privileged status as ground truth. [Performative Prediction](https://proceedings.mlr.press/v119/perdomo20a.html) asks how a prediction rule can change the data it will later see. Publishing a leaderboard might change which policies developers create or which opponents get scheduled. The fixed search below tests only the optimizer's response to a fixed target. [Related work](RELATED_WORK.md) separates mathematical claims, external evidence and analogies in more detail.
+
+## 2. The measured system
+
+### Game, information and randomness
+
+Each episode starts a JVM running the [XMage bridge](../../environments/xmage_poc/bridge/) through the [v1 environment](../../environments/xmage_poc/xmage_poc/). The two [60-card fixtures](../../environments/xmage_poc/xmage_poc/decks/) each have 24 basic lands, 20 creatures and 16 other spells. White has early threats, evasion, protection and conditional removal. Red has damage that can be used for removal or to finish the opponent, creatures rewarded for sequencing spells and a discard-and-refill choice. We measure piloting these decks. Deck construction, drafting, sideboarding, metagame selection, other formats and negotiation are outside scope.
+
+A player sees their own hand, public state and indexed actions. The text controller gets the instructions, its registered deck list, a glossary and a limited history. It has no access to the opponent's hand, either ordered library or the other player's replies. Internal recordings do contain hidden information. The benchmark verifier checks observation projections, actor and decision agreement, transcript coverage and rendered model messages. It only type-checks the model's own assistant content. Full Java checkpoint restoration and hidden-state perturbation are integration checks, outside the per-game benchmark audit. The distinction matters when interpreting an audit pass.
+
+The bridge uses deck-specific shuffle streams keyed by list and seed. The same deck can therefore see the same opening on both sides of a comparison. Mulligans, actions and later draws can diverge. UUIDs, timing, engine internals and stochastic decoding vary. Every main block fixes the focal actor in `player_a` and crosses White or Red with playing first or drawing first. We treat the **whole engine seed** as one sampling unit. We resample it jointly across every player and condition sharing it, using independent resamples for disjoint calibration and test seed sets. Inference treats the contiguous seed ranges as exchangeable samples of ordinary shuffles. A single realization per cell confounds within-position sampling noise with seed effects.
+
+### What a controller includes
+
+* [`scripted_v1`](../../environments/xmage_poc/xmage_poc/transport.py) prefers the first action of the first available kind among no, attack, block, land, cast and mana. It then tries the opposing player as a target, passing, and finally the first index. This commits to an opening hand, combat, spell timing and targeting style. It receives only its seat view. The random baseline supplies a floor check. We excluded `xmage_mad` because its hardware-dependent search has access to hidden state.
+* The [historical Claude series](../../environments/xmage_poc/examples/scripted-v1-100-game-results.csv) used runtime v3. Both 4.5 configurations used temperature zero. In 5.5 the API sets sampling, with thinking disabled for Haiku and `between_tools` for Sonnet, and batch service. These settings, prompts, retry history and software versions belong to each measured player. The [four-game pilot configuration](../../configs/eval/xmage-model-vs-model-pilot.toml) instead uses default adaptive thinking and a different runtime. I found no qualifying archived model-versus-model result for the four published players.
+* Fresh games use v5, Java 21 and the fixed study checkout. Local model games ran through the repository's [pinned prime-rl runner](../../scripts/prime_rl_eval.sh), one decision of history, automatic singleton choices and up to three attempts per decision. Each model seat has limits of 256 attempts, 300,000 input tokens and 80,000 output tokens. A timeout, provider failure, invalid recording or unresolved technical error cannot earn an inferred strategic loss. The environment's win-only reward and the [ratings package's](../../packages/ratings/) half-draw and forfeit conventions answer different questions.
+* The package identifies models using ID, endpoint host and selected sampling fields. That omits potentially important differences in harness, grammar, context and automatic actions. We assign distinct controller IDs and retain settings separately. The ordinary package anchor is random. Here we set the script to zero because it connects the historical players. With a prior, changing anchor can also change the pseudo-games.
+
+The starting branch was isolated from open work on [rating checks](https://github.com/jdblackstar/lab/pull/73), [smoke validation](https://github.com/jdblackstar/lab/pull/74), [live checkpoints](https://github.com/jdblackstar/lab/pull/75) and [scoring prompts](https://github.com/jdblackstar/lab/pull/76). No proposed changes were applied. A null `vf-validate` rate reflected unchecked tasks. We used real engine smokes, 122 environment checks including integration, 10 ratings tests and independent trace checks. The pinned runner can return success despite operational failures, so we reconcile plan, index, trace, score and audit. See [the chronological record](EXPERIMENTS.md) for failures, fixes and protocol changes.
+
+## 3. What the published Claude results establish
+
+### Reproduction
+
+The [400 per-game rows](../../environments/xmage_poc/examples/scripted-v1-100-game-results.csv) give exactly 25 seeds (7–31) × four roles × four configurations, with no duplicate or missing cells and no draws. H and S denote Haiku and Sonnet. The [reconstruction](results/historical.json) recovers all headline counts and Wilson intervals, the paired tables, calls, automated choices, tokens and costs to the published precision. The fourth column below resamples whole seeds 50,000 times. The rating is the package estimate in Elo units relative to the script with one virtual draw per spoke.
+
+| Controller | Wins / 100 | Wilson 95% | Seed bootstrap 95% | White / Red | Play / draw | Elo [seed 95%] |
+|---|---:|---:|---:|---:|---:|---:|
+| H45 | 73 | 64–81% | 65–81% | 80 / 66% | 72 / 74% | 171 [106, 248] |
+| S45 | 80 | 71–87% | 70–88% | 88 / 72% | 76 / 84% | 238 [146, 340] |
+| H55 | 90 | 83–94% | 80–97% | 88 / 92% | 88 / 92% | 374 [238, 578] |
+| S55 | 96 | 90–98% | 92–99% | 96 / 96% | 96 / 96% | 533 [415, 729] |
+
+The score order survives deleting **every one of the 25 seeds individually**. This is weaker than establishing four distinct strengths. For H55 versus H45 the gain was 17 pp [5, 27], and for S55 versus S45 it was 16 pp [6, 27]. Two-sided within-seed label swaps, exact under exchangeability of the paired block differences, give Holm-adjusted p = .0457 and .0360 over all six comparisons. These contrasts combine model generation and serving changes. They cannot attribute the gain to any one component.
+
+For S55 versus H55 both won 89 cells, only Sonnet won seven, only Haiku won one and both lost three. The published exact McNemar p = .0703 treats the eight discordant games as independent signs. At the seed level Sonnet led on four seeds, tied on 20 and trailed on one. Flipping whole blocks gives p = .3125, adjusted .625. The paired gap is +6 pp [−1, 16]. The 4.5 within-generation gap is +7 pp [−6, 19]. These are imprecise estimates, including plausible material advantages. The block swap test assumes sign symmetry under the null and can be discrete. It is stronger than merely postulating equal average performance. [Full paired results](results/historical_paired.csv) · [All deletions](results/historical_loo.csv)
+
+### What is forecast, and what is observed?
+
+The graph has five vertices, four edges and one connected component. Its number of independent closed comparisons is \(4-5+1=0\). On this star each strength is just the logit of a smoothed win rate. For w points in n games against the script,
+
+\[
+\tilde p_i=\frac{w_i+0.5}{n_i+1}, \qquad
+\hat P_{ij}=\frac{\tilde p_i(1-\tilde p_j)}
+{\tilde p_i(1-\tilde p_j)+(1-\tilde p_i)\tilde p_j}.
+\]
+
+The [analytic solution](historical.py) agrees numerically with `lab_ratings.ratings`. The graph can estimate each rating, yet **any four interior anchor probabilities fit perfectly** without the prior. The same four observations permit arbitrary probabilities, including a majority cycle, on the unplayed edges if we relax additivity. Appending random versus scripted simply adds another leaf.
+
+| Unplayed pair, first named favored | BT forecast | Joint fit 95% | Range deleting one seed |
+|---|---:|---:|---:|
+| S45 over H45 | .595 | .422–.754 | .571–.647 |
+| H55 over H45 | .763 | .581–.908 | .746–.840 |
+| S55 over H45 | .889 | .796–.965 | .880–.914 |
+| H55 over S45 | .687 | .553–.853 | .660–.741 |
+| S55 over S45 | .845 | .673–.957 | .808–.877 |
+| S55 over H55 | .713 | .456–.909 | .596–.764 |
+
+These [prospective probabilities](results/historical_predictions.csv) were recorded at `36b5170`. The intervals propagate uncertainty in the calibration sample **assuming** marginal BT. They omit structural error and future game noise. Even a hypothetical set of 100 independent direct games would widen the S55–H55 result to about .44–.92 in a plug-in bootstrap simulation. A real paired design could have different variance. No calculation here verifies these missing Claude results.
+
+![Historical anchor scores and inferred direct-match probabilities](figures/historical.png)
+
+The ceiling is severe. For a Bernoulli observation, information about a logit is \(p(1-p)\). At .96 that is 15.4% of its maximum at .5, before dependence or token cost. Only four S55 losses inform the upper tail, and 1.35% of the seed bootstraps give it a perfect record. The S55–H55 prediction moves from .727 without a prior to .713 with one draw, .681 with four and .639 with ten. This is a large sensitivity for a ranking unaffected by any single deletion.
+
+A standardized role can also change the estimated gap. H55 and S45 tie against the script on White. On Red they score .92 and .72. Using these two same-color contrasts as anchor evidence yields .500 and .804. This is a diagnostic of how the benchmark mix drives the estimate. White against White is absent from the fixture. The corresponding White-minus-Red difference in gains is −20 pp [−34, −6], with unadjusted block p = .0283 and Holm p = .340 across twelve role and order interactions. No interaction clears that familywise test. [Prior and role sensitivity](results/historical_sensitivity.csv) · [Interactions](results/historical_interactions.csv)
+
+### Common hard situations
+
+There are 61 cells where all four won, 22 with one loss, 13 with two, three with three and one with four. Counting pairs of models that lose the same seed and role gives 28 coincidences. Independently permuting the 25 seed labels within each model while retaining its four role vector gives a mean of 12.87. No draw among 20,000 permutations reached 28 (plus-one p ≈ .00005). Even after removing one seed, the largest such estimate is .00045. Seed 27 alone contributes nine losses across 16 games. The evidence supports shared difficulty. A common draw, a deck interaction and a shared policy mistake can all produce this pattern. The counts provide no move-level attribution.
+
+![Coincident historical losses by shuffle and role](figures/shared_losses.png)
+
+<!-- difficulty_archive -->
+
+### Audit boundary and independent archive checks
+
+The local duplicate matched all 400 outcomes and the separate 5.5 summaries matched all 200 rows on winners, calls, retries, automation and tokens. These are checks on the same games. I could verify the summaries' completion and audit flags, but could not rerun every original observation audit. The public CSV contains no raw transcripts. It records 10, 0, 4 and 1 invalid replies respectively, with zero fallbacks. Only two losses occurred in games containing an invalid reply, both H45. Specific claims about the contents of those replies require the missing traces.
+
+At the recorded rates, the completed 5.5 runs cost $1.27533 H55 and $28.17638 S55. The [receipt reconciliation](results/archives.json) found 14,016 successful batch replies, including $2.36788 beyond the retained-game totals. The largest responses were 874 and 1,017 tokens. Sixteen additional requests in two failed batches lack receipts. I cannot infer their billing. These are historical amounts, excluded from the incremental study budget.
+
+The [environment README](../../environments/xmage_poc/README.md) reports six interrupted S45 games, seven H55 and 49 S55 games replayed from the start. The request metadata cannot identify all affected winners. If the counts describe distinct cells, between 47 and 51 of the retained 96 S55 wins came from uninterrupted cells. Allowing either potential outcome on each interrupted game gives a [worst-case range](results/historical_replays.csv) of 47–100 wins for an imagined uninterrupted first run. This intentionally severe missing-data sensitivity says little if outages were unrelated to trajectories. Longer games have more opportunities to encounter a failed call. The retained 96/100 remains an observation under the actual completion procedure.
+
+Two additional [pre-forecast archive checks](EXPERIMENTS.md) provide limited transport evidence.
+
+* Against random, the script won 183/200 over 25 eight-game blocks including reversed seats. Its smoothed forecast .913 scored Brier .1294 on the next 800 games. The original .90 guess scored .1280 and a coin .2500. The realized 682/800 = .8525 [ .8125, .8900 ] leaves a joint discrepancy interval of −12.5 to +0.7 pp. White scored .945, Red .760 and each physical seat .8525. This checks repeating an edge under different shuffles.
+* Two 16-game medium-effort 5.5 pilots reused historical seeds 7–10. Using only seeds 11–31 gave .900 H55 and .947 S55 forecasts. H55 had 15 wins. S55 had 13 wins and three original invalid-history audit failures, giving a planned score range .8125–1. A post hoc re-audit using the original system string and the updated verifier accepted all 32 recordings and recovered 15 wins for each actor. Previously the corresponding scores were 14 and 16 wins. Settings changed, four seeds give little precision and one arm failed its original audit. We retain both versions. These pilots cannot demonstrate improvement from increased reasoning or validate the unobserved pairings.
+
+## 4. New experiments
+
+I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, before opening archive holdouts or running research games. The published rates and documentation were already known. Follow-up designs are dated and versioned locally. This is auditable ordering in Git, without a third-party registration service. The [log](EXPERIMENTS.md) distinguishes planned tests from extensions and post hoc diagnoses.
+
+### An interface experiment before cross-play
+
+A paid two-model study was prepared after model-free checks. Automatic approval review rejected the first launch over transmission of potentially sensitive game observations and prompts to OpenAI without explicit approval for that payload. It stopped before dispatch. I kept the data local and froze a new design using open weights. This substitution materially changes the population. It gives no outcomes for the proposed hosted models.
+
+The first local feasibility runs exposed a measurement problem. A grammar that permitted exactly one legal integer reply made every action parseable. Yet in four Qwen3-4B-Instruct-2507 games, 558 of 617 replies selected index zero, 266 choices undid a combat selection and three games stopped at a cap. Qwen3-1.7B stopped twice in four games. The prompt asks for exactly one answer block and shows action 0. The same string might be read as a literal instruction. It was worth separating the number in that example, the index attached to each move and line order.
+
+In a [paired probe](PROBE.md), 64 independent script mirrors each supplied the first natural two-action development decision (18 land, 46 cast). Sixty-two also supplied an undo decision. Two missing cases remained missing. For each position we independently varied example (0, 1 or N), index mapping and order, then added two exploratory label-first replies. Both local models received all 14 variants with a paired random seed per prompt. All 3,528 responses were legal. The changes below are averaged within engine seed and then across seeds. Intervals use paired resampling. The first three contrasts per model form one Holm family of six.
+
+| Intervention | Measured change | Qwen 4B (Q4) | Qwen 1.7B (Q1) |
+|---|---|---:|---:|
+| Example 0 vs 1 | P(choose 0) | +12.5 pp [10.4, 14.6] | +68.9 pp [66.2, 71.7] |
+| Give the same non-pass action index 0 vs 1 | P(choose that action) | −0.4 pp [−3.0, 2.2] | +23.4 pp [21.6, 25.3] |
+| Show that action first vs last | P(choose that action) | −26.7 pp [−29.3, −23.9] | −24.5 pp [−26.8, −22.0] |
+
+![Counterbalanced intervention on the same decisions](figures/probe.png)
+
+The [example effects](results/probe_results.csv) both survive Holm adjustment with p < 10⁻¹⁵. Q4's example effect in this sample comes entirely from undo decisions. The line-order effect points opposite the anticipated first-line preference. Some variants contain unsorted numbers. The probe establishes sensitivity of action selection under **index-constrained decoding** on these positions. It supplies no value labels, causal effect on wins or estimate for free-form hosted models. In particular, sensitivity to the imperative example is compatible with literal instruction following.
+
+Switching to an action label followed by the answer left two out of four games capped for each model. For the full panel we also made combat selections irreversible. On the reused feasibility seed the four controllers then finished all 16 games. [All 32 pilot games](results/pilots_summary.csv) remain outside the main sample. Their dependence on one seed and adaptive design make them unsuitable as independent treatment estimates.
+
+### A. Forecast unfamiliar pairings
+
+The shared reference is always the unmodified script. We use only its spokes for the single-reference prediction, even where other calibration games are available. For the richer heuristic fits, **all** observations of the target pair are held out from that pair's fit. To measure repeated-pair accuracy we separately give a comparator its own old results. All validation games have fresh seeds. The panels below are finite sets of chosen policies. Uncertainty covers new seeds, conditional on these opponents.
+
+| Panel | Players and calibration | Test target | What is held out |
+|---|---|---|---|
+| [Heuristics](DESIGN.md) | Race, Raid, Guard, Trade, Tempo, Swarm, script. All 21 pairs plus script mirror, 1001–1064 | 15 non-script edges, 2001–2128. Also remeasure 6 spokes | Target edge per estimator, plus every test shuffle |
+| [Local models](MODEL_PANEL.md) | Q4, Q1, Phi-4-mini-instruct (Phi), Q1 with forced keep (Q1K) vs script and a script mirror, 5001–5064 | Q4–Q1 primary and five further direct edges, 6000s | All direct outcomes before the single-reference freeze |
+| [Search](DESIGN.md) | One fixed-target optimization, common 3001–3032 training panel | Checkpoints vs script, frozen population and one another, 4001–4128 | Every evaluation shuffle and all non-target scores during selection |
+
+The [heuristics](policies.py) share observation-only code and deliberately vary attack, blocking, burn, trick timing, mulligan and curve rules. They can make crude combat mistakes. Each non-script policy takes the first physical seat when listed first in the fixed order. A seat reversal on the first 16 evaluation blocks preserves deck and initiative. The bots provide a controlled stress test with many edges. They cannot supply evidence of a language model's behavior.
+
+The [local controllers](LOCAL_DESIGN.md) use Q4_K_M quantization and llama.cpp b13793 on the existing GPU, thinking off, temperature .7, top-p .8, top-k 20, min-p 0 and 96 generated tokens at most. The grammar constructs a legal label prefix of up to 52 characters followed by the corresponding integer answer. It removes combat deselection, preserving other cancellations. Q1K also disallows taking a mulligan. These are constrained, stochastic players. Q1K shares Q1's weights. Phi ran with a sliding-window-attention warning. The adapter recorded request seeds, local message digests and usage. The script or other model receives its own observation only. The controller, grammar, runtime and caps jointly define the player.
+
+We compare the following predictions.
+
+* **Marginal BT** is the historical formula applied to the balanced score. A coin, other priors and intuitive probabilities provide simple controls.
+* **Common role effect** retains one strength per actor. It uses offsets from complementary scripted mirrors and solves for each strength so its four role predictions average to its smoothed observed score. This separates the benefit of knowing the deck and initiative from the benefit of modeling individual styles.
+* **Role-specific star** fits a separate smoothed logit \(L_{i0}(r)\) versus the script in each role r. With \(r^*\) the opposite color and initiative, predict logit \(L_{i0}(r)-L_{j0}(r^*)-L_{00}(r)\). The last term corrects for counting the script's role advantage twice. We symmetrize the two mirror orientations. The marginal and individual-role fits use one virtual draw per fitted binomial cell. A role-varying forecast and its four-role average address different questions.
+* **More shared opponents** in the heuristic panel allow scalar, common-role and individual-role logistic regressions with the target pair removed. A fourth uses antisymmetric interactions of attack with block, burn with block and timing with attack. [Frozen features and regularization](botfit.py) provide a way to extrapolate. An unconstrained parameter for an unseen pairing would be unidentified. On the local panel, a separate [split-sample resource comparison](ALLOCATION.md) uses other direct games as shared opponents. Its formulas were frozen before those games, and it uses a later disjoint scoring subset.
+* A [secondary mirror experiment](DIFFICULTY.md) supplies a richer input. A separate script mirror on the test seed measures difficulty for each role. A slope fitted on calibration spokes shifts the role-star probability with this proxy. The intercept preserves the original role mean over the calibration mirror distribution. A one-seed shift is a negative control. A successful proxy can identify predictable shuffles without implying that ratings alone capture them.
+
+Each pairing and each role gets equal weight. Primary forecast loss is the Brier score, with binary log loss in nats as a sharper penalty for extreme errors. A draw contributes the average loss of a win and a loss. We report errors in **balanced edge means** separately from proper scores of individual games. A model can improve game forecasts by recognizing an easy deck and miss the average probability of an unfamiliar matchup. Fixed .2-wide probability bins and role-by-edge tables show calibration. Bins share players and are descriptive.
+
+The two primary tests are the paired gain of role-specific over marginal star Brier for bots (.005 practically useful), and log-odds closure of Q4–Q1 through the script (10 pp probability discrepancy). Use a two-sided t comparison over seed-averaged loss differences for the former. For the latter add the direct logit's variance to the variance of the **paired difference** of the two calibration logits, using a delta method on smoothed estimates. Take the smaller block count minus one as degrees of freedom. Zero empirical variation in any component precludes the t test. Apply Holm to these two tests. Report bootstrap uncertainty conditional on the frozen prediction and separately with independent refits on resampled calibration blocks. More conservative bounded-mean checks protect against spurious precision at a boundary.
+
+### B. Look for cycles and opponent dependence
+
+For balanced majority cycles require every directed edge above .5 under simultaneous two-sided 95% Bonferroni t intervals across the round robin. Also invert a bounded-mean Chernoff inequality on seed scores. We count observed cycles separately. A conditional test on fixed roles requires complementary edges, such as White/play to Red/draw. This is a bipartite graph. The shortest such comparison has four edges.
+
+For the heuristic panel we also [select a cycle and two potential ranking reversals](POPULATION.md) on calibration scores alone. On new seeds each candidate needs every signed margin positive, using the largest one-sided component p-value and Holm over the three candidates. Each margin must reach 5 pp for practical interest. A script champion, uniform distribution and calibration maximin mixture face all pure policies on validation. The shortfall below .5 against the toughest response is a restricted-game exploitability measure. We inspect support ranges among optimal mixtures and variation across resampled payoffs. We cannot bound unseen best responses or infer the number of equilibria of full Magic.
+
+Finally we estimate [how much the observed table must move](ORDER.md) to meet each structural requirement. For the seven- and five-player panels we can enumerate every order. For BT, the logits of the lower allowed edge probabilities give lower bounds on strength differences. A fit exists exactly when no sum of lower bounds around a loop is positive. Bisection gives the smallest allowed maximum error. We repeat inside simultaneous confidence regions. This is a best-case fit with hindsight.
+
+### C. Optimize a fixed benchmark
+
+A deterministic coordinate search changes the keep rule, attacks, burn, blocks, trick timing and curve of a starting heuristic, one field at a time. It maximizes training score against the script, keeping the incumbent on ties. We archive all candidates and score the fixed trajectory on new seeds against the script, equally weighted Race, Guard, Raid and Swarm, and earlier checkpoints. Repeated policies reuse the same scores. The last checkpoint is the endpoint regardless of any intermediate peak.
+
+**Active harm** requires both a positive held-out target change and a negative held-out reference change relative to the start. Each must pass its one-sided 5% paired test. This intersection-union rule needs no split of .05 between its two necessary conditions. Changes of at least 5 pp each matter practically. A growing gap alone can coexist with improvement on both. A separate [selection study](SELECTION.md) asks what happens when the same finite menu is scored on the script, two references or four. The partition used for this question does not feed back into the original optimizer.
+
+## 5. Unseen opponents and the local language models
+
+<!-- local_results -->
+
+## 6. Heuristic cross-play and the shape of the payoff table
+
+<!-- heuristic_results -->
+
+## 7. Does optimizing the script hurt performance elsewhere?
+
+<!-- optimization_results -->
+
+## 8. Power and cost
+
+**Simulations, independent of the observed game results.** The [original experiment](power.py) uses 20,000 replicates per condition, maximum Monte Carlo standard error .00354. In a fraction \(\rho\) of seeds the four games repeat a Bernoulli outcome instead of varying independently. Half of those common shocks share a uniform variate across both calibration players. This gives within-seed correlation \(\rho\), positive calibration covariance and a variance multiplier \(1+3\rho\) for a single rate. It deliberately simplifies deck heterogeneity, cap risk and model dependence. Opposing deck effects can also make blocking reduce variance. The following examples use \(\rho=.2\).
+
+| True script scores | Joint power at 64+64, −10 pp | At −20 pp | First equal block count tested with ≥80% power for −10 / −20 pp |
+|---|---:|---:|---:|
+| .60 / .60 | .242 | .823 | 256 / 64 |
+| .65 / .50 | .245 | .801 | 256 / 64 |
+| .80 / .65 | .221 | .749 | 384 / 96 |
+| .90 / .90 | .137 | .534 | 512 / 128 |
+| .96 / .90 | .092 | .354 | 768 / 192 |
+| .20 / .05 | .178 | .600 | 384 / 96 |
+| .05 / .05 | .092 | .351 | 1,024 / 256 |
+
+Each entry for equal blocks n means **n per spoke and n direct**. That is \(12n\) games and \(16n\) model seat-games. The test uses two-sided .025 conservatively. A negative shift means the first player does worse than the true BT transfer probability. Both signs, where feasible, and other correlations appear in the [transfer grid](results/power_transfer.csv) and [floor extension](results/power_floor.csv). These are coarse grid crossings. The .801 estimate is within one Monte Carlo standard error of .80.
+
+![Simulated transfer and cycle power](figures/power.png)
+
+Two errors in design stand out.
+
+* **Treating an estimated forecast as truth.** With .96 and .90 against the script and 64 blocks per phase, the test that ignores calibration variation rejects a true BT relationship about 39% of the time. The joint test rejects about 2.9%. At .65 and .50 these figures are 15.3% and 2.3%. Testing whether a fixed forecast worked on a new sample is legitimate. Using that test to infer a population violation ignores errors made while estimating the forecast.
+* **Interpreting non-rejection as agreement.** A [precision calculation](precision.py) minimizes the total block count with equal per-block model-seat cost, using the true covariance under the simulation. For an 80% chance that a two-sided 95% interval falls within ±.10 under exact transfer, target SE ≈ .0308. Allocate blocks in proportion to the square roots of the two variance contributions. The .65/.50 example requires about 269 calibration and 216 direct blocks. The .96/.90 example takes about 739 and 294. Simulated delta intervals achieve .797 in each case, against below .001 at 64+64. These are planning approximations, with both [coverage and boundary checks](results/precision.csv). The reported empirical bootstrap intervals can differ.
+
+A real 60–60–60 cycle at 128 blocks per edge is visible in the point estimates about 99.9% of the time. The chance that all three directions pass simultaneous intervals is .680 when measuring three edges and .342 in a family of 21. For a 55–55–55 cycle in 21 edges it is only .0016. The first tested block counts above 80% for the latter family are 256 for 60% and 1,024 for 55%. Even a fair three-way contest produces an apparent cycle about 23% of the time at 128 blocks, allowing ties. [Cycle simulation](results/power_cycles.csv)
+
+More matches and more opponents answer different questions. With an **exactly known** .5 forecast, independent edges, 64 seeds per edge and alternating ±10 pp errors on every edge, a sum-of-squares test had .738 power on one edge and .970 on three. On 15 fair edges, searching for any unadjusted 5% z test yielded .562 false alarms. Bonferroni t tests gave .054. This [controlled example](results/power_edges.csv) assumes known null variance for the omnibus statistic. Shared players, fitted forecasts and common seeds invalidate a direct extrapolation to the observed panels.
+
+### Why the cash budget matters
+
+The [guarded hosted design](MODEL_DESIGN.md) targeted 48 common calibration blocks and 32 direct blocks. The simulation with anchor rates .80/.65 gives about .51 power for −20 pp and considerably less for −10 pp. Another spoke cannot test closure. At the [published text prices](https://developers.openai.com/api/docs/pricing) checked for the specified endpoints, a scenario of 180k input and 6k generated tokens per model seat gives **$20.64** for 640 seats with no caching. At 220k and 16k the same design costs $30.08. At the middle price assumption, 269+216 would cost $125.13. These are [conditional scenarios](results/cost_designs.csv), with no guarantee about actual tokens or service access. The limits are enforced per request independently of a projection. **Incremental spend was $0, open reservations $0 and nominal balance $50**. No paid compute was provisioned.
+
+## 9. Discussion and limitations
+
+<!-- discussion -->
+
+## 10. Conclusions and evaluation protocol
+
+<!-- conclusion -->
