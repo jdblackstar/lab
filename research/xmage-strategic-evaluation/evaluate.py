@@ -9,6 +9,11 @@ from common import OUT, ROLES, block_test, holm, losses, write_csv
 
 def summary(x, null=0):
     mean, lo, hi, p = block_test(x, null)
+    # The one-contrast tables use strict JSON. Preserve a constant sample as
+    # an observed mean with unavailable limits and no evidence for rejection.
+    if not np.isfinite(lo):
+        assert np.isfinite(mean) and p == 1 and np.ptp(x) < 1e-11
+        return dict(mean=mean, lo=None, hi=None, p=1.0)
     return dict(mean=mean, lo=lo, hi=hi, p=p)
 
 

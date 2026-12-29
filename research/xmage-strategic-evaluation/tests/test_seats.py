@@ -21,7 +21,12 @@ def test_binary_identity_and_draws():
 
 
 def test_identical_scores_carry_uncertainty():
+    import json
+    from evaluate import summary
+
     x = np.zeros(16)
+    snapshot = json.loads(json.dumps(summary(x), allow_nan=False))
+    assert snapshot == dict(mean=0, lo=None, hi=None, p=1.0)
     result = {r["statistic"]: r for r in summarize(contrasts(x, x, x, x))}
     assert result["same"]["bounded_hi"] > 0
     assert result["gap"]["bounded_lo"] < 0

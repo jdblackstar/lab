@@ -1,4 +1,4 @@
-"""Fail-closed, integer nanodollar reservations for the two approved text models.
+"""Fail-closed, integer nanodollar reservations for the two priced text models.
 
 The live path and schema are the workspace's existing cross-worktree proxy ledger.
 Simulation databases are separate and cannot be used by dispatch_live().
