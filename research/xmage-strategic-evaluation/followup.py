@@ -95,6 +95,11 @@ def measure(keys):
 
     for k in keys:
         totals(k)
+        if k in ANCHOR + BASE + TEST:
+            from prefix_audit import reconcile
+
+            path = STUDY / "data" / f"{k}_prefixes.json"
+            reconcile(json.loads(path.read_text()), [k])
     data = games(keys, keep=True)
     return field(data, "score").mean(-1), field(data, "audit"), field(data, "score")
 
@@ -160,7 +165,10 @@ if __name__ == "__main__":
         run(args.phase, resume=args.resume)
     elif args.action == "extract":
         from trace_data import convert
+        from prefix_audit import audit_phases
+        from common import DATA, write_json
 
         convert(args.phase)
+        write_json(DATA / f"{args.phase}_prefixes.json", audit_phases([args.phase]))
     else:
         run_analysis(args.action)

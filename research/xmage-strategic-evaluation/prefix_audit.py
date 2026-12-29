@@ -162,13 +162,8 @@ def reconcile(rows, phases):
     assert expected == actual, "Prefix audit must cover every incomplete recording"
 
 
-def main():
-    from formats import register
-    import change
-
-    register()
-    change.register()
-    phases = [p for p in PLANS if (DATA / (p + ".csv")).is_file()]
+def audit_phases(phases):
+    """Audit only the named, already extracted ledgers and their recordings."""
     result = []
     for phase in phases:
         for folder, _ in segments(phase):
@@ -203,9 +198,17 @@ def main():
                 result.append(dict(phase=phase, kind=kind, **row))
         print(phase, len(result), flush=True)
     reconcile(result, phases)
-    write_csv(
-        DATA / "prefix_audits.csv", sorted(result, key=lambda r: tuple(r.values()))
-    )
+    return sorted(result, key=lambda r: tuple(r.values()))
+
+
+def main():
+    from formats import register
+    import change
+
+    register()
+    change.register()
+    phases = [p for p in PLANS if (DATA / (p + ".csv")).is_file()]
+    write_csv(DATA / "prefix_audits.csv", audit_phases(phases))
 
 
 if __name__ == "__main__":

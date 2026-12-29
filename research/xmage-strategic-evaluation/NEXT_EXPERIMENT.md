@@ -90,4 +90,14 @@ done
 cat results/change_results.json
 ```
 
-After diagnosing a failed run, use the same phase with `--resume` on the play command. Repeat extraction once the full panel is valid, then continue at the next phase. Neither a partial panel nor a revised trial silently replaces the original. The toolkit has [synthetic tests](tests/test_followup.py) for the forecast gate, paired variance, cap bounds and power code. The proposed 6,144 games have not been run.
+Extraction checks completed games and runs the [prefix audit](prefix_audit.py) on each unfinished recording. Each new phase gets a separate `data/<phase>_prefixes.json`, keeping the original study ledgers intact. A new kind of technical interruption can need a separate manual audit. Preserve and document any such case.
+
+During script play, check the model request count, free space and progress of unresolved games. A growing state file with a flat request count can indicate a [script loop](data/script_loop.json). These commands show only file sizes and counts, without displaying any hand or prompt.
+
+```bash
+df -h .
+wc -l private/changeScript*/local-requests.jsonl
+find private/changeScript*/games -name states.jsonl -size +512M -printf '%s %p\n'
+```
+
+Size alone cannot diagnose a loop. Check for a repeated choice and cancellation on a single engine turn without a model request. Verify the exact recording, seed and JVM before interrupting a stalled game. Keep the failed recording and use the same phase with `--resume` on the play command after diagnosis. Repeat extraction once the full panel is valid, then continue at the next phase. The toolkit has [synthetic tests](tests/test_followup.py) for the forecast gate, paired variance, cap bounds and power code. The proposed 6,144 games have not been run.

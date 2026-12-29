@@ -87,3 +87,40 @@ def test_holdout_gate_and_cap_extremes(monkeypatch, tmp_path):
         "uncapped_range"
     ]
     np.testing.assert_allclose(bounds, [min(expected), max(expected)])
+
+
+def test_future_panels_require_their_own_complete_prefix_audit(tmp_path, monkeypatch):
+    import integrity
+    import localfit
+    import prefix_audit
+
+    phase = f.ANCHOR[0]
+    monkeypatch.setattr(f, "STUDY", tmp_path)
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setattr(prefix_audit, "DATA", root)
+    monkeypatch.setattr(integrity, "totals", lambda k: None)
+    audit = root / f"{phase}_prefixes.json"
+    (root / f"{phase}.csv").write_text(
+        "seed,role,forfeit,a_attempts,b_attempts,a_unsent,b_unsent,decisions\n"
+        "15001,1,1,5,,1,,90\n"
+    )
+    with pytest.raises(FileNotFoundError):
+        f.measure([phase])
+    audit.write_text("[]")
+    with pytest.raises(AssertionError, match="Prefix audit"):
+        f.measure([phase])
+    prefix = dict(
+        phase=phase,
+        kind="cap",
+        seed=15001,
+        role=1,
+        states=92,
+        actions=90,
+        prompts=6,
+        unanswered=1,
+    )
+    audit.write_text(json.dumps([prefix]))
+    records = np.array([[[dict(score=0, audit=0)]]])
+    monkeypatch.setattr(localfit, "games", lambda keys, keep: records)
+    assert f.measure([phase])[0].item() == 0
