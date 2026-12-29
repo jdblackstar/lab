@@ -59,7 +59,13 @@ def test_interrupted_game_requires_resume_archive_and_linked_attempts(tmp_path):
     (tmp_path / "eval/monitors/file.attempt_1").mkdir(parents=True)
     assert interrupted(tmp_path, {used}, sent) == [
         dict(
-            seed=100, role=3, attempts=1, input=52, output=17, unsent=1, engine_result=0
+            seed=100,
+            role=3,
+            attempts=1,
+            input=52,
+            output=17,
+            unmatched=1,
+            engine_result=0,
         )
     ]
     assert not any(sent.values())

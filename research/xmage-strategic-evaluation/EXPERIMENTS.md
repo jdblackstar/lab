@@ -209,3 +209,11 @@ Closed the last optimization stage at 10:43:52. On 3001–3032 all 1,792 games a
 | Curve | P12 | 106 | Stay |
 
 The training gain was 17.19 pp. This is selected on target noise and strategy together. Locked [the whole trajectory](results/checkpoints.json) with SHA-256 `c4c1114200c5dd1eab9d72cb025205de265ed2614c7419fbc71ad2e5a0bf8b28`. None of the four incumbents is a reference policy. Primary evaluation has 26 distinct edges on 128 fresh blocks, 13,312 games. Locked [the full menu](results/menu.json), 10 other candidates × 5 opponents × 64 seeds × 4 roles = 12,800 extra games, with the specified 32/32 split. Both panels are feasible at the measured CPU throughput. No evaluation of the optimizer yet.
+
+### 10:44–10:51 · Held-out optimization and a failed local request
+
+Started `./local.sh optimize.py test --workers 4` at 10:44:44 after a308677 (10:44:40). The first results landed at 10:45:08. Checked only the progress log. The target, references, incumbents and scores for the training menu all predate the first test cell.
+
+In Q1 calibration the local inference engine rejected a long request with HTTP 400. The adapter returned 424. The pinned runner marked the episode as a provider error. The failed cell was 5049 Red/draw, after 61 replies (96,557 input and 1,193 generated tokens) and before an engine result. The next request at decision 515 had 109 legal allocations and 10,905 input tokens, more than the 8,192 tokens available per slot. No truncated prompt was scored. The valid prior games, including any cap stops, stand. Schedule an exact cell retry with native resume after the first batch closes.
+
+Kept the 16,384-token cache and two slots, enabling `--kv-unified --kv-unified-per-slot 16384 --kv-unified-preempt --no-cache-idle-slots`, so a slot can borrow space. Tested the exact long request concurrently twice on Q1, with sampling seeds 2019 and 2020, on authenticated loopback. Both finished normally (10:48:31). [Two diagnostic receipts](data/context_probe.csv) sum to 21,810 input and 43 generated tokens. Discard both answers for scoring. Use this configuration for newly launched local games, including the retry. Prompts, choices and per-game token limits are unchanged. Batching can change stochastic draws. Count receipts from interrupted games separately. No hosted calls or charges. Q1 and Q1K scores still unopened.

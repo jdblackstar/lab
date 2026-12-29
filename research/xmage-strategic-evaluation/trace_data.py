@@ -108,7 +108,7 @@ def interrupted(top, retained, sent):
                 attempts=len(used),
                 input=sum(r["input"] for _, r in used.values()),
                 output=sum(r["output"] for _, r in used.values()),
-                unsent=sum(unused.values()),
+                unmatched=sum(unused.values()),
                 engine_result=int((path / "internal/result.json").exists()),
             )
         )

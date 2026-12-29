@@ -36,3 +36,22 @@ def test_distinguish_forfeit_and_environment_reward():
     finished = fields | dict(b_stop="user_closed", forfeit=0, audit=1, a_reward=1)
     assert not model_game(finished)
     assert not model_game(finished | dict(score=0.5, a_reward=0))
+
+
+def test_interrupted_receipts_counted_separately(tmp_path):
+    from integrity import usage
+
+    for phase in ["probe1", "probe4", "cancel_probe", "context_probe"]:
+        (tmp_path / f"{phase}.csv").write_text("input,output\n12,2\n")
+    (tmp_path / "cal1_interrupted.csv").write_text(
+        "seed,role,attempts,input,output,unmatched\n5049,3,61,96557,1193,1\n"
+    )
+    (tmp_path / "cal1.csv").write_text("seed,role\n5049,3\n")
+    data = [dict(attempts=52, input=12000, output=700, unsent=0)]
+    rated, failed, *probes = usage(data, tmp_path)
+    assert rated["replies"] == 52 and rated["prompts_without_reply"] == 0
+    assert failed["replies"] == 61 and failed["prompts_without_reply"] == 1
+    assert sum(v["replies"] for v in probes) == 4
+    (tmp_path / "cal1.csv").write_text("seed,role\n5049,2\n")
+    with pytest.raises(AssertionError):
+        usage(data, tmp_path)

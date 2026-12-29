@@ -136,6 +136,37 @@ def check_retries():
     assert not any(groups.values())
 
 
+def usage(data, root=DATA):
+    """Local token receipts. An attempted request can lack a successful reply."""
+
+    def aggregate(label, rows, *, individual=False):
+        return dict(
+            source=label,
+            replies=len(rows) if individual else sum(int(r["attempts"]) for r in rows),
+            input=sum(int(r["input"]) for r in rows),
+            output=sum(int(r["output"]) for r in rows),
+            prompts_without_reply=sum(
+                int(r.get("unsent", r.get("unmatched", 0))) for r in rows
+            ),
+        )
+
+    extra = []
+    for path in sorted(root.glob("*_interrupted.csv")):
+        phase = path.stem.removesuffix("_interrupted")
+        assert phase in PLANS
+        resolved = {(r["seed"], r["role"]) for r in csv_rows(root / f"{phase}.csv")}
+        rows = csv_rows(path)
+        assert all((r["seed"], r["role"]) in resolved for r in rows)
+        extra.extend(rows)
+    return [
+        aggregate("rated_games_including_pilots", data),
+        aggregate("interrupted_games", extra),
+    ] + [
+        aggregate(name, csv_rows(root / f"{name}.csv"), individual=True)
+        for name in ("probe1", "probe4", "cancel_probe", "context_probe")
+    ]
+
+
 def main():
     from formats import register
 
@@ -158,6 +189,7 @@ def main():
     ]
     data = [totals(k) for k in jobs]
     write_csv(OUT / "games.csv", data)
+    write_csv(OUT / "local_usage.csv", usage(data))
     # Separate from the scored games. Paired prompts and calls are not matches.
     probes = csv_rows(DATA / "probe1.csv") + csv_rows(DATA / "probe4.csv")
     for k in (

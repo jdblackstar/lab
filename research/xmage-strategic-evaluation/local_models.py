@@ -134,6 +134,13 @@ def engine(name, tokenfile, folder, client):
         name,
         "--parallel",
         "2",
+        # One long allocation menu can exceed half the pool. Permit the full
+        # context for either slot, without dropping any prompt tokens.
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "16384",
+        "--kv-unified-preempt",
+        "--no-cache-idle-slots",
         "-c",
         "16384",
         "-ngl",
