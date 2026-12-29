@@ -228,7 +228,12 @@ def run(name, start, n, pairs, seat, styles, workers=6, *, keep=False, folder=No
         print(name, "already complete", len(jobs), flush=True)
         return
     active = [
-        (key, styles, keep and key[2] == start and key[3] == 0) for key in pending
+        (
+            key,
+            styles,
+            bool(keep) and key[3] == 0 and (key[2] == start or keep == "openings"),
+        )
+        for key in pending
     ]
     now = time.monotonic()
     errors = 0
