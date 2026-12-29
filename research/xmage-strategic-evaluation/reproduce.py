@@ -63,6 +63,8 @@ def rebuild(tmp, *, baseline=False):
     else:
         run("integrity.py")
         run("keep_probe.py", "results")
+        if (work / "data/keep_order.csv").is_file():
+            run("keep_probe.py", "results", "--retest")
         run("formats.py", "results")
         run("openings.py")
         run("botfit.py")

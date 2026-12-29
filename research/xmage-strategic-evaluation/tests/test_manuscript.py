@@ -262,3 +262,23 @@ def test_local_calibration_by_role_and_seed_uncertainty():
         )
     assert np.all(field(raw, "a_mulligans")[:, NAMES.index("Q1")] == 7)
     assert np.all(field(raw, "a_putback")[:, NAMES.index("Q1")] == 27)
+
+
+def test_opening_conditions_respect_answer_polarity():
+    from common import DATA
+    from keep_probe import summarize
+
+    raw = {name: csv_rows(DATA / f"keep{name[1]}.csv") for name in ("Q1", "Q4")}
+    counts, effects = summarize(raw)
+    assert sum(r["index"] == r["yes"] for r in raw["Q1"]) == 383
+    observed = {(r["question"], r["model"], r["yes"]): r["mulligans"] for r in counts}
+    table = matching(
+        r"^\| (Mulligan down to 6 cards\? Original labels|Same question, both actions explicit|Keep this 7-card hand\? Both explicit) \|"
+    )
+    for row, q in zip(table, ("verbatim", "mulligan", "keep"), strict=True):
+        assert [int(v) for v in row[1:]] == [
+            observed[q, name, yes] for name in raw for yes in (1, 0)
+        ]
+    for r in effects:
+        sign = "+" if r["change"] >= 0 else "−"
+        assert f"{sign}{abs(r['change']) * 100:.1f} pp" in TEXT

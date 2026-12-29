@@ -158,19 +158,15 @@ def usage(data, root=DATA):
         rows = csv_rows(path)
         assert all((r["seed"], r["role"]) in resolved for r in rows)
         extra.extend(rows)
+    probes = ["probe1", "probe4", "cancel_probe", "context_probe", "keep1", "keep4"]
+    if (root / "keep_order.csv").exists():
+        probes.append("keep_order")
     return [
         aggregate("rated_games_including_pilots", data),
         aggregate("interrupted_games", extra),
     ] + [
         aggregate(name, csv_rows(root / f"{name}.csv"), individual=True)
-        for name in (
-            "probe1",
-            "probe4",
-            "cancel_probe",
-            "context_probe",
-            "keep1",
-            "keep4",
-        )
+        for name in probes
     ]
 
 
@@ -225,6 +221,8 @@ def main():
     replay = csv_rows(DATA / "cancel_probe.csv")
     print("cancel_requests", len(replay))
     keep = csv_rows(DATA / "keep1.csv") + csv_rows(DATA / "keep4.csv")
+    if (DATA / "keep_order.csv").exists():
+        keep.extend(csv_rows(DATA / "keep_order.csv"))
     print("opening_requests", len(keep))
     for k in ("input", "output"):
         print("decision_probe_" + k, sum(int(r[k]) for r in probes + replay + keep))

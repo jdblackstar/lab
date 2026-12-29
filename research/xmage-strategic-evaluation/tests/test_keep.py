@@ -71,3 +71,55 @@ def test_incomplete_or_unpaired_hands_fail(change):
         x[0]["finish"] = "length"
     with pytest.raises(AssertionError):
         summarize(rows)
+
+
+def test_fresh_factorial_menu_changes_only_template_and_actions():
+    from keep_probe import reordered, ORDER
+
+    messages = [
+        {"role": "system", "content": '<answer>{"action": 0}</answer>'},
+        {"role": "user", "content": "Opening hand" + BASE},
+    ]
+    assert reordered(messages, 0, 1, 1) == messages
+    for example, index, line in ORDER:
+        s, u = reordered(messages, example, index, line)
+        assert str(example) in s["content"]
+        actions = u["content"].rsplit(MARKER, 1)[1].splitlines()
+        assert actions[line] == f"  {index}: yes | Yes"
+        assert actions[1 - line] == f"  {1 - index}: no | No / keep"
+
+
+@pytest.mark.parametrize("rule", ["first", "zero", "match", "yes"])
+def test_fresh_effects_separate_the_three_factors(rule):
+    from keep_probe import FRESH, ORDER, order_results
+
+    rows = []
+    for s in FRESH:
+        for example, index, line in ORDER:
+            pick = {
+                "first": index if line == 0 else 1 - index,
+                "zero": 0,
+                "match": example,
+                "yes": index,
+            }[rule]
+            rows.append(
+                dict(
+                    seed=s,
+                    example=example,
+                    yes=index,
+                    line=line,
+                    index=pick,
+                    finish="stop",
+                    rng=s,
+                )
+            )
+    counts, effects = order_results(rows)
+    assert len(counts) == 8
+    assert [r["change"] for r in effects] == [
+        rule != "yes",
+        rule == "first",
+        rule == "zero",
+        rule == "match",
+    ]
+    with pytest.raises(AssertionError):
+        order_results(rows[:-1] + [rows[0]])
