@@ -341,3 +341,18 @@ Post hoc mechanism check proposed before opening scores. Verify the two-menu alt
 The first Q1K run took 4,430 seconds including the loop, then 85 seconds for a one-cell resume. All 255 successful index rows were retained, including every trace ID, stop, outcome, token count and two capped episodes. The [interrupted recording](data/calk_interrupted.csv) contributed 44 successful replies (95,783 input and 935 generated tokens), zero unanswered model prompts and no terminal result. The 256 retained games had 254 audited finishes and two input stops, with 11,959 responses, 28,410,205 input and 251,686 generated tokens. No invalid answer or fallback. [Ledger](data/calk.csv) SHA-256 `ade2bfa707ee2a41b303c752292094ecebe455cecf89c733b173fda1c2e61702`.
 
 After verifying counts in all four calibration arms and both mirrors, ran `.venv/bin/python model_choice.py freeze` at 15:11:39. The first 32 blocks gave Q1 5/128, Q1K 52/128. **Adopt Q1K**. No single deleted selection block changes the choice. [Decision](results/model_choice_forecast.json) SHA-256 `cf405eaf04205dcf42a2a40adfac7a11cf40d3fafcb6593fed3f68f47b463a10`. Q1 and Q1K evaluation scores remain unopened. There are no direct games or direct predictions yet.
+
+### 15:12 · Freeze all six model predictions
+
+Opened the remaining calibration results only after 4c67a93. Q1 scored 14/256 (.055), Q1K 102/256 (.398). Thus on the held-out half the adopted controller won 50 games against the script, compared to nine. Ran `localfit.py`, `difficulty.py local`, `pooled.py local --freeze` and `matched.py local --freeze`. Verified absence of every direct stage directory and CSV. The following are probabilities for the first named player on an equal role mixture. The 95% column resamples all four calibration arms on each draw, conditional on the star model.
+
+| First | Opponent | Script star | Fit 95% | Role average | Common mirror offsets |
+|---|---|---:|---:|---:|---:|
+| Q4 | Q1 | .93656 | .89482–.96900 | .93068 | .93625 |
+| Q4 | Q1K | .57093 | .50397–.63591 | .56205 | .57088 |
+| Q4 | Phi | .82092 | .76546–.87006 | .80044 | .82048 |
+| Phi | Q1 | .76307 | .67027–.85799 | .73337 | .75695 |
+| Phi | Q1K | .22497 | .16537–.29083 | .23080 | .22642 |
+| Q1K | Q1 | .91732 | .87001–.95771 | .90923 | .91608 |
+
+[Main freeze](results/local_forecasts.json) SHA-256 `6ed43ba3afdfa2fc6c766c4da7ad8d95c5188da6d7a7df9c1f075a6811c2ec4e`. Also locked [deletions](results/local_forecasts_loo.csv), [difficulty adjustment](results/difficulty_local_forecasts.json), [pooled offsets](results/pooled_local_forecasts.json), [matched outcomes](results/matched_local_forecasts.json), [future score scenarios](results/local_future.csv) and [simulated power](results/local_power.csv). With correlation .2 the illustrative Q4–Q1 future score range under transfer is .8750–.9805. The bounded interval for the underlying probability is .6552–.9964. In 20,000 simulations per condition using the smoothed local anchor rates, the joint test at .025 rejected a correct model .0283 of the time, a −10 pp error .6105 and a −20 pp error .9804. A +10 pp shift is impossible at this baseline. No change to the protocol, sample or decision rules. No direct or paid inference yet.
