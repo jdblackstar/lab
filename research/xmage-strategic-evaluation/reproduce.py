@@ -66,6 +66,8 @@ def rebuild(tmp, *, baseline=False):
         if (work / "data/keep_order.csv").is_file():
             run("keep_probe.py", "results", "--retest")
         run("formats.py", "results")
+        if (work / "data/change_time.json").exists():
+            run("change.py", "rebuild")
         run("openings.py")
         run("botfit.py")
         run("population.py")

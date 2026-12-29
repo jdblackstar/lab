@@ -164,8 +164,10 @@ def reconcile(rows, phases):
 
 def main():
     from formats import register
+    import change
 
     register()
+    change.register()
     phases = [p for p in PLANS if (DATA / (p + ".csv")).is_file()]
     result = []
     for phase in phases:

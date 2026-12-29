@@ -8,7 +8,7 @@ Q4 spent 24.4% of its scripted calibration requests casting and canceling. A [co
 
 <!-- outcomes -->
 
-Use Q1K and Phi with equal weight. One shares Q4's family and has a forced opening keep. The other is a different model family. Q4T has no role in choosing either opponent. The intervention, controllers and main result use fixed settings and weights. This is a forecast about **two** specified rivals. Extending it to a new model family is a further assumption.
+Use Q1K and Phi with equal weight. One shares Q4's family and has a forced opening keep. The other is a different model family. Q4T has no role in choosing either opponent. The intervention, controllers and main result use fixed settings and weights. This is a forecast about **two** specified rivals. Extending it to a new model family is a further assumption. The [smaller pilot](CHANGE.md) uses the same forecast rule and different seed ranges. Treat this larger measurement as an independent replication. Do not pool in the pilot or change the direction or threshold in response to it.
 
 ## Design and forecast lock
 

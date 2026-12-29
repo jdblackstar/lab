@@ -35,6 +35,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |
 | Does a second reference help at equal cost? | [Design](SPLIT.md), [heuristic forecasts](results/split_forecasts.json), [fresh scores](results/split.json) |
 | What changed under selection? | [Every candidate](results/checkpoints.json), [trajectory](results/trajectory.csv), [prior checkpoints](results/checkpoint_previous.csv), [alternate selectors](results/menu_observed.csv) |
+| Can we forecast the effect of changing the controller? | [Fresh intervention](CHANGE.md), [script decision](results/target_choice.json), [forecast](results/target_forecasts.json), [pilot results](results/target_transfer.json) and [omissions](results/target_loo.csv) |
 | Could one rule change hurt other matchups? | [Design](UPGRADES.md), [strict training comparisons](results/upgrade_screen.csv), [selected pair](results/upgrade_choice.json), [new shuffles](results/upgrade_retest.json) |
 | How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
@@ -199,9 +200,39 @@ done
 
 The [coverage rule](COVERAGE.md) protects the 64-block primary. After the first 32 blocks on each secondary edge a single duration decision fixes their common sample. [The lock](data/direct_coverage.json) contains the two elapsed-time inputs to `local_models.sample_size`. Paired comparisons across edges use common blocks. The payoff, omission and transfer tables keep each individual edge's entire sample. In the omission table an empty entry means the indicated seed was never in that particular sample.
 
-The [target-menu intervention](TARGET.md) uses a disjoint pilot. For the optional fresh comparison, choose the number of paired blocks once before new games. In the disposable checkout use `.venv/bin/python formats.py freeze --blocks 16` with the chosen size, then `./local.sh formats.py run`, `.venv/bin/python formats.py extract` and `.venv/bin/python formats.py results`. Run the first two commands only for fresh local sampling. The portable analysis reuses recorded data where present.
+### Controller change and order retest
 
-After all original stages, run `.venv/bin/python prefix_audit.py` before using fresh direct-game prompts. For the optional [Q4 order follow-up](KEEP.md), use `./local.sh keep_probe.py run --retest` and `.venv/bin/python keep_probe.py results --retest`. The first experiment uses 64 initial script-panel hands. The second uses Q4's first decision on 64 other shuffles in the Q4–Q1 pairing. Neither probe changes a recorded game.
+The [target-menu intervention](TARGET.md) uses a disjoint technical pilot and two paired script arms. The [additional pilot](CHANGE.md) uses those script arms and two peers on unrelated shuffles. In the disposable checkout, copy the two original size decisions as below. For a brand new design, `formats.py freeze --blocks N` sets the script size. The original `change.py lock` uses this study's dated wall-clock and storage rule. Reuse the saved size for replication on later dates.
+
+```bash
+set -e
+cp private/recorded-data/format_blocks.json data/
+./local.sh formats.py run
+.venv/bin/python formats.py extract > private/trace-format.log
+.venv/bin/python change.py decide
+# Save the first-half choice before inspecting held-out scores.
+.venv/bin/python formats.py results
+.venv/bin/python prefix_audit.py
+./local.sh keep_probe.py run --retest
+.venv/bin/python keep_probe.py results --retest
+cp private/recorded-data/change_time.json data/
+for phase in targetBaseK targetBaseP
+do
+  ./local.sh change.py play "$phase"
+  .venv/bin/python change.py extract "$phase"
+done
+.venv/bin/python change.py freeze
+# Save target_forecasts.json before playing the two new pairings.
+for phase in targetNewK targetNewP
+do
+  ./local.sh change.py play "$phase"
+  .venv/bin/python change.py extract "$phase"
+done
+.venv/bin/python change.py score
+.venv/bin/python prefix_audit.py
+```
+
+The [Q4 order follow-up](KEEP.md) uses Q4's first decision on 64 other shuffles from Q4–Q1. Neither probe changes a recorded game. The [larger next experiment](NEXT_EXPERIMENT.md) uses separate files and entirely new seeds.
 
 Model phases use fresh private directories and refuse to overwrite existing runs. The runner's exit code alone cannot verify the sample. Inspect its plan and index, resolve any technical failures without replacing valid games and retain attributable forfeits. The offline forecasts are specific to these small, constrained controllers. A GPU implementation, batching or context change can alter the sampled decisions even at a fixed request seed.
 

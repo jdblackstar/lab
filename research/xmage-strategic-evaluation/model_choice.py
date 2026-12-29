@@ -1,4 +1,4 @@
-"""One-step Q1 controller selection on half the scripted calibration seeds."""
+"""Select between two controllers on half the scripted calibration seeds."""
 
 import argparse
 import json
@@ -13,15 +13,17 @@ from payoffs import positive
 DECISION = OUT / "model_choice_forecast.json"
 
 
-def select(y):
-    assert y.shape == (32, 2, 4)
+def select(y, actors=("Q1", "Q1K")):
+    assert y.shape == (len(y), 2, 4) and len(y) >= 2
+    if actors[0] == "Q1":
+        assert len(y) == 32
     differences = (y[:, 1] - y[:, 0]).sum(-1)
     gap = differences.sum()
     return dict(
-        start="Q1",
-        option="Q1K",
+        start=actors[0],
+        option=actors[1],
         training=y.mean((0, 2)).tolist(),
-        selected="Q1K" if gap > 0 else "Q1",
+        selected=actors[int(gap > 0)],
         leave_one_changes=int(((gap - differences > 0) != (gap > 0)).sum()),
     )
 
@@ -32,7 +34,7 @@ def raw(phases):
 
 
 def changes(y, caps, reverse):
-    """Shape seed x opponent x variant x role, variant order Q1 then Q1K."""
+    """Shape seed x opponent x variant x role, variant order baseline then change."""
     if reverse:
         y = 1 - y[..., ::-1]
         caps = caps[..., ::-1]
@@ -64,9 +66,9 @@ def estimate(series, samples, adverse):
     )
 
 
-def analyze(spec, anchor, flags, cross, stops):
+def analyze(spec, anchor, flags, cross, stops, *, reverse=True, refs=("Q4", "Phi")):
     levels, script, sc = changes(anchor[:, None], flags[:, None], False)
-    peers, d, pc = changes(cross, stops, True)
+    peers, d, pc = changes(cross, stops, reverse)
     s = script[:, 0]
     z = d.mean(1)
     boot_s = block_weights(len(s), 50000, RNG + 1024) @ s
@@ -77,18 +79,20 @@ def analyze(spec, anchor, flags, cross, stops):
     options = dict(
         script=score,
         reference=ref,
-        Q4=estimate(d[:, 0], boot_d[:, 0], pc[:, 0]),
-        Phi=estimate(d[:, 1], boot_d[:, 1], pc[:, 1]),
+        **{
+            name: estimate(d[:, i], boot_d[:, i], pc[:, i])
+            for i, name in enumerate(refs)
+        },
         target_minus_reference=s.mean() - z.mean(),
         gap_bootstrap95=ci(boot_s - boot_z),
     )
-    adopt = spec["selected"] == "Q1K"
+    adopt = spec["selected"] == spec["option"]
     p = np.array(
         [max(score["improvement_p"], ref[k]) for k in ("improvement_p", "decline_p")]
     )
     outcome = dict(
         decision=spec,
-        reference_order=["Q4", "Phi"],
+        reference_order=list(refs),
         script_scores=levels[0],
         reference_scores=peers,
         option=options,

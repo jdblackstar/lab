@@ -80,6 +80,8 @@ def analyze(a, b, y, frozen):
         peer_change95=ci(wb @ (y - b).mean(1)),
         miss=gap,
         mean_miss=gap.mean(),
+        standard_error=se if valid else None,
+        p=2 * t.sf(abs(gap.mean()) / se, min(n, m) - 1) if valid else None,
         t95=[gap.mean() - radius, gap.mean() + radius] if valid else None,
         bootstrap95=ci(boot.mean(1)) if valid else None,
         per_peer_bootstrap95=ci(boot) if valid else None,
@@ -98,7 +100,6 @@ def measure(keys):
 
 
 def run_analysis(action):
-    import numpy as np
     from common import OUT, write_json
 
     a, b = measure(ANCHOR), measure(BASE)
@@ -110,8 +111,14 @@ def run_analysis(action):
             raise FileExistsError("Lock forecasts once and before any validation games")
         write_json(LOCK, forecast(a[0], b[0]))
         return
-    y = measure(TEST)
-    result = analyze(a[0], b[0], y[0], json.loads(LOCK.read_text()))
+    result = score_panels(a, b, measure(TEST), json.loads(LOCK.read_text()))
+    write_json(OUT / "change_results.json", result)
+
+
+def score_panels(a, b, y, frozen):
+    import numpy as np
+
+    result = analyze(a[0], b[0], y[0], frozen)
 
     def extreme(data, value):
         _, audit, score = data
@@ -123,12 +130,15 @@ def run_analysis(action):
         (
             extreme(y, u)
             - project(
-                extreme(a, np.array([u, 1 - u])[:, None]), extreme(b, 1 - u), N, M
+                extreme(a, np.array([u, 1 - u])[:, None]),
+                extreme(b, 1 - u),
+                len(a[0]),
+                len(b[0]),
             )
         ).mean()
         for u in (0, 1)
     ]
-    write_json(OUT / "change_results.json", result)
+    return result
 
 
 if __name__ == "__main__":

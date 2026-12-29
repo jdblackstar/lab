@@ -210,6 +210,8 @@ A separate [test of eight contrasts](FIXED_ROLES.md) allows each player a differ
 
 We also specify [one decision on a language model](MODEL_CHOICE.md). Starting from Q1, adopt Q1K only if it beats Q1's script score on 5001–5032. Score the decision on the remaining 32 script blocks and an equal mixture of Q4 and Phi on fresh direct seeds. In both direct comparisons Q1 and Q1K occupy seat B. This secondary comparison reuses the opening intervention, with a held-out split for selection. It changes one controller rule and keeps the weights fixed.
 
+An extension of the time available made a second [controller study](CHANGE.md) feasible. We keep the original tournament deadline and use the extra time to test Q4T, which changes how Q4 chooses targets. A fresh script panel supplies a first-half adoption decision and a second-half check. Q4 then plays two new baseline series against Q1K and Phi. To forecast Q4T's balanced score against each peer, add its improvement in script log odds, estimated on the entire script panel, to Q4's log odds against that peer. A persistent advantage against one opponent can cancel in this comparison. We freeze the probabilities before playing Q4T against either peer. The main endpoint for this extension is the mean observed-minus-implied score. Its uncertainty propagates the shared script shift and the paired peer scores, including both variants, within independent panels. The choice test and change forecast reuse measurements.
+
 A deterministic coordinate search changes the keep rule, attacks, burn, blocks, trick timing and curve of a starting heuristic, one field at a time. It maximizes training score against the script, keeping the incumbent on ties. We archive all candidates and score the fixed trajectory on new seeds against the script, equally weighted Race, Guard, Raid and Swarm, and earlier checkpoints. Repeated policies reuse the same scores. The last checkpoint is the endpoint regardless of any intermediate peak.
 
 **Active harm** requires both a positive held-out target change and a negative held-out reference change relative to the start. Each must pass its one-sided 5% paired test. This intersection-union rule needs no split of .05 between its two necessary conditions. Changes of at least 5 pp each matter practically. A growing gap alone can coexist with improvement on both. A separate [selection study](SELECTION.md) asks what happens when the same finite menu is scored on the script, two references or four. The partition used for this question does not feed back into the original optimizer.
@@ -318,6 +320,8 @@ The calibration maximin mixture and the script champion both put **all** mass on
 ## 7. Does optimizing the script hurt performance elsewhere?
 
 <!-- optimization_results -->
+
+<!-- target_results -->
 
 ## 8. Power and cost
 
