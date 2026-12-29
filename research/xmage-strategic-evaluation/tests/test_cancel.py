@@ -21,6 +21,11 @@ def test_same_options_are_preserved_and_renumbered():
     assert "  1: target | B" in result
     for mode in ["index", "label"]:
         assert grammar(result, mode)[1] == 3
+    assert grammar(text, "hybrid") == grammar(text, "index")
+    assert grammar(result, "hybrid") == grammar(result, "commit")
+    spell = text.replace("target | B", "cast | B")
+    assert grammar(spell, "hybrid") == grammar(spell, "commit")
+    assert grammar(spell, "hybrid") != grammar(spell, "index")
 
 
 def test_unequal_numbers_of_menus_and_invalid_bounds():

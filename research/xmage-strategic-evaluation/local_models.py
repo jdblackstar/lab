@@ -25,6 +25,7 @@ BIN = PRIVATE / "runtime"
 LLAMA = BIN / "llama-b13793"
 CUDA = BIN / "cudart-llama-b13793-bin-ubuntu-cuda-12.8-x64"
 Q4 = "Qwen3-4B-Instruct-2507-Q4_K_M"
+TARGET = Q4 + "-index-targets"
 Q1 = "Qwen3-1.7B-Q4_K_M"
 KEEP = Q1 + "-keep"
 PHI = "Phi-4-mini-instruct-Q4_K_M"
@@ -42,6 +43,7 @@ PLANS = {
     "commit1": (Q1, None, 99031, 1, 2),
     "commitk": (KEEP, None, 99031, 1, 2),
     "commitp": (PHI, None, 99031, 1, 2),
+    "target4": (TARGET, None, 99031, 1, 2),
     "cal4": (Q4, None, 5001, 64, 4),
     "cal1": (Q1, None, 5001, 64, 4),
     "calp": (PHI, None, 5001, 64, 4),
@@ -58,6 +60,10 @@ MARKER = "\nActions (choose index):\n"
 ANSWER = re.compile(r'<answer>\{"action": (\d+)\}</answer>$')
 
 
+def target_menu(kinds):
+    return len(kinds) > 1 and kinds == ["target"] * (len(kinds) - 1) + ["cancel"]
+
+
 def grammar(text, mode="index"):
     if MARKER not in text:
         raise ValueError("Missing action list")
@@ -65,6 +71,9 @@ def grammar(text, mode="index"):
     indices = [int(row.split(":", 1)[0].strip()) for row in rows]
     if sorted(indices) != list(range(len(rows))) or len(indices) < 2:
         raise ValueError("Ambiguous or automatic action list")
+    if mode == "hybrid":
+        kinds = [row.split(":", 1)[1].strip().split(" |", 1)[0] for row in rows]
+        mode = "index" if target_menu(kinds) else "commit"
     if mode in ("label", "commit", "keep"):
         # The prefix comes entirely from the offered option, verb first.
         # The answer index disambiguates duplicates even after truncation.
@@ -98,7 +107,7 @@ def grammar(text, mode="index"):
 
 @contextmanager
 def engine(name, tokenfile, folder, client):
-    weights = Q1 if name == KEEP else name
+    weights = {KEEP: Q1, TARGET: Q4}.get(name, name)
     model = BIN / (weights + ".gguf")
     with model.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != WEIGHTS[weights]:
@@ -216,7 +225,8 @@ def adapter(token, client, local, trace, mode, limit):
                 ):
                     raise ValueError("Unexpected model, streaming or reply cap")
                 gr, k = grammar(
-                    messages[1]["content"], "keep" if model == KEEP else mode
+                    messages[1]["content"],
+                    {KEEP: "keep", TARGET: "hybrid"}.get(model, mode),
                 )
                 seed = secrets.randbelow(2**31)
                 body = dict(

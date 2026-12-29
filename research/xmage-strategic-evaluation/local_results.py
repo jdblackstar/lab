@@ -100,6 +100,8 @@ def phase_stats(phases, tag):
                     "would_force",
                     "cancel",
                     "cast_cancel",
+                    "target_menus",
+                    "menu_cancel",
                     "both_players",
                     "self",
                     "other",

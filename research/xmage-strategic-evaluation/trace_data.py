@@ -11,13 +11,20 @@ import subprocess
 import sys
 
 from common import DATA, ROOT, write_csv
-from local_models import PLANS, PRIVATE, Q1, Q4, KEEP, PHI
+from local_models import PLANS, PRIVATE, Q1, Q4, KEEP, PHI, TARGET, target_menu
 
 sys.path.insert(0, str(ROOT / "packages/ratings"))
 from lab_ratings import read_game  # noqa: E402
 
 SEATS = ("player_a", "player_b")
-SHORT = {Q1: "Q1", Q4: "Q4", KEEP: "Q1K", PHI: "Phi", None: "scripted_v1"}
+SHORT = {
+    Q1: "Q1",
+    Q4: "Q4",
+    KEEP: "Q1K",
+    PHI: "Phi",
+    TARGET: "Q4T",
+    None: "scripted_v1",
+}
 COUNT = (
     "attempts",
     "invalid",
@@ -48,6 +55,8 @@ COUNT = (
     "unsent",
     "cast_cancel",
     "longest_repeat",
+    "target_menus",
+    "menu_cancel",
 )
 
 
@@ -148,6 +157,9 @@ def counters(folder, expected):
             ct["zero"] += selected["index"] == 0
             ct[selected["kind"]] += 1
             ct["undo"] += selected["kind"].startswith("remove_")
+            if target_menu([a["kind"] for a in opts]):
+                ct["target_menus"] += 1
+                ct["menu_cancel"] += selected["kind"] == "cancel"
             msg = obs.get("message") or ""
             ct["mulligans"] += selected["kind"] == "yes" and msg.startswith("Mulligan")
             ct["putback"] += (

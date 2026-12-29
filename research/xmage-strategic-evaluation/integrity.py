@@ -74,6 +74,11 @@ def totals(key):
             assert 0 <= int(row[side + "_longest_repeat"]) <= num
             assert num <= min(int(row[side + "_" + k]) for k in ("cast", "cancel"))
             assert 2 * num <= int(row[side + "_attempts"])
+            assert (
+                0
+                <= int(row[side + "_menu_cancel"])
+                <= min(int(row[side + "_" + k]) for k in ("cancel", "target_menus"))
+            )
             for field in (
                 "attempts",
                 "input",
