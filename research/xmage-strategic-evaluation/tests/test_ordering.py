@@ -5,7 +5,7 @@ from scipy.special import expit, logit
 from scipy.optimize import linprog
 import pytest
 
-from ordering import distances, additive, audit, shape_distances
+from ordering import distances, additive, audit, shape_distances, completions
 
 
 def trio(ab, bc, ac):
@@ -93,3 +93,43 @@ def test_multi_panel_with_constant_edge():
     assert len(out) == 3
     assert meta["simultaneous_lower"]["t"][0, 1] < 1
     assert meta["orders_examined"] == 6
+
+
+def test_any_completion_contains_every_synthetic_winner_assignment():
+    from itertools import product
+
+    # A and B play S on different numbers of blocks from their own meeting.
+    rng = np.random.default_rng(15814)
+    cells = []
+    for pair, size in [(("A", "S"), 10), (("B", "S"), 10), (("B", "A"), 6)]:
+        y = rng.binomial(1, 0.45, size=(size, 4))
+        flags = np.zeros_like(y)
+        flags[0, :2] = 1
+        cells.append((pair, y, flags))
+    result = completions(list("ABS"), cells)["bounds"]
+    box = result["sample"]
+    (row,) = box["direct_errors"]
+    assert (row["left"], row["right"]) == ("B", "A")
+    errors = []
+    for fillings in product((0, 1), repeat=6):
+        for k, (_, y, _) in enumerate(cells):
+            y[0, :2] = fillings[2 * k : 2 * k + 2]
+        a, b, direct = (y.mean() for _, y, _ in cells)
+        errors.append(direct - expit(logit(b) - logit(a)))
+        q = trio(1 - direct, b, a)
+        for k, x in distances(q, q).items():
+            assert box["minimum"][k] - 1e-11 <= x <= box["sufficient"][k] + 1e-11
+    assert row["lower"] == pytest.approx(min(errors))
+    assert row["upper"] == pytest.approx(max(errors))
+    for key in ["t", "bounded"]:
+        assert np.all(result[key]["lower"] <= box["lower"])
+
+
+def test_caps_make_total_separation_uninformative():
+    y = np.ones((4, 4))
+    edges = [(p, y, y) for p in combinations("ABS", 2)]
+    for r in completions(list("ABS"), edges)["bounds"].values():
+        assert r["direct_errors"][0]["lower"] == -1
+        assert r["direct_errors"][0]["upper"] == 1
+        assert max(r["minimum"].values()) == 0
+        assert min(r["sufficient"].values()) == 0.5

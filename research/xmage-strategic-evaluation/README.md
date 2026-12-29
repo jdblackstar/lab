@@ -35,6 +35,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
 | Which local requests were counted? | [Successful responses, tokens and prompts without replies](results/local_usage.csv), with separate counts for technical restarts and decision probes |
 | What can be verified in a stopped game? | [Nonterminal observations, actions and emitted prompts](data/prefix_audits.csv), [audit procedure](prefix_audit.py) |
+| What if every stopped game could go either way? | [Assumptions](CAP.md) and [bounds on the local payoff table](results/completion_bounds.json) |
 | Does accounting for matched shuffles help? | [Conditional model](MATCHED.md), [historical predictions](results/matched_history_forecasts.json), [heuristic](results/matched_bot.json) and [local](results/matched_local.json) tests |
 
 ### Record format

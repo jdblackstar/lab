@@ -166,10 +166,47 @@ def audit(tag, names, panels):
     return rows, diagnostic
 
 
+def completions(names, edges):
+    """Any continuation of stopped games. The last player is the shared reference."""
+    from transfer import raw_forecast
+
+    envelopes = []
+    for fill in [0.0, 1.0]:
+        panels = [
+            ([pair], np.where(stop, fill, value)[:, None, :])
+            for pair, value, stop in edges
+        ]
+        point, lower = region(panels, names, alpha=0.025)
+        envelopes.append(dict(sample=point, **lower))
+    table = {}
+    for method, left in envelopes[0].items():
+        lo = np.minimum(left, envelopes[1][method])
+        hi = 1 - lo.T
+        contrasts = []
+        for (a, b), _, _ in edges:
+            if names[-1] in (a, b):
+                continue
+            i, j = names.index(a), names.index(b)
+            largest = raw_forecast(hi[i, -1], lo[j, -1], 1.0)
+            smallest = raw_forecast(lo[i, -1], hi[j, -1], 0.0)
+            contrasts.append(
+                dict(
+                    left=a, right=b, lower=lo[i, j] - largest, upper=hi[i, j] - smallest
+                )
+            )
+        table[method] = dict(
+            lower=lo,
+            direct_errors=contrasts,
+            minimum=distances(lo, hi),
+            sufficient=distances(lo, hi, cover=True),
+        )
+    return dict(order=names, bounds=table)
+
+
 def main():
     import botfit as bot
     import localfit as local
-    from panels import panel
+    from panels import field, panel
 
     b = panel("test", 2001, 128, bot.PAIRS)
     h, dh = audit("heuristics", bot.POOL, [(bot.PAIRS, b)])
@@ -185,6 +222,14 @@ def main():
     )
     write_csv(OUT / "ordering.csv", h + m)
     write_json(OUT / "orders.json", dict(heuristics=dh, local=dm))
+    cases = []
+    for key in local.CAL + local.DIRECT:
+        data = local.games([key], keep=True)[:, 0]
+        pair = data[0, 0]["left"], data[0, 0]["right"]
+        cases.append((pair, field(data, "score"), field(data, "forfeit")))
+    write_json(
+        OUT / "completion_bounds.json", completions((*local.NAMES, local.SCRIPT), cases)
+    )
 
 
 if __name__ == "__main__":
