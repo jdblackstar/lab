@@ -12,13 +12,13 @@ Local research branch from [ef6285b](https://github.com/jdblackstar/lab/commit/e
 
 Suppose two controllers both beat the evaluator's script. You can ship one, evaluate it against a new opponent tomorrow, or spend another week optimizing it against the script. These are three different decisions. Only the first has an obvious answer if the deployment opponent is exactly that same script. The interesting question is what the scalar measured today tells you about a different game tomorrow.
 
-Let \(P_{ij}\) be the expected score of a particular controller \(i\) against \(j\) over new engine seeds, model sampling and the four equally weighted deck and play-order assignments. An audited win scores 1, a draw ½ and a loss 0. Our operational score also counts a single attributable turn or token cap as a forfeit. We separately inspect finished games. For a deployment distribution \(w\) the relevant scalar is \(V_i(w)=\sum_j w_j P_{ij}\). Change \(w\) and a different controller can maximize the objective. A fixed-population average makes sense even when no global order of players exists.
+Let $P_{ij}$ be the expected score of a particular controller $i$ against $j$ over new engine seeds, model sampling and the four equally weighted deck and play-order assignments. An audited win scores 1, a draw ½ and a loss 0. Our operational score also counts a single attributable turn or token cap as a forfeit. We separately inspect finished games. For a deployment distribution $w$ the relevant scalar is $V_i(w)=\sum_j w_j P_{ij}$. Change $w$ and a different controller can maximize the objective. A fixed-population average makes sense even when no global order of players exists.
 
-We distinguish four claims, each easier to satisfy than the previous one.
+We distinguish a forecasting decision from three increasingly permissive claims about the payoff table.
 
 1. A fit to shared opponents **predicts new pairings** accurately enough to use. We predeclared 10 percentage points (pp) of balanced score as a meaningful miss. To support agreement on a pair, we require its entire 95% discrepancy interval inside ±10 pp.
-2. Some choice of **Bradley–Terry** (BT) strengths can describe the complete table, even with hindsight. It requires \(\operatorname{logit}P_{ij}=s_i-s_j\). The fitted differences must close around every loop.
-3. A **common ranking** improves or preserves performance against every opponent. This is strong stochastic transitivity. It permits a broader class of tables than BT. If A ranks above B, then \(P_{Ak}\ge P_{Bk}\) for every k.
+2. Some choice of **Bradley–Terry** (BT) strengths can describe the complete table, even with hindsight. It requires $\operatorname{logit}P_{ij}=s_i-s_j$. The fitted differences must close around every loop.
+3. A **common ranking** improves or preserves performance against every opponent. This is strong stochastic transitivity. It permits a broader class of tables than BT. If A ranks above B, then $P_{Ak}\ge P_{Bk}$ for every k.
 4. The **majority winners** can be ordered without a contradiction. A strict A beats B, B beats C, C beats A cycle rules this out. Errors in an odds forecast alone have no such implication.
 
 The first is a prediction task for a specified procedure. Even a correct population model can transfer poorly with noisy calibration. The last three are nested structural requirements on a finite table. None purports to exclude a scalar that encodes a lookup table or that summarizes just one chosen distribution. In constructed square tables we fill the other direction by complementation and put .5 on the diagonal. This is an assumption about seat exchange and an ex ante symmetric role lottery. We only observe one physical orientation for most pairs.
@@ -69,13 +69,13 @@ For S55 versus H55 both won 89 cells, only Sonnet won seven, only Haiku won one 
 
 ### What is forecast, and what is observed?
 
-The graph has five vertices, four edges and one connected component. Its number of independent closed comparisons is \(4-5+1=0\). On this star each strength is just the logit of a smoothed win rate. For w points in n games against the script,
+The graph has five vertices, four edges and one connected component. Its number of independent closed comparisons is $4-5+1=0$. On this star each strength is just the logit of a smoothed win rate. For w points in n games against the script,
 
-\[
+$$
 \tilde p_i=\frac{w_i+0.5}{n_i+1}, \qquad
 \hat P_{ij}=\frac{\tilde p_i(1-\tilde p_j)}
 {\tilde p_i(1-\tilde p_j)+(1-\tilde p_i)\tilde p_j}.
-\]
+$$
 
 The [analytic solution](historical.py) agrees numerically with `lab_ratings.ratings`. The graph can estimate each rating, yet **any four interior anchor probabilities fit perfectly** without the prior. The same four observations permit arbitrary probabilities, including a majority cycle, on the unplayed edges if we relax additivity. Appending random versus scripted simply adds another leaf.
 
@@ -92,7 +92,7 @@ These [prospective probabilities](results/historical_predictions.csv) were recor
 
 ![Historical anchor scores and inferred direct-match probabilities](figures/historical.png)
 
-The ceiling is severe. For a Bernoulli observation, information about a logit is \(p(1-p)\). At .96 that is 15.4% of its maximum at .5, before dependence or token cost. Only four S55 losses inform the upper tail, and 1.35% of the seed bootstraps give it a perfect record. The S55–H55 prediction moves from .727 without a prior to .713 with one draw, .681 with four and .639 with ten. This is a large sensitivity for a ranking unaffected by any single deletion.
+The ceiling is severe. For a Bernoulli observation, information about a logit is $p(1-p)$. At .96 that is 15.4% of its maximum at .5, before dependence or token cost. Only four S55 losses inform the upper tail, and 1.35% of the seed bootstraps give it a perfect record. The S55–H55 prediction moves from .727 without a prior to .713 with one draw, .681 with four and .639 with ten. This is a large sensitivity for a ranking unaffected by any single deletion.
 
 A standardized role can also change the estimated gap. H55 and S45 tie against the script on White. On Red they score .92 and .72. Using these two same-color contrasts as anchor evidence yields .500 and .804. This is a diagnostic of how the benchmark mix drives the estimate. White against White is absent from the fixture. The corresponding White-minus-Red difference in gains is −20 pp [−34, −6], with unadjusted block p = .0283 and Holm p = .340 across twelve role and order interactions. No interaction clears that familywise test. [Prior and role sensitivity](results/historical_sensitivity.csv) · [Interactions](results/historical_interactions.csv)
 
@@ -164,7 +164,7 @@ The shared reference is always the unmodified script. We use only its spokes for
 | [Local models](MODEL_PANEL.md) | Q4, Q1, Phi-4-mini-instruct (Phi), Q1 with forced keep (Q1K) vs script and a script mirror, 5001–5064 | Q4–Q1 primary and five further direct edges, 6000s | All direct outcomes before the single-reference freeze |
 | [Search](DESIGN.md) | One fixed-target optimization, common 3001–3032 training panel | Checkpoints vs script, frozen population and one another, 4001–4128 | Every evaluation shuffle and all non-target scores during selection |
 
-The [heuristics](policies.py) share observation-only code and deliberately vary attack, blocking, burn, trick timing, mulligan and curve rules. They can make crude combat mistakes. Each non-script policy takes the first physical seat when listed first in the fixed order. A seat reversal on the first 16 evaluation blocks preserves deck and initiative. The bots provide a controlled stress test with many edges. They cannot supply evidence of a language model's behavior.
+The [heuristics](policies.py) share observation-only code and deliberately vary attack, blocking, burn, trick timing, mulligan and curve rules. They can make crude combat mistakes. Each non-script policy takes the first physical seat when listed first in the fixed order. A seat reversal on the first 16 evaluation blocks preserves deck and initiative. We [repeat both seat assignments](SEATS.md) to measure how often the outcomes would change even with the original seating. The bots provide a controlled stress test with many edges. They cannot supply evidence of a language model's behavior.
 
 The [local controllers](LOCAL_DESIGN.md) use Q4_K_M quantization and llama.cpp b13793 on the existing GPU, thinking off, temperature .7, top-p .8, top-k 20, min-p 0 and 96 generated tokens at most. The grammar constructs a legal label prefix of up to 52 characters followed by the corresponding integer answer. It removes combat deselection, preserving other cancellations. Q1K also disallows taking a mulligan. These are constrained, stochastic players. Q1K shares Q1's weights. Phi ran with a sliding-window-attention warning. The adapter recorded request seeds, local message digests and usage. The script or other model receives its own observation only. The controller, grammar, runtime and caps jointly define the player.
 
@@ -172,7 +172,7 @@ We compare the following predictions.
 
 * **Marginal BT** is the historical formula applied to the balanced score. A coin, other priors and intuitive probabilities provide simple controls.
 * **Common role effect** retains one strength per actor. It uses offsets from complementary scripted mirrors and solves for each strength so its four role predictions average to its smoothed observed score. This separates the benefit of knowing the deck and initiative from the benefit of modeling individual styles.
-* **Role-specific star** fits a separate smoothed logit \(L_{i0}(r)\) versus the script in each role r. With \(r^*\) the opposite color and initiative, predict logit \(L_{i0}(r)-L_{j0}(r^*)-L_{00}(r)\). The last term corrects for counting the script's role advantage twice. We symmetrize the two mirror orientations. The marginal and individual-role fits use one virtual draw per fitted binomial cell. A role-varying forecast and its four-role average address different questions.
+* **Role-specific star** fits a separate smoothed logit $L_{i0}(r)$ versus the script in each role r. With $r^*$ the opposite color and initiative, predict logit $L_{i0}(r)-L_{j0}(r^*)-L_{00}(r)$. The last term corrects for counting the script's role advantage twice. We symmetrize the two mirror orientations. The marginal and individual-role fits use one virtual draw per fitted binomial cell. A role-varying forecast and its four-role average address different questions.
 * **More shared opponents** in the heuristic panel allow scalar, common-role and individual-role logistic regressions with the target pair removed. A fourth uses antisymmetric interactions of attack with block, burn with block and timing with attack. [Frozen features and regularization](botfit.py) provide a way to extrapolate. An unconstrained parameter for an unseen pairing would be unidentified. On the local panel, a separate [split-sample resource comparison](ALLOCATION.md) uses other direct games as shared opponents. Its formulas were frozen before those games, and it uses a later disjoint scoring subset.
 * A [secondary mirror experiment](DIFFICULTY.md) supplies a richer input. A separate script mirror on the test seed measures difficulty for each role. A slope fitted on calibration spokes shifts the role-star probability with this proxy. The intercept preserves the original role mean over the calibration mirror distribution. A one-seed shift is a negative control. A successful proxy can identify predictable shuffles without implying that ratings alone capture them.
 
@@ -210,7 +210,7 @@ A deterministic coordinate search changes the keep rule, attacks, burn, blocks, 
 
 ## 8. Power and cost
 
-**Simulations, independent of the observed game results.** The [original experiment](power.py) uses 20,000 replicates per condition, maximum Monte Carlo standard error .00354. In a fraction \(\rho\) of seeds the four games repeat a Bernoulli outcome instead of varying independently. Half of those common shocks share a uniform variate across both calibration players. This gives within-seed correlation \(\rho\), positive calibration covariance and a variance multiplier \(1+3\rho\) for a single rate. It deliberately simplifies deck heterogeneity, cap risk and model dependence. Opposing deck effects can also make blocking reduce variance. The following examples use \(\rho=.2\).
+**Simulations, independent of the observed game results.** The [original experiment](power.py) uses 20,000 replicates per condition, maximum Monte Carlo standard error .00354. In a fraction $\rho$ of seeds the four games repeat a Bernoulli outcome instead of varying independently. Half of those common shocks share a uniform variate across both calibration players. This gives within-seed correlation $\rho$, positive calibration covariance and a variance multiplier $1+3\rho$ for a single rate. It deliberately simplifies deck heterogeneity, cap risk and model dependence. Opposing deck effects can also make blocking reduce variance. The following examples use $\rho=.2$.
 
 | True script scores | Joint power at 64+64, −10 pp | At −20 pp | First equal block count tested with ≥80% power for −10 / −20 pp |
 |---|---:|---:|---:|
@@ -222,7 +222,7 @@ A deterministic coordinate search changes the keep rule, attacks, burn, blocks, 
 | .20 / .05 | .178 | .600 | 384 / 96 |
 | .05 / .05 | .092 | .351 | 1,024 / 256 |
 
-Each entry for equal blocks n means **n per spoke and n direct**. That is \(12n\) games and \(16n\) model seat-games. The test uses two-sided .025 conservatively. A negative shift means the first player does worse than the true BT transfer probability. Both signs, where feasible, and other correlations appear in the [transfer grid](results/power_transfer.csv) and [floor extension](results/power_floor.csv). These are coarse grid crossings. The .801 estimate is within one Monte Carlo standard error of .80.
+Each entry for equal blocks n means **n per spoke and n direct**. That is $12n$ games and $16n$ model seat-games. The test uses two-sided .025 conservatively. A negative shift means the first player does worse than the true BT transfer probability. Both signs, where feasible, and other correlations appear in the [transfer grid](results/power_transfer.csv) and [floor extension](results/power_floor.csv). These are coarse grid crossings. The .801 estimate is within one Monte Carlo standard error of .80.
 
 ![Simulated transfer and cycle power](figures/power.png)
 
