@@ -57,11 +57,8 @@ def schedule():
     return tasks
 
 
-def respond(client, url, name, task):
-    seed, category, ex, sample, (example, assigned, line, mode) = task
-    messages = render(ex, example, assigned, line)
+def sample_reply(client, url, name, messages, mode, sample):
     gr, k = grammar(messages[1]["content"], mode)
-    assert k == 2
     response = client.post(
         url,
         json=dict(
@@ -83,6 +80,18 @@ def respond(client, url, name, task):
     answer = data["choices"][0]["message"]["content"]
     match = ANSWER.search(answer or "")
     return dict(
+        rng=sample,
+        index=int(match[1]) if match and int(match[1]) < k else "",
+        input=data["usage"]["prompt_tokens"],
+        output=data["usage"]["completion_tokens"],
+        finish=data["choices"][0]["finish_reason"],
+    )
+
+
+def respond(client, url, name, task):
+    seed, category, ex, sample, (example, assigned, line, mode) = task
+    messages = render(ex, example, assigned, line)
+    return dict(
         model="Q4" if name == Q4 else "Q1",
         seed=seed,
         category=category,
@@ -91,19 +100,15 @@ def respond(client, url, name, task):
         example=example,
         assigned=assigned,
         line=line,
-        rng=sample,
-        index=int(match[1]) if match and int(match[1]) in [0, 1] else "",
-        input=data["usage"]["prompt_tokens"],
-        output=data["usage"]["completion_tokens"],
-        finish=data["choices"][0]["finish_reason"],
+        **sample_reply(client, url, name, messages, mode, sample),
     )
 
 
-def run(name):
+def dispatch(name, path, tasks, handler):
     import httpx
 
-    path = STUDY / "data" / ("probe4.csv" if name == Q4 else "probe1.csv")
-    tasks = schedule()
+    if path.exists():
+        raise FileExistsError(path)
     work = PRIVATE / path.stem
     work.mkdir(exist_ok=True, mode=0o700)
     token = secrets.token_hex(32)
@@ -124,7 +129,7 @@ def run(name):
         pool = stack.enter_context(ThreadPoolExecutor(2))
         with path.open("x") as f:
             for i, row in enumerate(
-                pool.map(lambda x: respond(client, url, name, x), tasks)
+                pool.map(lambda x: handler(client, url, name, x), tasks)
             ):
                 if i == 0:
                     writer = csv.DictWriter(
@@ -145,4 +150,5 @@ if __name__ == "__main__":
     model = parser.parse_args().model
     for key, name in [("Q4", Q4), ("Q1", Q1)]:
         if model in [key, "both"]:
-            run(name)
+            path = STUDY / "data" / ("probe4.csv" if name == Q4 else "probe1.csv")
+            dispatch(name, path, schedule(), respond)
