@@ -196,7 +196,9 @@ def rating_check(y):
 def predict(y, w):
     rates = y.mean((0, 2))
     p = star(rates, 100)
-    boot = w @ y.mean(2)
+    # Restore exact half-point totals before comparing ties. BLAS summation
+    # order otherwise turns equal bootstrap counts into apparent rank changes.
+    boot = np.rint((w @ y.mean(2)) * 200) / 200
     bb = star(boot, 100)
     lo, hi = ci(bb)
     ranks = rankdata(-boot, axis=1)
@@ -294,11 +296,28 @@ def heterogeneity(y, w):
         f = (1 - m).sum(axis=-2)
         return (f * (f - 1) / 2).sum(axis=(-1, -2))
 
-    rand = np.random.default_rng(RNG)
-    sim = []
-    for _ in range(40):
-        ix = rand.random((500, len(y), len(MODELS))).argsort(1)
-        sim.extend(overlap(y[ix, np.arange(4)]))
+    def permuted(z, seed):
+        rand = np.random.default_rng(seed)
+        sim = []
+        for _ in range(40):
+            ix = rand.random((500, len(z), len(MODELS))).argsort(1)
+            sim.extend(overlap(z[ix, np.arange(4)]))
+        return np.array(sim)
+
+    sim = permuted(y, RNG)
+    loo = []
+    for i, seed in enumerate(SEEDS):
+        z = np.delete(y, i, axis=0)
+        sample = permuted(z, RNG + seed)
+        loo.append(
+            dict(
+                omitted=seed,
+                pairs=overlap(z),
+                null_mean=sample.mean(),
+                p_upper=(1 + np.sum(sample >= overlap(z))) / (len(sample) + 1),
+            )
+        )
+    write_csv(OUT / "historical_overlap_loo.csv", loo)
     failures = (1 - y).sum(1)
     return dict(
         failures_per_cell=np.bincount(failures.astype(int).ravel(), minlength=5),
