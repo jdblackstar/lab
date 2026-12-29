@@ -5,6 +5,7 @@ from itertools import combinations
 import sys
 
 import numpy as np
+from scipy.special import expit
 from scipy.stats import binomtest, rankdata
 
 from common import (
@@ -172,7 +173,7 @@ def pairs(y, w):
     return out
 
 
-def rating_check(y):
+def observations(y):
     games = []
     for si, seed in enumerate(SEEDS):
         for i, name in enumerate(NAMES):
@@ -186,11 +187,74 @@ def rating_check(y):
                         seed,
                     )
                 )
-    actual = lab.ratings(games, anchor="scripted")
+    return games
+
+
+def rating_check(y):
+    actual = lab.ratings(observations(y), anchor="scripted")
     np.testing.assert_allclose(
         [actual[m] for m in NAMES], SCALE * skill(y.mean((0, 2)), 100), atol=0.001
     )
     return actual
+
+
+def anchor_check(y):
+    """Distinguish subtracting an Elo constant from moving the pseudo-games."""
+    games = observations(y)
+    panels = [games] + [[g for g in games if g.cluster != s] for s in SEEDS]
+    names = (*NAMES, "scripted")
+    edges = [(NAMES[j], NAMES[i]) for i, j in COMPS]
+    rows, omissions = [], []
+    for prior in (1, 4, 10):
+        center = star(y.mean((0, 2)), 100, prior)
+        for h, anchor in enumerate(names):
+            fits = [lab.ratings(g, anchor=anchor, prior=prior) for g in panels]
+            logits = np.array([[r[a] for a in names] for r in fits]) / SCALE
+            # Verify every fitted first-order condition, including the extra
+            # pseudo-results against the chosen reference on the same graph.
+            wins = y.sum(2)
+            total = np.vstack((wins.sum(0), wins.sum(0) - wins))
+            n = np.array([100] + [96] * len(SEEDS))[:, None]
+            residual = total - n * expit(logits[:, :-1] - logits[:, -1:])
+            score = np.column_stack([residual, -residual.sum(1)])
+            draws = prior * (0.5 - expit(logits - logits[:, h, None]))
+            draws[:, h] = -draws.sum(1)
+            np.testing.assert_allclose(score + draws, 0, atol=1e-5)
+            assert np.all(logits[:, h] == 0)
+            i, j = np.array(COMPS).T
+            forecasts = expit(logits[:, j] - logits[:, i])
+            if anchor == "scripted":
+                np.testing.assert_allclose(forecasts[0], center[j, i], atol=1e-6)
+            for k, (a, b) in enumerate(edges):
+                z = forecasts[1:, k]
+                rows.append(
+                    dict(
+                        prior=prior,
+                        anchor=anchor,
+                        first=a,
+                        second=b,
+                        p=round(forecasts[0, k], 9),
+                        change_from_script=round(
+                            forecasts[0, k] - center[j[k], i[k]], 9
+                        ),
+                        loo_min=round(z.min(), 9),
+                        loo_max=round(z.max(), 9),
+                    )
+                )
+            for seed, vals in zip(SEEDS, forecasts[1:], strict=True):
+                omissions.append(
+                    dict(
+                        prior=prior,
+                        anchor=anchor,
+                        omitted=seed,
+                        **{
+                            f"{a}_vs_{b}": round(v, 9)
+                            for (a, b), v in zip(edges, vals, strict=True)
+                        },
+                    )
+                )
+    write_csv(OUT / "historical_anchors.csv", rows)
+    write_csv(OUT / "historical_anchor_loo.csv", omissions)
 
 
 def predict(y, w):
@@ -335,6 +399,7 @@ def heterogeneity(y, w):
 
 def main():
     rows, _, y = load()
+    anchor_check(y)
     w = block_weights(len(y), 50000)
     write_csv(OUT / "historical_paired.csv", pairs(y, w))
     results = dict(

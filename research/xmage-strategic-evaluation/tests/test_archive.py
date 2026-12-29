@@ -80,3 +80,41 @@ def test_receipt_accounting_and_pilot_totals():
                 losses(m["reaudited_wins"] / m["reaudited"], row["p"]),
                 [row["brier"], row["log"]],
             )
+
+
+def test_anchor_effect_is_a_penalty_change_not_a_change_of_reference_level():
+    from common import csv_rows
+    from scipy.optimize import minimize
+    from scipy.special import expit
+
+    rows = csv_rows(OUT / "historical_anchors.csv")
+    omitted = csv_rows(OUT / "historical_anchor_loo.csv")
+    assert len(rows) == 90 and len(omitted) == 375
+    wins = load()[2].sum((0, 2))
+    names = (*NAMES, "scripted")
+    for weight, anchor in product((1, 4, 10), names):
+        # In this independent implementation the script is ALWAYS fixed at zero.
+        # Only the identity of the player in the penalty term changes.
+        def nll(s):
+            theta = np.append(s, 0.0)
+            d = theta - theta[names.index(anchor)]
+            return (100 * np.logaddexp(0, s) - wins * s).sum() + weight * np.log(
+                np.cosh(d / 2)
+            ).sum()
+
+        sol = minimize(nll, np.zeros(4), method="BFGS")
+        assert sol.success or np.linalg.norm(sol.jac) < 1e-4
+
+        def select(row):
+            return int(row["prior"]) == weight and row["anchor"] == anchor
+
+        for r in filter(select, rows):
+            a, b = r["first"], r["second"]
+            p = expit(sol.x[NAMES.index(a)] - sol.x[NAMES.index(b)])
+            np.testing.assert_allclose(float(r["p"]), p, atol=3e-6)
+            z = [float(e[a + "_vs_" + b]) for e in filter(select, omitted)]
+            assert (
+                len(z) == 25
+                and min(z) == float(r["loo_min"])
+                and max(z) == float(r["loo_max"])
+            )

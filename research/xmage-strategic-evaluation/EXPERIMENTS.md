@@ -265,3 +265,13 @@ For negative controls, copied only the relevant transcript into each of two temp
 ### 12:11 · Physical-seat reversal complete
 
 The second orientation of the heuristic validation panel finished at 12:11:30. Verified 1,344 audited games, 642,374 decisions, 21 pairings on the same 16 seeds and four roles, no technical errors or retries. [Ledger](data/seats.csv) SHA-256 `c2e38d604b72741a698a1acebae81dec996089a5c274215b8913de00ab0fec1d`. Original orientation validation is still running. Started `./local.sh arena.py repeat_a --workers 2` at 12:11:38. No validation scores inspected.
+
+### 12:12–12:13 · Integration check with unequal coverage
+
+In a separate scratch directory, exercised the scoring pipeline on **synthetic** heuristic and model panels with 64 calibration blocks, 64 primary direct blocks and 48 secondary ones. Checked the conditional fit, pooled role fit, seed controls, split-sample acquisition, controller choice, ordering audit and joint endpoints together. The 87 files in that sandbox are diagnostics only. For example, the acquisition comparison used exactly 20 fit and 28 test blocks, the mirror sensitivity had 48 direct omissions, and the primary dependence estimate kept all 64 seeds. No simulated rows entered the study games.
+
+### 12:55–12:58 · Is the package's reference player just a choice of zero?
+
+Post hoc numerical sensitivity, motivated by the anchor prior in the package. Held all the original 400 observations fixed and tried every **observed** anchor at each of the already used prior weights 1, 4 and 10. The ordinary CLI's default random player is absent on this graph. No extra random-vs-script data were needed or combined. The original script-anchored forecast file remains the one nominated before checking results.
+
+Using one draw, the S55–H55 forecast varied from .661454 to .728583. The endpoints anchor S55 and H55 respectively. The corresponding ranges across the 25 individual omissions were .539786–.704269 and .630619–.776852. At a deliberately heavy ten draws, S55 as reference gave .473990, below .5 even after **every** individual deletion. The script reference gave .639241. This is sensitivity to the placement of the virtual draws. No game result or unregularized observation changed. Verified the score equations for all 390 fits (15 full and 375 omissions) to absolute tolerance 1e−5 and independently minimized the penalized logistic loss with the script origin fixed for all 15 full-data settings. The pair probabilities agreed within 3e−6. All four archive tests passed, including the new optimizer comparison. The baseline regeneration now matched 29 files byte for byte, with the same two private summary exceptions.

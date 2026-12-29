@@ -23,6 +23,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Question | Source and main tables |
 |---|---|
 | Can I match the original Claude numbers? | [400 public rows](../../environments/xmage_poc/examples/scripted-v1-100-game-results.csv), [historical.py](historical.py), [per-seed omissions](results/historical_loo.csv), [predictions](results/historical_predictions.csv) |
+| What changes when the reference moves? | [Package refits with different anchors](results/historical_anchors.csv) and [complete omission grid](results/historical_anchor_loo.csv) |
 | Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
 | Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |

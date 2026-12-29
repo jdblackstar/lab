@@ -44,6 +44,8 @@ print(s / (s + h))  # 0.713305...
 
 Multiplying natural-log strength by $400/\log(10)$ gives the usual Elo units here. There is no online update constant. This package fits all games together. The virtual draw makes an unbeatable player finite. It supplies no evidence that the merit model holds. Moving the prior from one draw to ten changes the example forecast to .639. If you change anchor while still attaching pseudo-games to it, you can alter more than the origin.
 
+Try subtracting S55's fitted score from every rating. Every pairwise difference stays the same. Now *refit* with S55 as the anchor. Its virtual draws are against H45, S45, H55 and the script. With one draw on each edge that [drops the prediction](results/historical_anchors.csv) from .713 to .661. With ten draws per edge the prediction drops from .639 to .474, switching favorites. Intuitively, you just declared many artificial ties involving the player with only four real losses. If you store a single number per model in a database, version the penalty and its anchor with that number.
+
 ### Why the old graph cannot check the model
 
 Try writing a strength beside each of the four Claude players that matches its script rate. You can always do it for interior rates. You have used four numbers to fit four independent edge means. No equation remains to check.
