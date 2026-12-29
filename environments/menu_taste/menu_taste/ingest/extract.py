@@ -47,7 +47,8 @@ hors d'oeuvres at a plated dinner, a family-style main at a seated dinner, a car
 "host_choice" when the client selects some items when booking (set select_count).
 - Mark dietary tags only when the menu states them (V, VG, GF, DF, etc.). Use role \
 "dietary_alternate" for items offered only to guests with restrictions, "kids" for a \
-children's meal, "upgrade" for optional add-ons.
+children's meal (even if boxed), "boxed_lunch" for other boxed lunches, and "upgrade" \
+for optional add-ons. Treat meal labels as headings; list only named foods as items.
 - Drinks: signature cocktails, wine pairings, beer, non-alcoholic drinks, coffee service \
 and bar packages are their own sections. A wine paired with a course goes in that item's \
 pairing field instead.

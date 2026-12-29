@@ -28,7 +28,8 @@ def _rx(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.IGNORECASE)
 
 
-_KIDS = _rx(r"\b(kids?['’]?|children(['’]?s)?)[- ](menu|meals?)\b")
+_KIDS = _rx(r"\b(kid(s['’]?|['’]s)?|children(['’]?s)?)[- ](menu|meals?)\b")
+_BOXED_LUNCH = _rx(r"\bboxed[- ]lunch(es)?\b")
 
 HEADER_WORDS = _rx(
     r"\b(small bites?|bites|h/?d'?s?|hors d'?oeuvres|canap[eé]s|amuse|passed|tray|stationa?r?y|"
@@ -102,6 +103,8 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
         _rx(r"\b(served with|included (in|with)|each box contains)\b"),
         {"course": Course.other, "action": "attach"},
     ),
+    (_KIDS, {"course": Course.kids, "role": ItemRole.kids}),
+    (_BOXED_LUNCH, {"course": Course.main, "role": ItemRole.boxed_lunch}),
     (
         _rx(
             r"\b(veg\.?|vegetarian|vegan|allergy)[\w\s/&.-]*\b(entr[eé]e|option|opt|meal)\b|\bveg(etarian)?\s*opt|"
@@ -120,7 +123,6 @@ _COURSE_RULES: list[tuple[re.Pattern, dict]] = [
         ),
         {"course": Course.hors_doeuvres},
     ),
-    (_KIDS, {"course": Course.kids, "role": ItemRole.kids}),
     (_rx(r"\breception\b"), {"course": Course.hors_doeuvres}),
     (
         _rx(r"\b(grazing|board|cheese station|crudit[eé]s?|mezze)\b"),
@@ -180,20 +182,25 @@ def _only_header_words(text: str) -> bool:
     return bool(words) and all(w in MIXED_CASE_HEADER_VOCAB for w in words)
 
 
+def _is_meal_header(text: str) -> bool:
+    # "Kids Menu - Boxed Lunch" is all heading. In "Kids Meal: Mini Pizza
+    # Platter", the word "Platter" alone doesn't make the rest a service label.
+    service, found = _KIDS.subn("", text, count=1)
+    if not found:
+        service, found = _BOXED_LUNCH.subn("", text, count=1)
+    if not found:
+        return False
+    service = service.strip(" :-–")
+    service = re.sub(
+        r"[- ](breakfast|brunch|lunch(es)?|dinner)$", "", service, flags=re.I
+    )
+    return not service or any(p.fullmatch(service) for p, _ in _SERVICE_RULES)
+
+
 def looks_like_header(text: str, description: str = "") -> bool:
     """A header has header vocabulary and reads like a label, not a dish."""
     t = clean_header(text)
-    # "Plated Kids Menu" and "Kids Menu - Plated" are both section labels.
-    service, kids = _KIDS.subn("", t, count=1)
-    if kids:
-        service = service.strip(" :-–")
-        if (
-            not service
-            or any(p.fullmatch(service) for p, _ in _SERVICE_RULES)
-            or _is_service_label(service)  # compound labels such as "Boxed Lunch"
-        ):
-            return True
-    if _DISPLAY_HEADER.fullmatch(t):
+    if _is_meal_header(t) or _DISPLAY_HEADER.fullmatch(t):
         return True
     if not t or not HEADER_WORDS.search(t):
         return False
@@ -202,6 +209,9 @@ def looks_like_header(text: str, description: str = "") -> bool:
     all_caps = bool(letters) and all(c.isupper() for c in letters)
     if all_caps or _CONTINUES.match(t):
         return True
+    # A named platter with its own description is a dish in the current section.
+    if description and t.lower().endswith(" platter"):
+        return False
     # Mixed-case labels ("Passed Canapés", "Late Night Snack") use only header words, so
     # "Zorbleberry Moon Bar" and "Breakfast Zorble Buns" stay dishes.
     return _only_header_words(t)
@@ -223,9 +233,7 @@ def classify_header(text: str) -> HeaderInfo:
     return HeaderInfo(service=service, selection=selection, **fields)
 
 
-_INLINE = re.compile(
-    r"^(?P<head>[^a-z]{4,}?)\s*(?:\s[-–]\s?|:\s*|\s?[-–]\s)(?P<rest>.+)$"
-)
+_INLINE = re.compile(r"^(?P<head>.{4,}?)(?:\s[-–]|:|[-–]\s)(?P<rest>.+)$")
 
 
 def _is_service_label(text: str) -> bool:
@@ -236,12 +244,22 @@ def _is_service_label(text: str) -> bool:
 def split_inline_header(title: str) -> tuple[str | None, str]:
     """'SALAD COURSE: Frisée' -> ('SALAD COURSE', 'Frisée')."""
     m = _INLINE.match(title)
+    if not m or _is_meal_header(clean_header(title)):
+        return None, title
+    # A dash may be part of the label: "Kids Menu - Boxed Lunch: Wrap".
+    label, _, dish = title.partition(":")
+    if dish.strip() and _is_meal_header(clean_header(label)):
+        return label.strip(), dish.strip()
+    head, rest = m.group("head").strip(), m.group("rest").strip()
+    if not rest:
+        return None, title
+    if _is_meal_header(clean_header(head)):
+        return head, rest
     # "CANAPÉS - PASSED" is one header, not a header and a dish.
     if (
-        m
-        and looks_like_header(m.group("head"))
-        and m.group("rest").strip()
-        and not _is_service_label(_CLOCK.sub("", m.group("rest")))
+        head.isupper()
+        and looks_like_header(head)
+        and not _is_service_label(_CLOCK.sub("", rest))
     ):
-        return m.group("head").strip(), m.group("rest").strip()
+        return head, rest
     return None, title

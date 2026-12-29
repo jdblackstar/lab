@@ -1,5 +1,6 @@
 """Spreadsheet rows of (title, description) pairs with headers inline. All data invented."""
 
+from menu_taste.cloze import cloze_questions
 from menu_taste.ingest.grid import (
     import_grid,
     load_scrub_terms,
@@ -176,15 +177,74 @@ def test_mixed_case_headings_keep_dishes_and_kids_meals_distinct():
     assert menu.sections[6].service is ServiceStyle.family_style
 
 
-def test_boxed_lunch_kids_heading_ends_the_main_section():
-    for heading in ("BOXED LUNCH KIDS MENU", "Kids Menu - Boxed Lunch"):
-        menu, _ = parse_row(
-            _row("PLATED DINNER", "Roast Chicken", heading, "Kids Pizza"), menu_id="m"
-        )
+def test_boxed_lunch_and_kids_meal_labels_are_not_dishes():
+    menu, _ = parse_row(
+        _row(
+            "Boxed Lunches",
+            "Pesto Wrap",
+            "Oatmeal Cookies",
+            "Kid’s Meal",
+            ("Pizza Platter", "mushrooms and peppers"),
+            "Buttered Noodles",
+            "Boxed Lunch: Turkey Sandwich",
+            ("Kids Meal: Mini Pizza Platter", "mozzarella and tomato sauce"),
+            "Delivery Mains",
+            "Braised Lamb",
+        ),
+        menu_id="m",
+    )
+    assert _sections(menu) == [
+        (Course.main, ["Pesto Wrap"]),
+        (Course.dessert, ["Oatmeal Cookies"]),
+        (Course.kids, ["Pizza Platter", "Buttered Noodles"]),
+        (Course.main, ["Turkey Sandwich"]),
+        (Course.kids, ["Mini Pizza Platter"]),
+        (Course.main, ["Braised Lamb"]),
+    ]
+    assert menu.sections[0].items[0].role is ItemRole.boxed_lunch
+    assert all(i.role is ItemRole.kids for i in menu.sections[2].items)
+    assert menu.sections[4].items[0].description == "mozzarella and tomato sauce"
+
+    other, _ = parse_row(
+        _row("Mains", "Grilled Trout", "Dessert", "Apple Pie"), menu_id="n"
+    )
+    questions = cloze_questions([menu, other], num_options=2, min_menu_items=1)
+    eligible = {"Braised Lamb", "Grilled Trout"}
+    assert {q.target.name for q in questions} == eligible
+    assert {i.name for q in questions for i in q.options} == eligible
+
+
+def test_preordered_boxed_lunch_stays_boxed():
+    menu, _ = parse_row(
+        _row(
+            "Boxed Lunches",
+            "PRE-ORDERED ENTREES",
+            "Turkey Sandwich",
+            "Each Box Contains",
+            "Oatmeal Cookie",
+        ),
+        menu_id="m",
+    )
+    assert menu.service is ServiceStyle.drop_off
+    assert menu.event.meal_period.value == "lunch"
+    assert menu.sections[0].selection is SelectionMode.guest_choice
+    assert [i.name for i in menu.items()] == ["Turkey Sandwich", "Oatmeal Cookie"]
+    assert all(i.role is ItemRole.boxed_lunch for i in menu.items())
+
+
+def test_boxed_kids_meals_do_not_change_plated_dinner_service():
+    for cells in (
+        ("BOXED LUNCH KIDS MENU", "Kids Pizza"),
+        ("Kids Menu - Boxed Lunch", "Kids Pizza"),
+        ("Kids Menu - Boxed Lunch: Kids Pizza",),
+    ):
+        menu, _ = parse_row(_row("PLATED DINNER", "Roast Chicken", *cells), menu_id="m")
         assert _sections(menu) == [
             (Course.main, ["Roast Chicken"]),
             (Course.kids, ["Kids Pizza"]),
         ]
+        assert menu.service is menu.sections[0].service is ServiceStyle.plated
+        assert menu.event.meal_period.value == "dinner"
         assert menu.sections[1].service is ServiceStyle.drop_off
         assert menu.sections[1].items[0].role is ItemRole.kids
 
