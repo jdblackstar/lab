@@ -203,6 +203,24 @@ The [ordering analysis](ORDER.md) asks for the smallest correction to the worst 
 
 Real edge estimates have sampling error. If three true matchups are fair, there are eight equally likely strict direction patterns in the absence of ties and dependence. Two form a cycle. Searching a big tournament makes it even easier to find an apparent loop. To certify one we require simultaneous evidence on its sides. We also distinguish a pattern chosen on calibration data and then independently tested from one first noticed in a noisy validation matrix.
 
+### Turn an absence of evidence into a testable negative claim
+
+The most promising cycle in our first heuristic validation was Race → Swarm → Guard → Race. Its weakest link was Swarm over Guard at .486. Can we say that **no** cycle, even a longer one, has at least .55 on every arrow?
+
+Fix an order before playing the next sample. To get back to where you started in a loop, at least once a lower-ranked player must beat a higher-ranked one. If we can establish that every such backward score is below .55, we have ruled out that entire class of cycles. Smaller cycles remain possible. Requiring the order in advance matters. We used that first tournament to pick an order and [different games to test it](REMATCH.md).
+
+Here is the arithmetic on the original data, solely as an illustration. For Guard against Swarm, count the fraction of four games won on each shuffle.
+
+| Guard's block score | 0 | .25 | .50 | .75 | 1 |
+|---|---:|---:|---:|---:|---:|
+| Number of shuffles | 1 | 8 | 105 | 11 | 3 |
+
+Guard scored .514, but a striking 105 of 128 blocks were exactly half. Using only the overall mean and score range discards that information. Suppose Guard's true score were at most .45. For a block score $X$, the factor $0.5 + 0.5X/.45$ would have expectation at most one. Multiply the 128 observed factors, using the counts above as exponents. You get **1,936.6**. Under independent blocks, the expectation of the product is also at most one. A nonnegative random quantity with mean at most one reaches 1,936.6 with probability at most 1/1,936.6. Otherwise those events alone would contribute more than one to its expectation.
+
+We average four such products with different fixed coefficients to handle different amounts of variation. Choosing the most impressive product after seeing a table would spoil the argument. So would publishing a p-value from the table we used to pick the order.
+
+Finally, why does looking for *any* violation need a multiple-testing correction while establishing that *all* backward scores are sufficiently small can use the **largest** individual p-value? In the second case, if the claim is false, at least one required test is facing a true null. To make a false overall claim you must reject that particular true null. The same logic works when you need every prediction to lie inside a tolerance. It does not give simultaneous guarantees for an arbitrary subset you choose to discuss later.
+
 ### Why roles and seats complicate the picture
 
 A row for A on White and playing first against B must correspond to B on **Red and drawing first** against A. Swapping only the names changes the comparison. Even after balancing, reversing the score in a matrix assumes that exchanging the physical seats would preserve the relevant distribution. A seed controls shuffles, yet does not force perfect reproducibility. An order-sensitive prompt or a difference in physical-seat behavior can still matter.

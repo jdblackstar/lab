@@ -100,3 +100,14 @@ def test_order_direction_omissions_and_intersection_union():
         assert r["worst_backward"] == pytest.approx(1 - v[2])
     x[:, 1] = 0.75
     assert analyze()[0]["order_p"] == 1
+
+
+def test_worked_example_uses_actual_seed_distribution():
+    from botfit import PAIRS, panel
+    from common import HERE
+
+    text = (HERE / "TEACH_ME.md").read_text()
+    y = panel("test", 2001, 128, PAIRS)[:, PAIRS.index(("Guard", "Swarm"))]
+    counts = np.bincount(y.sum(1).astype(int))
+    assert "| Number of shuffles | " + " | ".join(map(str, counts)) + " |" in text
+    assert f"{np.prod(0.5 + 0.5 * y.mean(1) / 0.45):,.1f}" in text
