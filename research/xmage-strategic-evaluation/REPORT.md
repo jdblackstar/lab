@@ -102,6 +102,8 @@ There are 61 cells where all four won, 22 with one loss, 13 with two, three with
 
 ![Coincident historical losses by shuffle and role](figures/shared_losses.png)
 
+As a retrospective sensitivity, I allowed every matched seed and role its own unknown difficulty. Under independent logistic responses to this difficulty, conditioning on **how many** players beat the script removes it. The [conditional scalar fit](MATCHED.md) uses only the 38 non-unanimous cells. It predicts S55 over H55 at .709 [.457, .869], close to marginal BT, and H55 over H45 at .813 [.608, .935], five points higher. Five of the [six fitted gaps](results/matched_history_forecasts.json) widen. The fit uses one strength for each controller, and these four players' win totals and the histogram of winners per cell are sufficient. It cannot represent pair-specific overlap. Interpreting the odds as direct game probabilities is a separate, unverified assumption.
+
 Can we anticipate some of these losses with a cheap control? I ran both scripts on the same 25 seeds and roles in v5, with no access to the archived outcomes during play. The two orientations agreed after exchanging sides in all 100 games. The script playing White scored .40 on play and .44 on draw, contrary to my expected White advantage. Each of the four historical models fared worse on the 50 cells where its same-role script lost.
 
 | Model | Win rate where its script won | Where its script lost |
@@ -173,6 +175,7 @@ The [local controllers](LOCAL_DESIGN.md) use Q4_K_M quantization and llama.cpp b
 We compare the following predictions.
 
 * **Marginal BT** is the historical formula applied to the balanced score. A coin, other priors and intuitive probabilities provide simple controls.
+* **Conditional strength** uses the [same matching idea as the historical sensitivity](MATCHED.md) with a fixed quadratic penalty for separation. It treats relative strengths from matched outcomes as a direct log-odds forecast. This late comparison is restricted to 2065–2128 for heuristics, and uses the full common prefix for direct model play.
 * **Common role effect** retains one strength per actor. It uses offsets from complementary scripted mirrors and solves for each strength so its four role predictions average to its smoothed observed score. This separates the benefit of knowing the deck and initiative from the benefit of modeling individual styles.
 * A [pooled control](POOLED.md) instead fits the two common role offsets and all the strengths jointly using the same spokes and mirror. We added this after seeing the heuristic calibration panel. By then the first validation games were running. For this comparison alone we therefore use only blocks 2017–2128, none of which had begun when these fitted forecasts were frozen. All local direct blocks qualify.
 * **Role-specific star** fits a separate smoothed logit $L_{i0}(r)$ versus the script in each role r. With $r^*$ the opposite color and initiative, predict logit $L_{i0}(r)-L_{j0}(r^*)-L_{00}(r)$. The last term corrects for counting the script's role advantage twice. We symmetrize the two mirror orientations. The marginal and individual-role fits use one virtual draw per fitted binomial cell. A role-varying forecast and its four-role average address different questions.

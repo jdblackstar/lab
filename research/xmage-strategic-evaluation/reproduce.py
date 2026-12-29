@@ -53,6 +53,7 @@ def rebuild(tmp, *, baseline=False):
         "cancel_results",
     ):
         run(f"{name}.py")
+    run("matched.py", "history", "--freeze")
     if baseline:
         run(
             "-c",
@@ -67,6 +68,8 @@ def rebuild(tmp, *, baseline=False):
         run("difficulty.py", "bot")
         run("pooled.py", "bot", "--freeze")
         run("pooled.py", "bot")
+        run("matched.py", "bot", "--freeze")
+        run("matched.py", "bot")
         run("bot_results.py")
         run("repeats.py")
         run("model_choice.py", "freeze")
@@ -74,6 +77,8 @@ def rebuild(tmp, *, baseline=False):
         run("difficulty.py", "local")
         run("pooled.py", "local", "--freeze")
         run("pooled.py", "local")
+        run("matched.py", "local", "--freeze")
+        run("matched.py", "local")
         run("local_results.py")
         run("model_choice.py", "results")
         run("difficulty.py", "results")

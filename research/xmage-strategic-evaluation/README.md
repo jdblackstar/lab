@@ -32,6 +32,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | How much information can a budget buy? | [Simulated power](results/power_transfer.csv), [cycle power](results/power_cycles.csv), [agreement](results/precision.csv), [price scenarios](results/cost_designs.csv) |
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
 | Which local requests were counted? | [Successful responses, tokens and prompts without replies](results/local_usage.csv), with separate counts for technical restarts and decision probes |
+| Does accounting for matched shuffles help? | [Conditional model](MATCHED.md), [historical predictions](results/matched_history_forecasts.json), [heuristic](results/matched_bot.json) and [local](results/matched_local.json) tests |
 
 ### Record format
 
@@ -79,6 +80,7 @@ set -e
 .venv/bin/python population.py
 .venv/bin/python difficulty.py bot
 .venv/bin/python pooled.py bot --freeze
+.venv/bin/python matched.py bot --freeze
 # Freeze the calibration outputs here.
 ./local.sh arena.py test --workers 8
 ./local.sh arena.py seats --workers 8
@@ -86,6 +88,7 @@ set -e
 ./local.sh arena.py repeat_b --workers 8
 .venv/bin/python bot_results.py
 .venv/bin/python pooled.py bot
+.venv/bin/python matched.py bot
 .venv/bin/python repeats.py
 
 ./local.sh optimize.py train --workers 4
@@ -122,6 +125,7 @@ done
 .venv/bin/python localfit.py
 .venv/bin/python difficulty.py local
 .venv/bin/python pooled.py local --freeze
+.venv/bin/python matched.py local --freeze
 # Freeze all direct probabilities before the first direct game.
 ./local.sh local_models.py target4
 .venv/bin/python trace_data.py target4
@@ -133,6 +137,7 @@ do
 done
 .venv/bin/python local_results.py
 .venv/bin/python pooled.py local
+.venv/bin/python matched.py local
 .venv/bin/python model_choice.py results
 .venv/bin/python difficulty.py results
 .venv/bin/python allocation.py
