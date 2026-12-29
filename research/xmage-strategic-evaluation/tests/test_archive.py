@@ -1,12 +1,27 @@
 """Numerical reproduction of private-archive results from disclosable totals."""
 
 import json
+from itertools import product
 import numpy as np
 from archives import discrete_ci, iid_sum
 from common import OUT, losses
 from historical import NAMES, MODELS, PRICES, load
+from openings import sample_law
 
 ARCHIVE = json.loads((OUT / "archives.json").read_text())
+
+
+def test_mirror_sampling_matches_explicit_seed_draws():
+    cells = [0, 0.125, 0.5, 0.5, 1]
+    scores, mass = sample_law(cells, 3)
+    actual = [sum(x) / 3 for x in product(cells, repeat=3)]
+    expected = [(np.asarray(actual) == s).mean() for s in scores]
+    np.testing.assert_allclose(mass, expected)
+    report = json.loads((OUT / "mirror_sampling.json").read_text())
+    # New panel counts from the four script-mirror tables.
+    support, probs = sample_law([0] * 87 + [0.5] * 84 + [1] * 149, 25)
+    assert np.isclose(probs @ support, report["fresh"])
+    assert np.isclose(probs[support <= 0.42].sum(), report["at_or_below_old"])
 
 
 def test_exact_resampling_from_block_counts():

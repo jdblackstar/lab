@@ -107,6 +107,68 @@ def coefficient(z, y, w):
     )
 
 
+def sample_law(blocks, n):
+    """Exact empirical law for n independent draws of a whole script mirror.
+
+    A seed contributes four games after reorienting every score to White.
+    Doubled points are integers from 0 to 8, including possible draws.
+    """
+    scores = np.asarray(blocks) * 8
+    np.testing.assert_array_equal(scores, scores.round())
+    counts = np.bincount(scores.astype(int), minlength=9)
+    law = np.polynomial.polynomial.polypow(counts / len(scores), n)
+    return np.arange(len(law)) / (8 * n), law
+
+
+def ranges():
+    """Post hoc check of how unusual the historical seed range looks in v5."""
+    from botfit import TRAIN
+
+    grouped = {}
+    rows = []
+    for key, start, n in [
+        ("mirror_archive", 7, 25),
+        ("train", 1001, 64),
+        ("mirror_bots", 2001, 128),
+        ("mirror", 5001, 64),
+        ("mirror_direct", 6001, 64),
+    ]:
+        x = panel(key, start, n, TRAIN if key == "train" else MIRROR)[:, -1]
+        w = difficulty(x)[:, :2]
+        grouped[key] = w.mean(1)
+        rows.append(
+            dict(
+                start=start,
+                blocks=n,
+                white_play=w[:, 0].mean(),
+                white_draw=w[:, 1].mean(),
+                white=w.mean(),
+                swap_disagreement=np.mean(x != 1 - x[:, ::-1]),
+                play_draw_disagreement=np.mean(w[:, 0] != w[:, 1]),
+            )
+        )
+    write_csv(OUT / "mirror_ranges.csv", rows)
+    old = grouped.pop("mirror_archive")
+    new = np.concatenate(list(grouped.values()))
+    fresh, probs = sample_law(new, len(old))
+    q = [0.025, 0.5, 0.975]
+    values = fresh[np.searchsorted(probs.cumsum(), q)]
+    write_json(
+        OUT / "mirror_sampling.json",
+        dict(
+            old=old.mean(),
+            fresh=new.mean(),
+            fresh_blocks=len(new),
+            sample_size=len(old),
+            at_or_below_old=probs[fresh <= old.mean()].sum(),
+            sample_quantiles=values,
+            quantiles=q,
+            bootstrap_se=np.sqrt(new.var() / len(old)),
+            four_iid_se=np.sqrt(new.mean() * (1 - new.mean()) / (4 * len(old))),
+        ),
+    )
+
+
 def historical():
     _, _, y = load()
     m = panel("mirror_archive", 7, 25, MIRROR)[:, 0]
@@ -187,3 +249,4 @@ if __name__ == "__main__":
     if args.extract:
         record(args.compare_private)
     historical()
+    ranges()

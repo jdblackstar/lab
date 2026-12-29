@@ -92,6 +92,19 @@ Draw 25 seed IDs with replacement. Use the *same* sampled IDs for all four roles
 
 Now delete one seed at a time instead. Omitting 27 drops the fitted probability to .596. Omitting 14 raises it to .764. No single deletion changes the winner by point estimate. This is a useful influence diagnostic and no guarantee of stability under replacing many seeds, changing decks or changing opponents.
 
+An exact bootstrap can be small. In 320 fresh [script mirrors](results/mirror_ranges.csv), White lost both play orders on 87 seeds, split on 84 and won both on 149. Repeating them with the physical seats swapped reproduced every winner. The distribution of points on a single new seed, in units of two decisive games, is therefore approximated by [87, 84, 149] divided by 320. Convolution adds independent draws from a discrete distribution. We can compute all possible totals over a sample of 25 seeds without simulating each game.
+
+```python
+import numpy as np
+one = np.array([87, 84, 149]) / 320
+law = np.array([1.0])
+for _ in range(25):
+    law = np.convolve(law, one)
+print(law[:22].sum())  # P(21 or fewer points out of 50) ≈ 0.02455
+```
+
+The threshold .42 comes from running the script mirror on the **historical** 25 seeds. We noticed it after seeing those outcomes. This quantifies sensitivity to the sampled deals, with no preregistered test of whether the original sample was unusual.
+
 ## 4. Separate fit uncertainty from forecast performance
 
 Once a forecast has been frozen there are two legitimate questions.

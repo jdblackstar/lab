@@ -157,3 +157,9 @@ Recorded [a stronger scalar baseline](POOLED.md) before the first 50 validation 
 ### 09:44–09:45 · Teaching example and calculation checks
 
 Ran the extra pooled comparison on synthetic data at both planned sizes. Verified the unused prefix and the 112- and 64-block scoring slices. Used the real calibration counts for Race and Guard to derive the odds of 8.563 in White/play by hand in [the tutorial](TEACH_ME.md). Checked all twelve probabilities and three means against the frozen file. Corrected two instances of intermediate rounding (White/draw .718477 and the mirror logit .249346). All 66 study tests pass.
+
+### 09:51–09:54 · Sampling sensitivity and swapped seats
+
+At 09:51:57 completed 256/256 script controls for the 6001–6064 local test panel, 147,030 decisions, all audits passed, no retries. No local cross-play games yet. Started the 1,344-game heuristic physical-seat reversal on 2001–2016 with two workers at 09:52:04, concurrent with the original validation. No validation winners inspected.
+
+Post hoc comparison after seeing .42 White in the historical reconstruction. All 345 script-only seed blocks across five panels agreed on winners when exchanging physical seats. On the 320 new seeds White scored .596875 overall, with 87 double losses, 84 splits and 149 double wins over initiative. An exact convolution over draws of 25 seed blocks from those 320 gives .02455 probability of .42 or less and SD .08366. This is a descriptive reference distribution. Verified the convolution against full enumeration on a small artificial example. Eight focused tests passed.

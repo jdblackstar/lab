@@ -1,0 +1,19 @@
+{
+  "old": 0.42,
+  "fresh": 0.596875,
+  "fresh_blocks": 320,
+  "sample_size": 25,
+  "at_or_below_old": 0.02454757406410856,
+  "sample_quantiles": [
+    0.44,
+    0.6,
+    0.76
+  ],
+  "quantiles": [
+    0.025,
+    0.5,
+    0.975
+  ],
+  "bootstrap_se": 0.08366366818996164,
+  "four_iid_se": 0.049052546761101
+}
