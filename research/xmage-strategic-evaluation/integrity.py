@@ -169,9 +169,11 @@ def usage(data, root=DATA):
 
 def main():
     from formats import register
+    from prefix_audit import reconcile
 
     register()
     check_retries()
+    reconcile(csv_rows(DATA / "prefix_audits.csv"), PLANS)
     jobs = [
         "train",
         "test",

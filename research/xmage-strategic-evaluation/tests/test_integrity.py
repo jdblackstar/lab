@@ -55,3 +55,21 @@ def test_interrupted_receipts_counted_separately(tmp_path):
     (tmp_path / "cal1.csv").write_text("seed,role\n5049,2\n")
     with pytest.raises(AssertionError):
         usage(data, tmp_path)
+
+
+def test_prefix_audit_includes_unanswered_prompts_and_technical_restart():
+    from common import DATA, csv_rows
+    from prefix_audit import reconcile
+
+    phases = ["cal1", "cal4", "smoke4", "smoke1", "label4", "label1"]
+    rows = [r for r in csv_rows(DATA / "prefix_audits.csv") if r["phase"] in phases]
+    assert len(rows) == 26 and sum(r["kind"] == "interrupted" for r in rows) == 1
+    reconcile(rows, phases)
+    for altered in [
+        rows[1:],
+        rows + [rows[0]],
+        [dict(rows[0], prompts=23), *rows[1:]],
+        [dict(rows[0], unanswered=0), *rows[1:]],
+    ]:
+        with pytest.raises(AssertionError):
+            reconcile(altered, phases)

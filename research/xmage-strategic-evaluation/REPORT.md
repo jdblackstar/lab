@@ -41,6 +41,8 @@ A player sees their own hand, public state and indexed actions. The text control
 
 The bridge uses deck-specific shuffle streams keyed by list and seed. The same deck can therefore see the same opening on both sides of a comparison. Mulligans, actions and later draws can diverge. UUIDs, timing, engine internals and stochastic decoding vary. Every main block fixes the focal actor in `player_a` and crosses White or Red with playing first or drawing first. We treat the **whole engine seed** as one sampling unit. We resample it jointly across every player and condition sharing it, using independent resamples for disjoint calibration and test seed sets. Inference treats the contiguous seed ranges as exchangeable samples of ordinary shuffles. A single realization per cell confounds within-position sampling noise with seed effects.
 
+**What a stop leaves behind.** An input limit can be reached after the engine delivers a decision and the harness logs the question. With no reply there is no recorded action. Even the standard partial verifier expects the two lists to align. I added a [read-only check](prefix_audit.py) using the environment's own functions for states, decisions, observations and prompts. It compares every completed action with its state and seat transcript, then separately checks the final observation and the actual prompt text. It never supplies an answer. A synthetic hand disclosure and a one-character change to the final question were each detected on private test copies. This post hoc [prefix audit](data/prefix_audits.csv) does not recover a terminal result.
+
 ### What a controller includes
 
 * [`scripted_v1`](../../environments/xmage_poc/xmage_poc/transport.py) prefers the first action of the first available kind among no, attack, block, land, cast and mana. It then tries the opposing player as a target, passing, and finally the first index. This commits to an opening hand, combat, spell timing and targeting style. It receives only its seat view. The random baseline supplies a floor check. We excluded `xmage_mad` because its hardware-dependent search has access to hidden state.
@@ -161,6 +163,8 @@ Switching to an action label followed by the answer left two out of four games c
 ### A. Forecast unfamiliar pairings
 
 The shared reference is always the unmodified script. We use only its spokes for the single-reference prediction, even where other calibration games are available. For the richer heuristic fits, **all** observations of the target pair are held out from that pair's fit. To measure repeated-pair accuracy we separately give a comparator its own old results. All validation games have fresh seeds. The panels below are finite sets of chosen policies. Uncertainty covers new seeds, conditional on these opponents.
+
+An unseen opponent here is **new to this particular player**. Both must already have some measured performance against a common opponent. A rating alone cannot estimate the strength of an entirely unmeasured entrant.
 
 | Panel | Players and calibration | Test target | What is held out |
 |---|---|---|---|

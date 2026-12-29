@@ -97,6 +97,12 @@ def prompts(folder, sent):
     return expected, unused
 
 
+def manifest_role(info):
+    color = info["deck_a"][0].split()[1]
+    assert color in ("Red", "White") and info["starting_player"] in SEATS
+    return 2 * int(color == "Red") + int(info["starting_player"] == SEATS[1])
+
+
 def interrupted(top, retained, sent):
     """Account for every duplicate attempt separately after a native resume."""
     extra = set((top / "games").iterdir()) - retained
@@ -105,9 +111,7 @@ def interrupted(top, retained, sent):
     rows = []
     for path in sorted(extra):
         info = json.loads((path / "internal/manifest.json").read_text())
-        color = info["deck_a"][0].split()[1]
-        assert color in ("Red", "White") and info["starting_player"] in SEATS
-        role = 2 * int(color == "Red") + int(info["starting_player"] == SEATS[1])
+        role = manifest_role(info)
         used, unused = (
             prompts(path, sent) if (path / "model-prompts.jsonl").exists() else ({}, {})
         )
