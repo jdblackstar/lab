@@ -216,7 +216,22 @@ A deterministic coordinate search changes the keep rule, attacks, burn, blocks, 
 
 ### Calibration and choice of action
 
-<!-- local_calibration -->
+The [anchor games](results/local_summary.csv) used 64 common seeds, 256 games per controller against `scripted_v1`. Here are observed wins by [role](results/local_roles.csv), score with cap losses included, marginal 95% intervals from 50,000 paired seed resamples and the success rate conditional on a finish. Each role has 64 games. There were no draws, parser failures or fallback choices.
+
+| Actor | White play | White draw | Red play | Red draw | Score [95%] | Input caps | Finished only |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Q4 | 42 | 41 | 18 | 19 | .469 [.418, .520] | 13 | .494 |
+| Q1 | 4 | 1 | 4 | 5 | .055 [.027, .086] | 3 | .055 |
+| Phi | 10 | 18 | 7 | 6 | .160 [.121, .203] | 34 | .185 |
+| Q1K | 32 | 33 | 17 | 20 | .398 [.352, .445] | 2 | .402 |
+
+The initial guesses for Q4 and Q1 were .65 and .50. Their observed scores gave a far more extreme prediction of their relative odds than the initial direct guess of .60. Q4 won 83/128 as White and 37/128 as Red. A role-blind rating discards that distinction. Phi lost 13.3% to caps, exceeding the 10% interpretation threshold. Even if every stop became a win it would reach only .293 here. Across all four controllers there were 52 stopped games. Finished-only rates condition on an event the player helped cause.
+
+**One controller decision dominates the comparison.** Q1 took seven mulligans in all 256 games, making 27 model-addressed put-back choices per game and starting play with no cards in hand. The last card went back automatically. A separate check of the first upkeep confirmed the empty hand in every case. Q4 took none. Phi took at least one mulligan in 138 games and reached zero in two. Q1K forced a keep and used the same Q1 weights. On 5001–5032 it won 52/128 to 5/128. The [locked choice](results/model_choice_forecast.json) also won more against the same script on 5033–5064, 50/128 to 9/128, a gain of **32.0 pp** [24.2, 39.1] by block bootstrap. Any one calibration seed in the selection half could be omitted without changing the choice. We compare it with peers in section 7.
+
+<!-- opening_effects -->
+
+<!-- technical_result -->
 
 **A failure behind the score.** Q4 spent 3,304 of its 13,553 replies on adjacent cast/cancel pairs. In 12 of its 13 input-cap forfeits it ran through 30–81 consecutive pairs casting and canceling the very same card on one engine turn. One cap game had no such pair. Three completed games also reached at least 20 in a row. This counts consecutive model decisions in one seat, allowing intervening automatic and opposing actions. It establishes repetition, with no assumption that canceling once is a bad move. The grammar prevented combat undo loops but left this pathway available.
 

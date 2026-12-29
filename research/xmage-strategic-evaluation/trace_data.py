@@ -168,6 +168,7 @@ def repetitions(moves):
 def counters(folder, expected):
     counts = defaultdict(Counter)
     moves = defaultdict(list)
+    opening_sizes = {}
     turn = 0
     decisions = 0
     with (folder / "internal/decisions.jsonl").open() as f:
@@ -175,6 +176,8 @@ def counters(folder, expected):
             decisions += 1
             obs = r["observation"]
             turn = obs["view"]["turn"]
+            if turn == 1 and obs["view"].get("step") == "UPKEEP":
+                opening_sizes.setdefault(obs["player"], len(obs["view"]["myHand"]))
             if r["decision"] not in expected:
                 continue
             seat, log = expected.pop(r["decision"])
@@ -218,6 +221,8 @@ def counters(folder, expected):
     assert not expected, "A model reply was not played"
     for seat, actions in moves.items():
         ct = counts[seat]
+        if seat in opening_sizes:
+            assert opening_sizes[seat] == 7 - ct["mulligans"]
         ct["cast_cancel"], ct["longest_repeat"] = repetitions(actions)
     return counts, decisions, turn
 

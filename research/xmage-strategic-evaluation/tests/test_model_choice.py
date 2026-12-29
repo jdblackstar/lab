@@ -24,3 +24,21 @@ def test_tie_and_heldout_choice():
     assert effect["change"] < -0.2 and check["holm"][1] < 0.05
     no = results(spec)
     assert no["p"] is None and np.all(no["realized_change"] == 0)
+
+
+def test_both_technical_retries_at_opposite_extremes():
+    from local_results import calibration, interrupted_sensitivity
+
+    a, m = calibration()
+    frozen = a.copy()
+    scenarios = {r["case"]: r for r in interrupted_sensitivity(a, m)}
+    np.testing.assert_array_equal(a, frozen)
+    main = scenarios["retained"]
+    assert len(scenarios) == 8 and main["gain"] == 41 / 128
+    assert scenarios["omit-all"]["heldout"] == 30
+    assert scenarios["omit-5058"]["blocks"] == 63
+    assigned = [v for k, v in scenarios.items() if "=" in k]
+    assert min(v["gain"] for v in assigned) == main["gain"]
+    assert max(v["gain"] for v in assigned) == 43 / 128
+    assert all(v["direct4p"] == main["direct4p"] for v in assigned)
+    assert min(v["direct41"] for v in assigned) == main["direct41"]

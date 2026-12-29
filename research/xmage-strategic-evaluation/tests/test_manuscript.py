@@ -235,3 +235,30 @@ def test_tutorial_fresh_roles_and_losses():
             atol=0.00005001,
             rtol=0,
         )
+
+
+def test_local_calibration_by_role_and_seed_uncertainty():
+    from common import block_weights, ci, RNG
+    from localfit import games, CAL, NAMES
+    from panels import field
+
+    table = matching(r"^\| (Q1K?|Q4|Phi) \| \d+ \| \d+ \| \d+ \| \d+ \| \.")
+    assert len(table) == len(NAMES)
+    raw = games(CAL, keep=True)
+    s = field(raw, "score")
+    f = field(raw, "forfeit")
+    bands = ci(block_weights(len(s), 50000, RNG + 31) @ s.mean(-1))
+    for name, *fields in table:
+        j = NAMES.index(name.strip())
+        assert list(map(int, fields[:4])) == list(s[:, j].sum(0))
+        got = [float(v) for v in re.findall(r"\.\d+", fields[4])]
+        np.testing.assert_allclose(
+            got, [s[:, j].mean(), *bands[:, j]], atol=0.00050001, rtol=0
+        )
+        assert int(fields[5]) == f[:, j].sum()
+        assert (
+            abs(float(fields[6]) - s[:, j].sum() / (s[:, j].size - f[:, j].sum()))
+            < 0.00050001
+        )
+    assert np.all(field(raw, "a_mulligans")[:, NAMES.index("Q1")] == 7)
+    assert np.all(field(raw, "a_putback")[:, NAMES.index("Q1")] == 27)

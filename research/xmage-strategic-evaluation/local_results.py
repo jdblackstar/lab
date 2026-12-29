@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+from itertools import product
 import json
 
 import numpy as np
 from scipy.special import expit
 
 from common import (
+    DATA,
     OUT,
     ROLES,
     RNG,
     block_weights,
     ci,
+    csv_rows,
     holm,
     skill,
     write_csv,
@@ -53,6 +56,11 @@ def phase_stats(phases, tag):
             scored = actual if side == "a" else 1 - actual
             unresolved = field(data, "forfeit").astype(bool)
             attempts = field(data, side + "_attempts")
+            if len(scored) > 1:
+                weights = block_weights(
+                    len(scored), 50000, RNG + (31 if key in CAL else 32)
+                )
+                bounds = ci(weights @ np.column_stack([scored, scored.mean(-1)]))
 
             def row(values):
                 return np.nan if len(values) == 0 else values.mean()
@@ -131,6 +139,9 @@ def phase_stats(phases, tag):
                     if not key.startswith(("smoke", "label"))
                     else 0
                 )
+                if len(scored) > 1:
+                    r = 4 if role is None else role if side == "a" else 3 - role
+                    info["boot_low"], info["boot_high"] = bounds[:, r]
                 (totals if role is None else strata).append(info)
     write_csv(OUT / (tag + "_summary.csv"), totals)
     write_csv(OUT / (tag + "_roles.csv"), strata)
@@ -225,6 +236,57 @@ def leave_out(anchors, test):
     write_csv(OUT / "local_loo.csv", out)
 
 
+def interrupted_sensitivity(a, m):
+    """Refit only on calibration data. Keep the Q1 choice evaluation half separate."""
+    cells = []
+    for k in CAL:
+        path = DATA / f"{k}_interrupted.csv"
+        if path.exists():
+            for r in csv_rows(path):
+                cells.append((int(r["seed"]) - 5001, CAL.index(k), int(r["role"])))
+    if not cells:
+        return []
+    assert len(set(cells)) == len(cells) <= 8
+    result = []
+
+    def row(label, data, omit=()):
+        use = ~np.isin(np.arange(len(data)), omit)
+        y = data[use & (np.arange(len(data)) >= 32)]
+        q1, q1k = [y[:, NAMES.index(name)].mean() for name in ("Q1", "Q1K")]
+        p = fit(data[use].mean(0), m[use].mean(0), int(use.sum()), all_models=False)
+        result.append(
+            dict(
+                case=label,
+                blocks=use.sum(),
+                heldout=len(y),
+                Q1=q1,
+                Q1K=q1k,
+                gain=q1k - q1,
+                **{k: p["star"][i, 0] for i, k in enumerate(DIRECT)},
+                **{k + "_role": p["role_star"][i].mean() for i, k in enumerate(DIRECT)},
+            )
+        )
+
+    row("retained", a)
+    for x in product(range(2), repeat=len(cells)):
+        scenario = a.copy()
+        for cell, score in zip(cells, x, strict=True):
+            scenario[cell] = score
+        row(
+            " ".join(
+                f"{NAMES[i]}-{s + 5001}={v}"
+                for (s, i, _), v in zip(cells, x, strict=True)
+            ),
+            scenario,
+        )
+    seeds = sorted({s for s, _, _ in cells})
+    for s in seeds:
+        row(f"omit-{s + 5001}", a, [s])
+    if len(seeds) > 1:
+        row("omit-all", a, seeds)
+    return result
+
+
 def rankings(anchor, direct, bc, bd):
     """Population rankings with separate resampling of the two panels."""
     d = matrix(direct.mean(0), PAIRS, NAMES).mean(-1)
@@ -255,6 +317,9 @@ def main():
     phase_stats(PILOTS, "pilots")
     phase_stats(CAL + DIRECT, "local")
     a, m = calibration()
+    retries = interrupted_sensitivity(a, m)
+    if retries:
+        write_csv(OUT / "local_retry_sensitivity.csv", retries)
     raw = [games([key], keep=True) for key in DIRECT]
     scores = [field(r, "score")[:, 0] for r in raw]
     n = min(map(len, scores))
