@@ -299,7 +299,7 @@ None of the [three patterns chosen on calibration](results/population.json) surv
 
 The calibration maximin mixture and the script champion both put **all** mass on Raid. Its largest validation shortfall from .5 was zero [simultaneous 0, .020] against this restricted panel, compared with .166 [.136, .197] for uniform randomization, which was most vulnerable to Raid. Validation payoffs also yield a pure Raid solution. Its closest contest was .525 against Tempo. In 1,000 validation seed bootstraps the fitted support included Raid in 96.9% and Tempo in 3.1%. No evidence here requires multiple equilibria. Pure Raid can be an excellent decision for these opponents even when using Raid's script odds to price each match is inaccurate.
 
-<!-- repeat_results -->
+**Does swapping seats explain the heuristic results?** On seeds 2001–2016 we have an original and a repeat in both physical assignments. All four runs agreed on scores, turns, decision counts and every retained action count in **1,344 of 1,344** matched fixtures. The [direct comparison](tests/test_seats.py) removes only the seat field. Both [same-seat and cross-seat disagreement](results/repeat_summary.csv) are zero. So are the estimated mean and squared seat effects. The recorded summaries do not establish action-by-action identity. They give no guarantee for a stochastic language model. Even for these bots only 16 shuffles are independent. The seed bootstrap cannot estimate variation here. The 95% bounded interval for mean cross-seat score disagreement is [0, .206]. At most one point can change per disagreement, so this also limits the magnitude of the mean score change, weakly.
 
 <!-- confirm_results -->
 

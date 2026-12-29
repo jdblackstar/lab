@@ -390,3 +390,9 @@ A review of the physical seat assumption motivated [a further diagnostic](FIXED_
 ### 15:36 · Fixed-assignment test validation
 
 A synthetic example with a known one-logit error from ignoring physical orientation gives exactly zero for every six-edge contrast when actual positions are used. Checked all recalculated omissions on two unequal independent blocks, including perfect negative covariance within one block set. A constant edge returns no t result. The first unit-test fixture happened to differ by .062 logits under an irrelevant random strength, below its arbitrary .1 test threshold. Set the synthetic difference exactly to one for an analytic test. No change to experimental thresholds. Study tests 121 passed. No observed comparisons yet under this extension.
+
+### 17:02–17:03 · Complete both seat repetitions
+
+[Repeat B](data/repeat_b.csv) finished at 17:02:14. All 1,344 games passed with 642,374 decisions. `repeats.py` matched both repeats on every retained field within their seat assignments. As an additional check, equality of every field also holds across the two physical orientations after dropping only the `seat` column. The four measurements come from the same 16 blocks. Of the 5,376 games, 1,344 already count in the original validation panel. No evidence of a seat difference here. The [bounded interval](results/repeat_summary.csv) for mean cross-seat score disagreement still spans [0, .206]. No estimated standard error from a constant bootstrap.
+
+At 17:02:53 launched `./local.sh split.py play --workers 2` on the 4,608 missing fixtures of the [equal-budget experiment](SPLIT.md). No other 9000-series games yet. The model tournament is still on the primary edge. Counts and timing only.
