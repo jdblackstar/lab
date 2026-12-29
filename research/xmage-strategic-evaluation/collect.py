@@ -14,11 +14,11 @@ import threading
 import time
 import uuid
 
+from prime_config import runner_command
 from budget import (
     LIVE,
     LUNA,
     NANO,
-    OUTPUT,
     CapReached,
     initialize,
     prepare,
@@ -204,72 +204,6 @@ def handler(phase, auth, client, secret, db, halt):
     return Handler
 
 
-def command(phase, run, base_url, *, dry=False):
-    model, rival, seed, blocks, workers = PHASES[phase]
-    args = [
-        "bash",
-        "scripts/prime_rl_eval.sh",
-        "environments/xmage_poc",
-        "xmage-poc",
-        "-m",
-        model,
-        "-n",
-        str(4 * blocks),
-        "-r",
-        "1",
-        "-c",
-        str(workers),
-        "--client.base-url",
-        base_url,
-        "--client.api-key-var",
-        "XSE_LOOPBACK_KEY",
-        "--client.skip-model-check",
-        "--sampling.max-tokens",
-        str(OUTPUT),
-        "--sampling.reasoning-effort",
-        "none",
-        "--env.taskset.num-games",
-        str(4 * blocks),
-        "--env.taskset.seed",
-        str(seed),
-        "--env.taskset.pilot-seat",
-        "player_a",
-        "--env.taskset.pilot-deck",
-        "balanced",
-        "--env.taskset.pilot-play-order",
-        "balanced",
-        "--env.opponent",
-        "self_play" if rival else "scripted_v1",
-        "--env.history-decisions",
-        "1",
-        "--env.auto-pass-priority",
-        "true",
-        "--env.auto-forced",
-        "true",
-        "--env.recording-mode",
-        "benchmark",
-        "--env.timeout.episode",
-        "7200",
-        "--env.output-dir",
-        str(run / "games"),
-        "--output-dir",
-        str(run),
-        "--run.name",
-        "eval",
-        "--no-dashboard",
-    ]
-    for role in ["pilot", "rival"] if rival else ["pilot"]:
-        for k, v in [
-            ("max-turns", "256"),
-            ("max-input-tokens", "300000"),
-            ("max-output-tokens", "80000"),
-        ]:
-            args.extend([f"--env.{role}.{k}", v])
-    if rival:
-        args.extend(["--env.rival.model", rival])
-    return args + (["--dry-run"] if dry else [])
-
-
 def run_phase(phase, run, *, dry=False):
     import httpx
 
@@ -300,8 +234,8 @@ def run_phase(phase, run, *, dry=False):
             server.block_on_close = True
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
-            args = command(
-                phase, run, f"http://127.0.0.1:{server.server_port}/v1", dry=dry
+            args = runner_command(
+                PHASES[phase], run, f"http://127.0.0.1:{server.server_port}/v1", dry=dry
             )
             env = {
                 k: v
