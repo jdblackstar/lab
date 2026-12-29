@@ -107,3 +107,9 @@ The original calibration mirror stopped with one reported failure after the plan
 ### 09:01–09:08 · Scoring and graphics checks
 
 Added the primary Holm calculation, measured seed variance ratios and reconciliation of model and model-free game counts. Synthetic panel tests and trial renders in the ignored private directory use arbitrary outcomes. They supply no empirical results. The 256-game calibration mirror and operational pilot records pass the new checker. Lint passes. All 56 study tests pass. Wrote the replication guide and reviewed the provisional figures ahead of the test panels. No new change to the design.
+
+### 09:09–09:11 · Controller choice and receipt matching
+
+The optional hosted postprocessor now requires matching call counts and input and output totals by model and phase, checked on the existing mock and a synthetic cross-seat discrepancy. Passed 13/13 guard and related tests. No real API requests.
+
+Added a [one-step model selection experiment](MODEL_CHOICE.md) using the scheduled Q1 and Q1K games. At this point only Q4 calibration is underway, monitored for runtime and errors. No calibration winners opened. The comparison is feasible without additional requests. The menu, two peer opponents, physical seat in each arm, selection split and two directional tests are fixed. Tested with synthetic ties, a one-seed decision, a harmful choice and cap sensitivity.

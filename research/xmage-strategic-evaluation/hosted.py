@@ -4,6 +4,7 @@ This script cannot send a request. It consumes the pinned runner's outputs only.
 """
 
 import argparse
+from collections import Counter
 import json
 
 import numpy as np
@@ -19,6 +20,20 @@ from transfer import transfer_rows
 
 PAIR = [("L", "N")]
 FORECAST = OUT / "llm_forecasts.json"
+
+
+def reconcile(ledger, phase, calls):
+    """Match the runner and the persistent financial side by phase and model."""
+    receipts = Counter()
+    for r in ledger["rows"]:
+        if r["phase"] != phase:
+            continue
+        if not r["settled"]:
+            raise ValueError("Unsettled dispatch")
+        for field in ("n", "inputs", "outputs"):
+            receipts[r["model"], field] += r[field]
+    if not receipts or receipts != calls:
+        raise ValueError("Trace and receipt totals disagree")
 
 
 def verified(phase):
@@ -37,6 +52,7 @@ def verified(phase):
     )
     scores = np.full((n, 4), np.nan)
     caps = 0
+    calls = Counter()
     for r in records(root):
         ids.remove(r["id"])
         g = read_game(r)
@@ -46,6 +62,11 @@ def verified(phase):
         assert actors == (
             {"player_a": left, "player_b": right} if right else {"player_a": left}
         )
+        for trace in r["traces"]:
+            model = actors[trace["info"]["seat"]]
+            calls[model, "n"] += len(trace["calls"])
+            calls[model, "inputs"] += trace["num_input_tokens"]
+            calls[model, "outputs"] += trace["num_output_tokens"]
         assert task["pilot_seat"] == "player_a" and g.cluster == task["seed"]
         if g.forfeit:
             caps += 1
@@ -59,6 +80,12 @@ def verified(phase):
         assert 0 <= i < n and np.isnan(scores[i, j])
         scores[i, j] = 0.5 if g.winner is None else int(g.winner == "player_a")
     assert not ids and np.isfinite(scores).all()
+    ledger = (
+        status(STUDY / "private/mock/simulation.sqlite3")
+        if phase == "mock"
+        else status()
+    )
+    reconcile(ledger, phase, calls)
     return scores, caps
 
 

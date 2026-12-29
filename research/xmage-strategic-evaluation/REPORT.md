@@ -176,6 +176,8 @@ Finally we estimate [how much the observed table must move](ORDER.md) to meet ea
 
 ### C. Optimize a fixed benchmark
 
+We also specify [one decision on a language model](MODEL_CHOICE.md). Starting from Q1, adopt Q1K only if it beats Q1's script score on 5001–5032. Score the decision on the remaining 32 script blocks and an equal mixture of Q4 and Phi on fresh direct seeds. In both direct comparisons Q1 and Q1K occupy seat B. This secondary comparison reuses the opening intervention, with a held-out split for selection. It changes one controller rule and keeps the weights fixed.
+
 A deterministic coordinate search changes the keep rule, attacks, burn, blocks, trick timing and curve of a starting heuristic, one field at a time. It maximizes training score against the script, keeping the incumbent on ties. We archive all candidates and score the fixed trajectory on new seeds against the script, equally weighted Race, Guard, Raid and Swarm, and earlier checkpoints. Repeated policies reuse the same scores. The last checkpoint is the endpoint regardless of any intermediate peak.
 
 **Active harm** requires both a positive held-out target change and a negative held-out reference change relative to the start. Each must pass its one-sided 5% paired test. This intersection-union rule needs no split of .05 between its two necessary conditions. Changes of at least 5 pp each matter practically. A growing gap alone can coexist with improvement on both. A separate [selection study](SELECTION.md) asks what happens when the same finite menu is scored on the script, two references or four. The partition used for this question does not feed back into the original optimizer.

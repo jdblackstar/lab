@@ -301,3 +301,26 @@ def test_offline_forecast_frozen_before_reveal(tmp_path, monkeypatch):
     a[:, 0] = 1
     with pytest.raises(AssertionError):
         hosted.forecast(a, m, t)
+
+
+def test_receipts_agree_by_model_not_just_sum(tmp_path):
+    from collections import Counter
+    from hosted import reconcile
+
+    p = tmp_path / "account"
+    b.initialize(p)
+    totals = Counter()
+    for model, n in [(b.NANO, 10), (b.LUNA, 14)]:
+        token = b.reserve(p, "test", model)
+        b.settle(p, token, receipt(model, i=n))
+        totals[model, "n"] = 1
+        totals[model, "inputs"] = n
+        totals[model, "outputs"] = 120
+    reconcile(b.status(p), "test", totals)
+    totals[b.NANO, "inputs"] += 1
+    totals[b.LUNA, "inputs"] -= 1
+    with pytest.raises(ValueError, match="disagree"):
+        reconcile(b.status(p), "test", totals)
+    b.reserve(p, "test", b.LUNA)
+    with pytest.raises(ValueError, match="Unsettled"):
+        reconcile(b.status(p), "test", totals)

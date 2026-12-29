@@ -102,6 +102,7 @@ do
   ./local.sh local_models.py "$phase"
   .venv/bin/python trace_data.py "$phase"
 done
+.venv/bin/python model_choice.py freeze
 .venv/bin/python localfit.py
 .venv/bin/python difficulty.py local
 # Freeze all direct probabilities before the first direct game.
@@ -111,6 +112,7 @@ do
   .venv/bin/python trace_data.py "$phase"
 done
 .venv/bin/python local_results.py
+.venv/bin/python model_choice.py results
 .venv/bin/python difficulty.py results
 .venv/bin/python allocation.py
 .venv/bin/python ordering.py
