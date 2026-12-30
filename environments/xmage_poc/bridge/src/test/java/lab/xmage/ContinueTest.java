@@ -1,6 +1,7 @@
 package lab.xmage;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import mage.constants.PhaseStep;
 import mage.game.GameOptions;
 import org.junit.Rule;
@@ -24,11 +25,11 @@ public class ContinueTest {
     @Test public void continuationIsAnIndependentRecording() throws Exception {
         Path source = temp.newFolder("source").toPath();
         Path out = source.resolveSibling("continued");
-        Path deck = temp.newFile("lands.txt").toPath();
-        Files.write(deck, Arrays.asList("30 Plains", "30 Mountain"));
+        Path deck = temp.newFile("discard.txt").toPath();
+        Files.write(deck, Arrays.asList("30 Swamp", "30 One with Nothing"));
         Path otherDeck = temp.newFile("other-lands.txt").toPath();
         Files.write(otherDeck, Arrays.asList("30 Forest", "30 Island"));
-        // Keep both hands, play a land, and pass through the first turn.
+        // Keep both hands, play a Swamp, then discard the active player's hand.
         StringBuilder answers = new StringBuilder();
         for (int n = 1; n <= 32; n++) answers.append("{\"decision\":").append(n).append(",\"action\":0}\n");
         byte[] input = answers.toString().getBytes(StandardCharsets.UTF_8);
@@ -81,10 +82,17 @@ public class ContinueTest {
             continuation.put("output", next.toString());
             continuation.remove("shuffle-seed");
             System.setIn(new ByteArrayInputStream(input));
-            Resume.continueGame(continued, 1, continuation);
+            // Both seats get end-step priority, but only one can test an opponent hand.
+            Resume.continueGame(continued, continued.decisions.size() - 1, continuation);
             Resume.Recording chained = new Resume.Recording(next);
             assertEquals(streams, chained.manifest.get("shuffle_streams"));
             assertEquals(19, chained.manifest.get("shuffle_seed").getAsLong());
+            ByteArrayOutputStream report = new ByteArrayOutputStream();
+            System.setOut(new PrintStream(report));
+            PocMain.main(new String[]{"verify", next.toString()});
+            JsonObject audit = JsonParser.parseString(report.toString("UTF-8")).getAsJsonObject();
+            assertEquals(2, audit.get("counterfactual_seats").getAsInt());
+            assertEquals(1, audit.get("hand_swap_seats").getAsInt());
         } finally {
             System.setIn(in);
             System.setOut(stdout);
