@@ -595,3 +595,8 @@ Recomputed each row of the full-data [direct transfer table](results/local_trans
 
 Added a deterministic [construction](TEACH_ME.md#how-much-does-a-ranking-buy) and checked its endpoint matrices directly against the published scores. If the script rates are taken as exact, the sharp S55–H55 range under row dominance is .50–.96. Under mere majority ordering it is 0–1. These are assumption checks on hypothetical tables, without any extra model observations.
 
+
+### 04:56–04:57 · Post hoc cost of a ranking error
+
+The tournament's average against all other models gives each candidate a different pool. I checked choices against a **common rival** using the open 48-block data. All six script-ranked choices, each against both models outside the choice, with no screening. The first exploratory calculation used a paired t interval per gap with .05/12 error. Nine positive. I then added a conservative check with the bounded test on (1 + gap)/2, seven positive. All point signs survived every individual direct omission. At the point estimates the worst mistake costs 11/192 against Phi, with Q4 and Q1K in different seats. Recomputed the contrasts, seat identities, t limits and omission endpoints from individual [records](data/direct4p.csv) in an independent [test](tests/test_manuscript.py). The [table](results/local_common_rivals.csv) allows all rival mixtures by interpolation. There is no inference over newly sampled opponents here.
+

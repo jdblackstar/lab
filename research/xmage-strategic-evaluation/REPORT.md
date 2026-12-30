@@ -320,6 +320,14 @@ No observed majority triangle, longer majority cycle or role-specific four-edge 
 
 When Phi faced Q4, 33/192 games stopped, including 22 Phi forfeits. Q4 won 122/159 finishes, .767 compared with .750 overall. Against Q1, Phi's own .661 rises to .749 among finishes. Against Q1K, 39/192 stopped and 36 were Phi's. These are selected subsets. Allowing every stop anywhere in the table either winner gives a best possible BT error of 2.9 pp over those completions. A single fit covering **every** completion needs 10.2 pp. Once sampling uncertainty enters, even exact BT remains possible in this [conservative analysis](results/completion_bounds.json).
 
+### What would it cost to follow the script ranking?
+
+The averages above give each controller a slightly different opponent pool. For a direct choice between two controllers, hold the deployment rival fixed. In a [post hoc comparison](results/local_common_rivals.csv) we took all six such choices and both remaining model rivals per choice. Compare the script favorite's score with the other controller's on the same 48 shuffles. This asks whether following a ranking helps against a **third** player.
+
+The favorite did better on **11 of 12** comparisons. Nine gaps were positive under simultaneous 95% block t intervals and seven under the [bounded check](REMATCH.md#bounded-scores), each using Bonferroni across 12. Every individual seed deletion preserved all 12 point directions. Against Q1, Q4 led Q1K by 13/192. Against Phi it trailed by 11/192. That gives a worst observed cost of 5.7 pp for following the script, over all six choices and **any mix** of the two other rivals. A mixture's gap is a weighted average, so the largest possible loss occurs at one of the endpoints. The upper confidence limits on this worst cost are still 16.8 pp by t and 22.6 pp by bounded inference.
+
+This is evidence for coarse selection under the measured schedule. The only negative gap compares Q4 in A with Q1K in B against Phi. Letting all their stopped games finish either way gives a sample gap anywhere from −18.75 to +18.75 pp. The apparent reversal needs a seat-balanced retest.
+
 ### Why did every first seat fall short?
 
 All six first-seat errors were negative on the first 32 blocks and again on the final 16. The common 48-block mean was −7.02 pp [fixed −10.06, −4.07] and [joint −11.64, −2.45]. This is a post hoc contrast on related edges. The actor in A was the intuitive favorite in every case and the fitted favorite in five. There is no independent six-coin probability calculation here.

@@ -526,3 +526,46 @@ def test_historical_row_dominance_does_not_identify_direct_score():
         np.testing.assert_allclose(mat + mat.T, 1)
         assert bool((np.diff(mat, axis=0) <= 0).all()) == (0.5 <= q <= p[0])
     assert np.isclose((p[0] - 0.5) / 2, 0.23)
+
+
+def test_shared_rival_costs_keep_seeds_and_both_seats():
+    from common import DATA
+    from localfit import DIRECT
+    from collections import defaultdict
+    from scipy.stats import t
+
+    series = defaultdict(lambda: np.zeros(48))
+    seats = {}
+    for phase in DIRECT:
+        for g in csv_rows(DATA / (phase + ".csv")):
+            s = int(g["seed"]) - 6001
+            if s >= 48:
+                continue
+            p = (g["left"], g["right"])
+            seats[p], seats[p[::-1]] = "A", "B"
+            series[p][s] += float(g["score"]) / 4
+            series[p[::-1]][s] += (1 - float(g["score"])) / 4
+    rows = csv_rows(OUT / "local_common_rivals.csv")
+    assert len(rows) == len(series) == 12
+    for r in rows:
+        j, k = (r["preferred"], r["rival"]), (r["other"], r["rival"])
+        assert r["seats"] == seats[j] + seats[k]
+        d = series[j] - series[k]
+        h = d.std(ddof=1) / np.sqrt(48) * t.ppf(1 - 0.025 / 12, 47)
+        np.testing.assert_allclose(
+            [float(r[f]) for f in ("gap", "t_lo", "t_hi", "omit_lo", "omit_hi")],
+            [
+                d.mean(),
+                d.mean() - h,
+                d.mean() + h,
+                (d.sum() - d.max()) / 47,
+                (d.sum() - d.min()) / 47,
+            ],
+            atol=1e-12,
+        )
+        assert float(r["cap_lo"]) <= d.mean() <= float(r["cap_hi"])
+    assert [
+        sum(float(r[f]) > 0 for r in rows) for f in ("gap", "t_lo", "bounded_lo")
+    ] == [11, 9, 7]
+    assert np.isclose(min(float(r["gap"]) for r in rows), -11 / 192)
+    assert np.isclose(min(float(r["bounded_lo"]) for r in rows), -0.2264, atol=0.00005)

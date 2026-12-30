@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from itertools import product
+from itertools import combinations, product
 import json
 
 import numpy as np
@@ -313,6 +313,63 @@ def rankings(anchor, direct, bc, bd):
     write_csv(OUT / "local_rankings.csv", rows)
 
 
+def common_rivals(anchor, raw):
+    """Exploratory cost of following the script order against a common rival."""
+    from common import block_test
+    from rematch import lower
+
+    order = sorted(NAMES, key=lambda k: -anchor[:, NAMES.index(k)].mean())
+    n = min(map(len, raw))
+    seat, score, low, high = {}, {}, {}, {}
+    for (a, b), sample in zip(PAIRS, raw, strict=True):
+        y = field(sample[:n], "score")[:, 0]
+        done = field(sample[:n], "audit")[:, 0]
+        for pair, side, x in (((a, b), "A", y), ((b, a), "B", 1 - y)):
+            seat[pair] = side
+            score[pair] = x.mean(-1)
+            low[pair] = (x * done).mean()
+            high[pair] = low[pair] + 1 - done.mean()
+    keys, changes = [], []
+    for i, j in combinations(order, 2):
+        for k in order:
+            if k in (i, j):
+                continue
+            left, right = (i, k), (j, k)
+            keys.append(
+                dict(
+                    preferred=i,
+                    other=j,
+                    rival=k,
+                    blocks=n,
+                    seats=seat[left] + seat[right],
+                    cap_lo=low[left] - high[right],
+                    cap_hi=high[left] - low[right],
+                )
+            )
+            changes.append(score[left] - score[right])
+    # Only the seed means are independent. Cover all candidate choices and
+    # both common opponents, so any fixed mixture is covered by interpolation.
+    g = np.column_stack(changes)
+    alpha = 0.05 / len(keys)
+    mean, lo, hi, _ = block_test(g, alpha=alpha)
+    bound_lo = 2 * lower((1 + g) / 2, alpha / 2) - 1
+    bound_hi = 1 - 2 * lower((1 - g) / 2, alpha / 2)
+    omitted = (g.sum(0) - g) / (n - 1)
+    return [
+        dict(
+            **entry,
+            gap=mean[e],
+            t_lo=lo[e],
+            t_hi=hi[e],
+            bounded_lo=bound_lo[e],
+            bounded_hi=bound_hi[e],
+            omit_lo=omitted[:, e].min(),
+            omit_hi=omitted[:, e].max(),
+        )
+        for e, entry in enumerate(keys)
+    ]
+
+
 def main():
     phase_stats(PILOTS, "pilots")
     phase_stats(CAL + DIRECT, "local")
@@ -362,6 +419,7 @@ def main():
     opening(a, y)
     leave_out(a, scores)
     rankings(a, y, block_weights(len(a), 50000, RNG + 31) @ a.mean(-1), observed)
+    write_csv(OUT / "local_common_rivals.csv", common_rivals(a, raw))
     # t/Bonferroni directions are marginal, each edge uses only its own blocks.
     # Do not pair these different seed panels for contrasts or bootstraps.
     combined = scores + list(np.moveaxis(a, 1, 0))
