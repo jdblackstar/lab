@@ -193,6 +193,61 @@ def audit(spec, games):
     )
 
 
+def star_bounds(spec, games):
+    """Exploratory joint betting bounds for the direct score and its two spokes."""
+    import numpy as np
+    from botfit import SCRIPT
+    from rematch import lower
+    from transfer import raw_forecast
+
+    i, j = spec["star"]["pair"]
+    x = np.stack(
+        [games[k][:, 0].mean(-1) for k in [(i, j), (i, SCRIPT), (j, SCRIPT)]], axis=1
+    )
+    lo, hi = lower(x, 0.05 / 6), 1 - lower(1 - x, 0.05 / 6)
+    return dict(
+        seat="A",
+        order=[[i, j], [i, SCRIPT], [j, SCRIPT]],
+        low=lo,
+        high=hi,
+        frozen=np.array([lo[0], hi[0]]) - spec["star"]["forecast"],
+        refit=[
+            lo[0] - raw_forecast(hi[1], lo[2], 1.0),
+            hi[0] - raw_forecast(lo[1], hi[2], 0.0),
+        ],
+    )
+
+
+def opponent_mix(spec, games):
+    """Post hoc projection of a two-mean 95% ellipse onto every mixture."""
+    import numpy as np
+    from scipy.stats import f
+
+    a, b = spec["reversal"]["players"]
+    k, h = spec["reversal"]["references"]
+    # Average both actual seats and all four roles within each seed first.
+    gaps = np.column_stack([(games[a, v] - games[b, v]).mean((1, 2)) for v in (k, h)])
+    n = len(gaps)
+    assert n > 2 and np.linalg.matrix_rank(np.cov(gaps.T)) == 2
+    radius = np.sqrt(2 * (n - 1) / (n - 2) * f.ppf(0.95, 2, n - 2))
+    w = np.linspace(0, 1, 101)
+    x = gaps @ np.stack([w, 1 - w])
+    width = radius * x.std(0, ddof=1) / np.sqrt(n)
+    return [
+        dict(
+            weight=weight,
+            reference=k,
+            other=h,
+            first=a,
+            second=b,
+            gap=g,
+            low=g - r,
+            high=g + r,
+        )
+        for weight, g, r in zip(w, x.mean(0), width, strict=True)
+    ]
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("stage", choices=["freeze", "a", "b", "results"])
@@ -205,14 +260,18 @@ def main():
     assert (spec["first"], spec["blocks"]) == (FIRST, N)
     pairs = [tuple(q) for q in spec["fixtures"]]
     if opts.stage == "results":
-        from common import OUT, write_json
+        from common import OUT, write_csv, write_json
         from panels import panel
 
         a, b = (
             panel("confirm_" + seat, FIRST, N, pairs, "player_" + seat)
             for seat in ("a", "b")
         )
-        write_json(OUT / "confirm.json", audit(spec, oriented(a, b, pairs)))
+        games = oriented(a, b, pairs)
+        result = audit(spec, games)
+        result["betting"] = star_bounds(spec, games)
+        write_json(OUT / "confirm.json", result)
+        write_csv(OUT / "opponent_mix.csv", opponent_mix(spec, games))
     else:
         from arena import run
         from policies import STYLES, SCRIPT

@@ -363,7 +363,23 @@ The calibration maximin mixture and the script champion both put **all** mass on
 
 **Does swapping seats explain the heuristic results?** On seeds 2001–2016 we have an original and a repeat in both physical assignments. All four runs agreed on scores, turns, decision counts and every retained action count in **1,344 of 1,344** matched fixtures. The [direct comparison](tests/test_seats.py) removes only the seat field. Both [same-seat and cross-seat disagreement](results/repeat_summary.csv) are zero. So are the estimated mean and squared seat effects. The recorded summaries do not establish action-by-action identity. They give no guarantee for a stochastic language model. Even for these bots only 16 shuffles are independent. The seed bootstrap cannot estimate variation here. The 95% bounded interval for mean cross-seat score disagreement is [0, .206]. At most one point can change per disagreement, so this also limits the magnitude of the mean score change, weakly.
 
-<!-- confirm_results -->
+### Which surprises repeated on new shuffles?
+
+We [froze the three strongest candidates](results/confirm_forecast.json) on 2001–2128 and [tested on 9001–9256](results/confirm.json), with eight distinct pairings in both seats. All **16,384 games** passed audit. The seat swap again changed none of the scores, turn counts or other retained counts in 8,192 matched cells. The number of independent shuffles is 256. All intervals below resample complete shuffles, preserving both seats.
+
+**The forecast miss repeated.** Trade won 571/1,024 against Swarm in either seat, .558 against an original forecast of .729. The gap was −17.1 pp [−19.9, −14.4]. Trade and Swarm won 820 and 621 respectively out of 1,024 against the script on those very shuffles. Refitting them gives .723 and leaves a **−16.5 pp** miss [−20.3, −12.7]. The paired logit test gives Holm p < 10⁻¹² across the three questions. The miss stays between 16.1 and 16.8 pp in magnitude across all 256 omissions. A drift in how many easy shuffles the calibration sample contained cannot explain this result.
+
+A post hoc check uses [bounded-mean betting](REMATCH.md#bounded-scores) to obtain a joint 95% region for the three raw probabilities, allocating .05 across all six tails. Use the first seat and combine the endpoints in the least favorable directions. Relative to the **frozen** forecast the discrepancy is between −22.1 and −12.0 pp. Relative to the **population** BT prediction from the two unknown script probabilities, it lies between −30.5 and −1.1 pp. Even this conservative check finds a substantial error in the forecast we actually made. It leaves the size of the structural violation uncertain.
+
+**The ordering changed with the reference.** Against Swarm, Race won 549 and Guard 512 in 1,024 games, a Race lead of **3.6 pp** [0.9, 6.4]. Against Raid they won 269 and 386, a Guard lead of **11.4 pp** [7.9, 14.9]. The requirement that both directions hold in both seats gave Holm p = .0125. This challenges a single monotone ordering of these players. The smaller component fell below the predeclared 5 pp magnitude, so the reversal failed our joint practical criterion.
+
+![Race overtakes Guard as the share of Swarm increases, with substantial uncertainty near the crossing](figures/opponent_mix.png)
+
+In a post hoc [deployment calculation](results/opponent_mix.csv), the two point estimates imply a tie when Swarm supplies about 76% of opponents and Raid the remainder. Projecting a joint confidence ellipse for the two paired mean differences gives an approximate simultaneous 95% band over the mixture. At equal weight Guard leads by 3.9 pp [0.9, 6.9]. The band contains a tie at every whole percentage from 57% through 99% Swarm. The location of the switch is poorly measured. [Derivation](TEACH_ME.md#7-put-an-objective-behind-the-leaderboard)
+
+**The cycle did not materialize.** Race beat Swarm .536, Swarm tied Guard at exactly .500 [.485, .515], and Guard beat Race .550. The conjunction p was .50. A difference against common opponents and a majority cycle are separate phenomena. In this example we have evidence for the former while a necessary arrow for the latter is missing.
+
+<!-- fixed_role_confirmation -->
 
 <!-- rematch_results -->
 

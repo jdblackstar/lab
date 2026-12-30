@@ -349,7 +349,53 @@ def checkpoint_games():
     )
 
 
+def opponent_mix():
+    rows = read("opponent_mix")
+    w, d, lo, hi = (number(rows, key) for key in ("weight", "gap", "low", "high"))
+    a, b, k, h = (rows[0][key] for key in ("first", "second", "reference", "other"))
+    crossing = -d[0] / (d[-1] - d[0])
+    fig = plt.figure(figsize=(10, 5.4))
+    header(
+        fig,
+        "The better choice depends on who will play",
+        f"{a} minus {b} in percentage points. The opponent is {k} for the fraction shown and {h} for the rest.",
+    )
+    ax = fig.add_axes([0.095, 0.19, 0.845, 0.58])
+    ax.set_xlim(-0.01, 1.01)
+    ax.set_ylim(-17, 9)
+    ax.set_xticks(
+        [0, 0.25, 0.5, 0.75, 1], [f"Only {h}", "25%", "50%", "75%", f"Only {k}"]
+    )
+    ax.set_yticks([-15, -10, -5, 0, 5], ["−15", "−10", "−5", "0", "+5"])
+    ax.grid(axis="y")
+    ax.axhline(0, color=GRAY, lw=1.2)
+    ax.fill_between(w, 100 * lo, 100 * hi, color=BLUE, alpha=0.16, lw=0)
+    ax.plot(w, d * 100, color=BLUE, lw=2.6)
+    ax.scatter([0, 1], 100 * d[[0, -1]], c=BLUE, s=42, zorder=4)
+    ax.text(0.015, 1.8, f"{a} leads", color=SUB, weight=600)
+    ax.text(0.015, -2.8, f"{b} leads", color=SUB, weight=600)
+    ax.text(
+        0.03, -14.6, f"{d[0] * 100:.1f} pp".replace("-", "−"), color=INK, weight=600
+    )
+    ax.text(1, 7.7, f"+{d[-1] * 100:.1f} pp", ha="right", color=INK, weight=600)
+    ax.plot([crossing, crossing], [-17, 0], ls="--", color=GOLD, lw=1.25)
+    ax.scatter([crossing], [0], s=45, c=GOLD, zorder=4)
+    ax.text(
+        crossing + 0.015,
+        -9,
+        "Estimated tie\n" + f"at {crossing:.0%} {k}",
+        color=GOLD,
+        weight=600,
+    )
+    save(
+        fig,
+        "opponent_mix",
+        "Shading shows an approximate simultaneous 95% band from 256 paired seeds. Each seed includes both physical seats.",
+    )
+
+
 PLOTS = {
+    "opponent_mix": opponent_mix,
     "payoffs": payoff,
     "transfer": transfer,
     "calibration": calibration,

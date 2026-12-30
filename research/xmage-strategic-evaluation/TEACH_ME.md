@@ -254,6 +254,20 @@ Think of a flaky integration test. Two runs that disagree after a change tell yo
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
 
+Try this on our [256 new shuffles](results/confirm.json). Race scored 37 more wins than Guard in 1,024 games against Swarm. It scored 117 fewer against Raid. Each physical orientation gave the same totals. Let $w$ be Swarm's share. The difference in expected score, Race minus Guard, is estimated by
+
+$$
+\hat D(w)=\frac{37w-117(1-w)}{1024}.
+$$
+
+At $w=0.5$, Guard leads by 40/1,024. At $w=1$, Race leads by 37/1,024. The line crosses zero at 117/154 ≈ .76. The matchup between Race and Guard themselves never enters this calculation. The best choice for the mix can lose to the other candidate head to head.
+
+![A positive score gap favors Race, a negative gap favors Guard](figures/opponent_mix.png)
+
+How certain is the crossing? Compute the two differences *inside each seed*. Each is an average of the four roles and two seats. Let $S$ be the 2×2 sample covariance of those 256 paired vectors, and $u=(w,1-w)$. The squared standard error at any one mix is $u^\top S u/256$. Its cross term can matter even though the two opponents never play each other in this calculation.
+
+To protect against choosing the mix after looking at the curve, start with a joint 95% confidence region for the two means. The [calculation](confirm.py) uses Hotelling's ellipse. For $n=256$ the multiplier on the standard error is $\sqrt{2(n-1)F_{2,n-2}(.95)/(n-2)}$, about 2.47. Here $F$ denotes a quantile. This is exact for independent bivariate normal observations and approximate for our bounded seed averages. If the ellipse covers the true vector, projecting it covers the true gap for every mix at once. The [band](results/opponent_mix.csv) still admits zero from 57% to 99% on a one-point grid. Treating 76% as a reliable rollout threshold would claim more precision than we have.
+
 A different decision is to protect performance against a strategic choice of opponent. In the balanced square payoff matrix, a mixture of controllers x guarantees $\min_j\sum_i x_i P_{ij}$ against the listed policies. Maximizing that lower envelope is a small linear program. For this complementary game the centered matrix $M=P-.5$ is skew-symmetric. Every x has $x^\top Mx=0$, and the zero-sum minimax theorem gives value zero. Thus the uncentered value is .5. A fixed mixture's worst-case shortfall from .5 measures how much an adversary restricted to these policies can gain. It says nothing about an undiscovered counterpolicy. Multiple optimal mixtures are possible even when the value is unique. Estimation noise can also change which players receive weight.
 
 ### Three ways an optimization story can go wrong
