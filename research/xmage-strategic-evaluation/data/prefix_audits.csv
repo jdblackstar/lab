@@ -203,6 +203,15 @@ label1,cap,99031,2,545,547,139,1
 label1,cap,99031,3,523,525,142,1
 label4,cap,99031,2,260,262,251,1
 label4,cap,99031,3,262,264,190,1
+seatBK,cap,12010,3,584,586,242,1
+seatBK,cap,12012,3,651,653,144,1
+seatBK,cap,12016,2,358,360,174,1
+seatBK,cap,12023,2,891,893,188,1
+seatBK,cap,12035,2,481,483,131,1
+seatBK,interrupted,12006,1,432,434,71,1
+seatBK,interrupted,12006,3,55,57,8,1
+seatBK,partial_action,12006,2,254,256,39,0
+seatBK,prestart,12007,0,0,0,0,0
 smoke1,cap,99031,2,548,550,139,1
 smoke1,cap,99031,3,525,527,142,1
 smoke4,cap,99031,0,308,310,165,1
