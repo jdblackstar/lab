@@ -32,6 +32,21 @@ def test_matching_anchors_and_frozen_forecast():
     np.testing.assert_allclose(common, two)
 
 
+def test_actual_shared_q4_games_and_cap_bounds():
+    raw = study.raw(["direct41", "direct4k"])
+    x, stops = study.views(["direct41", "direct4k"])
+    assert raw[0].shape == (48, 2, 4)
+    np.testing.assert_array_equal(x.sum((0, 2)), [21, 97])
+    np.testing.assert_array_equal(stops.sum((0, 2)), [7, 8])
+    np.testing.assert_array_equal((x * stops).sum((0, 2)), [7, 8])
+    games = study.by_deck(x).mean(0)
+    np.testing.assert_allclose(games * 96, [[10, 11], [65, 32]])
+    lo = x * (1 - stops)
+    hi = lo + stops
+    assert (lo[:, 1] - hi[:, 0]).mean() == pytest.approx(68 / 192)
+    assert (hi[:, 1] - lo[:, 0]).mean() == pytest.approx(83 / 192)
+
+
 def test_seat_b_and_adverse_bounds_by_enumerating_every_stop(monkeypatch):
     rng = np.random.default_rng(543)
     y = rng.binomial(1, 0.5, (7, 2, 4))

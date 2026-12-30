@@ -408,7 +408,19 @@ Two contrasts tied for first. The [locked tie break](results/upgrade_choice.json
 
 ### Choosing between controllers of the same language model
 
-<!-- model_optimization -->
+On the 48 shuffles shared by both direct series, Q1 scored **21/192 against Q4** and Q1K **97/192**. Q4 won 89.1% against one controller and 49.5% against the same weights with the new opening rule. The predeclared [paired comparison](results/opening.csv) gives +39.6 pp [32.8, 45.8] for Q1K. Allowing either winner on every one of the 15 input stops gives possible gains from +35.4 to +43.2 pp on this sample. Both this comparison and the full 64-block script comparison (+34.4 pp [28.9, 39.8]) give Holm p < 10⁻¹⁴.
+
+Q1 again took seven mulligans on every one of the shared shuffles in every role. Forcing keep changes the cards available, the number of decisions and how much of the token allowance remains. The result establishes a difference between complete controllers. It cannot show that keeping all hands is a good policy compared with a functioning mulligan strategy.
+
+<!-- choice_mixture -->
+
+### Can the same rule change be worth more on one deck?
+
+The gain from Q1 to Q1K was larger on White than Red by 25.0 pp against the script and 35.4 pp against Q4. Decks here belong to **the Q1 version**, in physical seat B in direct play. We reversed the other player's deck and initiative before comparing with the script. These changes could arise from a common shift in log odds if initial scores put one deck closer to a ceiling. Even in smoothed log odds, however, White gained about 1.5 logits more on both series.
+
+I then [froze an exploratory prediction](OPENING_SHIFT.md) before inspecting either Q1 version against Phi. The opponents change, but the test shuffles repeat the Q4 comparison that inspired it. We balance play order within deck. One forecast gives Q1 a single log-odds boost to recover Q1K's overall script score. The other matches the script score separately on each deck. Both start with Q1's own performance by deck and use identical adjustments for Phi and the script mirror. Both [predicted](results/opening_shift_forecast.json) a balanced Q1K score near .78 against Phi. They disagreed on which deck would be stronger.
+
+<!-- opening_shift_results -->
 
 <!-- target_results -->
 
