@@ -544,3 +544,9 @@ Added a post hoc [calculation](results/opponent_mix.csv) for Race versus Guard o
 ### 03:35 · Does the miss depend on delta or bootstrap intervals?
 
 After observing the 16.5 pp result, inverted the [rematch betting tests](REMATCH.md) for the three raw scores on physical seat A with simultaneous 95% coverage under independent shuffles. Checked each of the six limits by evaluating the direct product over all 256 recorded blocks. [Bounds](results/confirm.json) on observed minus frozen expectation are −22.07 to −11.96 pp, and on the corresponding population departure from marginal BT −30.53 to −1.11 pp. These are post hoc sensitivities with no adjustment for adding a new analysis. The registered tests above are unchanged.
+
+### 03:52 · Independent optimizer retest
+
+All 156 tests through the seat and mixture checks passed. The `upgrade` process reached its 5,120th valid game at 03:52:15 after the previously logged restart. All ten fixtures passed audit on 128 fresh shuffles, 2,467,330 actions. At 03:52:20 began `./local.sh rematch.py peers --workers 6` on the 4,608 remaining non-script games. No schedule change. At 03:52:26 opened [the retest](results/upgrade_retest.json) with `upgrades.py results`. Target −0.20 pp, reference −0.68 pp. Conjunction p .548, no joint harm. The upper limit on its smaller component was 3.03 pp by the paired t rule and 23.48 pp by KL. The former remains below 5 pp for all deletions.
+
+A post hoc comparison of opening counts gave the same 116 P02 mulligans per opponent. In the 580 matched cases where P02 mulliganed, P00 won 75 outcomes it would otherwise lose and lost 90 it would otherwise win. The other 1,980 outcomes were unchanged. Checked from the raw rows and verified the signed opponent margins and each sample deletion. These individual games share shuffles and are not independent observations.

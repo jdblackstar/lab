@@ -11,6 +11,46 @@ def test_clock_never_needs_scores():
     assert size(10**6) == 128 and size(-1) == 0
 
 
+def test_selected_retest_reconciles_discordances_and_all_omissions():
+    from collections import Counter
+    from common import DATA, OUT, csv_rows
+
+    spec = json.loads((OUT / "upgrade_choice.json").read_text())
+    result = json.loads((OUT / "upgrade_retest.json").read_text())
+    choice = spec["choice"]
+
+    def records(policy):
+        return {
+            (int(row["seed"]), row["right"], int(row["role"])): row
+            for row in csv_rows(DATA / "upgrade.csv")
+            if row["left"] == policy
+        }
+
+    a, b = records(choice["winner"]), records(choice["alternative"])
+    assert len(a) == 2560 and a.keys() == b.keys()
+    assert set(row["left_mull"] for row in a.values()) == {"0"}
+    d = {k: int(a[k]["score"]) - int(b[k]["score"]) for k in a}
+    counts = Counter((b[k]["left_mull"], v) for k, v in d.items())
+    assert counts == {("0", 0): 1980, ("1", 0): 415, ("1", 1): 75, ("1", -1): 90}
+    order = result["opponents"]
+    z = np.array(
+        [[[d[s, o, r] for r in range(4)] for o in order] for s in range(11001, 11129)]
+    )
+    np.testing.assert_array_equal(z.sum((0, 2)), [-1, 1, -6, -10, 1])
+    np.testing.assert_allclose(z.mean((0, 2)), result["differences"])
+    assert result["upper"] < 0.05 < result["upper_kl"]
+    deleted = csv_rows(OUT / "upgrade_loo.csv")
+    assert len(deleted) == len(z)
+    for i, row in enumerate(deleted):
+        assert int(row["omitted"]) == 11001 + i
+        keep = np.delete(z, i, 0)
+        np.testing.assert_allclose(
+            [float(row["gain"]), float(row["decline"])],
+            [keep[:, 0].mean(), -keep[:, 1:].mean()],
+        )
+        assert float(row["upper"]) < 0.05
+
+
 def test_ties_and_policy_changes():
     contrasts = list(edits(json.loads(FROZEN.read_text())))
     assert len(contrasts) == 12

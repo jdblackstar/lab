@@ -420,7 +420,9 @@ A more deliberate [search for harm](results/upgrade_screen.csv) compared each st
 
 Two contrasts tied for first. The [locked tie break](results/upgrade_choice.json) picked P00 versus P02, retaining all opening hands versus taking one mulligan outside 2–4 lands. P00 led on the training script by one game in 128. The screen estimated +1.95 pp against the target and −1.17 pp against references. This contrast tests the decision to retain the incumbent. It was never a transition between deployed checkpoints.
 
-<!-- upgrade_results -->
+On [128 new blocks](results/upgrade_retest.json), P00 won **362/512** against the script, P02 **363/512**. Across the references they scored 928/2,048 and 942/2,048. The script difference was −0.20 pp [−3.42, 3.03] and the reference difference −0.68 pp [−3.22, 1.85]. The harm test gave p = .548. The approximate 95% upper bound on the smaller of target gain and reference decline is 3.03 pp and stays below 3.25 pp across [all omissions](results/upgrade_loo.csv). This argues against the specified 5 pp joint harm in this case. The conservative bound of 23.5 pp is uninformative at that scale.
+
+What produced such a small change? P02 took a mulligan in 116 of 512 games against each rival. All 1,980 matched cells where both kept had the same winner. In the other 580, **165 winners changed**. Keeping gave P00 75 wins that P02 missed, and cost it 90 that P02 would have won. Those are paired game counts across reused shuffles. The treatment changed many games in offsetting directions. [Matched rows](data/upgrade.csv) · [Count checks](tests/test_upgrades.py)
 
 ### Choosing between controllers of the same language model
 
