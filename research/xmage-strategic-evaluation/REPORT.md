@@ -329,7 +329,19 @@ On the [112 eligible blocks](results/pooled_bot.csv), one strength per policy wi
 
 In [six post hoc comparisons](results/bot_increments.csv) conditioning on the frozen fits, individual roles improved dense common-role Brier by .00290 [simultaneous .00054, .00526]. Adding the policy interactions improved only .00007 [−.00055, .00068]. These intervals adjust across those six comparisons and cannot erase retrospective selection. Separately, [matching on script difficulty](results/matched_bot.json) **worsened** Brier on its designated 64 blocks, .26442 versus .23524, loss increase .02918 [joint .01913, .04285]. Shared difficulty in outcomes does not make the odds on discordant cells a calibrated cross-play model.
 
-<!-- split_results -->
+### Does a second opponent earn its cost?
+
+The dense comparison had many more games. In a [new test](SPLIT.md) we fixed the **whole calibration budget** for five candidates at 1,280 games, 64 blocks × four games each. For each of the six choices of a sixth bot as reference, predict the ten pairings among the other five. Allocate everything to the script, everything to the sixth bot, or half to each. With two references we pool odds across them and average *losses* over the two ways to assign halves of the sample. Averaging forecasts would spend extra games. No predicted pairing enters its own fit.
+
+[Fresh scoring](results/split.json) used 128 common seeds (9001–9128), 7,680 games on 15 distinct pairings. These include 3,072 also used in the confirmation tests below. They are shared outcomes, with no additional independent replication from the multiple reference choices.
+
+| Same budget for five candidates | Brier | Log loss | Mean absolute balanced error |
+|---|---:|---:|---:|
+| Script | .24429 | .68357 | 7.46 pp |
+| One peer | .24193 | .67773 | 6.38 pp |
+| Half script, half peer | .24114 | .67602 | 5.70 pp |
+
+The split gained .00316 Brier over the script [fixed .00199, .00436] and .00080 over a single peer [−.00018, .00176]. Neither meets the practical threshold .005. The one-sided test requiring both gains gave p = .0555. Resampling the training shuffles as well gave [−.00035, .00808] and [−.00190, .00311]. With two prior draws on each script-only spoke to match the split's total prior weight, the first gain was .00301. The split's point Brier was better than the script's for all six reference choices and better than the peer's for four of six. **The choice of whom to face can account for much of the apparent benefit of diversification.**
 
 ### How much did the script mislead?
 

@@ -500,3 +500,9 @@ A post hoc diagnostic is warranted by the small margin to −.10. Compute the em
 ### 01:00–01:01 · Exact empirical distribution and primary losses
 
 The [convolution](primary_sensitivity.py) gives [−9.4114, +2.5795] pp. Every direct deletion and 62 calibration deletions leave the interval inside tolerance. Deleting either 5012 or 5051 makes it [−10.0559, +1.3674] pp. Both seeds gave Q1 two wins and Q4 one on the spokes. Complete-panel sensitivity with four and ten virtual draws gave [−8.84, +3.14] pp and [−7.77, +4.20] pp. [Results](results/primary_sensitivity.csv). A first development printout mistakenly reported the mean **count** per direct block as the point estimate. Corrected the conversion to per-game probability and ran four tests including exhaustive small draws, half points, all omissions, and independent recomputation from each observed row. The quantiles already used the correct four-game divisor. Primary Brier .08929 versus .09003 with roles, .17953 for the .60 guess and .25 for a coin. No change to original inference.
+
+### 01:22–01:24 · Equal-cost reference design
+
+`split` finished at 01:22:27. Verified all 4,608 games on nine edges and 128 blocks, with 2,179,647 actions and no error. At 01:24 ran `split.py results`, opening their scores along with 3,072 first-orientation non-script games in the 9000s already scheduled for confirmation. No new selection or enrollment decision on those results. The second orientation remains unopened and in progress.
+
+Brier losses .24429 for the script, .24193 for one peer and .24114 for both on half-samples. Neither gain reached .005. Paired one-sided p for the conjunction .05546. Both training-plus-test bootstrap intervals spanned no improvement. Mean absolute error was 7.46, 6.38 and 5.70 pp. This conclusion is conditional on the six choices and the way the odds are pooled. [Table](results/split.json).

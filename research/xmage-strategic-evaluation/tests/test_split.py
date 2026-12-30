@@ -56,3 +56,49 @@ def test_expected_losses_separately_for_each_reference():
     assert result["p_both"] == max(
         result["designs"][k]["p"] for k in ("script", "peer")
     )
+
+
+def test_reported_equal_cost_results_by_direct_enumeration():
+    import json
+    from common import HERE, OUT, DATA, csv_rows
+
+    p = json.loads((OUT / "split_forecasts.json").read_text())
+    report = json.loads((OUT / "split.json").read_text())
+    y = {e: [] for e in HELD}
+    for key in ["split", "confirm_a"]:
+        for r in csv_rows(DATA / (key + ".csv")):
+            e = (r["left"], r["right"])
+            if e in y and int(r["seed"]) <= 9128:
+                y[e].append(float(r["score"]))
+    assert {len(v) for v in y.values()} == {512}
+    table = (
+        (HERE / "REPORT.md")
+        .read_text()
+        .split("| Same budget for five candidates |")[1]
+        .split("\n\n")[0]
+        .splitlines()[2:]
+    )
+    for row, method in zip(table, ["script", "peer", "split"], strict=True):
+        _, brier, log, mae = row.split("|")[1:-1]
+        losses = []
+        for candidate in p["predictions"][method]:
+            for edge, z in zip(HELD, candidate, strict=True):
+                for q in z:
+                    x = np.array(y[edge])
+                    assert len(z) == 4
+                    losses.append(
+                        [
+                            ((x - q) ** 2).mean(),
+                            -np.log(np.where(x, q, 1 - q)).mean(),
+                            abs(x.mean() - q),
+                        ]
+                    )
+        triple = np.mean(losses, axis=0)
+        saved = report["designs"][method]
+        np.testing.assert_allclose(
+            [saved[k] for k in ["brier", "log_loss", "mae"]], triple
+        )
+        np.testing.assert_allclose(
+            triple[:2], [float(brier), float(log)], atol=0.000005, rtol=0
+        )
+        assert abs(triple[-1] * 100 - float(mae.split()[0])) < 0.005
