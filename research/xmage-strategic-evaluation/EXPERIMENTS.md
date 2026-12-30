@@ -524,3 +524,7 @@ White gained much more. Logged a new [deck prediction](OPENING_SHIFT.md) at 01:4
 ### 01:42 · Freeze Q1K deck forecasts against Phi
 
 The script-only inputs give .73042 White and .82859 Red for a single logit shift and .85001 White and .69236 Red for separate shifts on each deck. Balanced scores .7795 and .7712 barely differ, but the predicted stronger color **reverses**. [Forecast file](results/opening_shift_forecast.json) from `.venv/bin/python opening_shift.py freeze`. All three new tests passed, including a manual calculation using deck totals, independent enumeration of all cap continuations on synthetic data, and a check that no direct data is needed to freeze. Q4–Phi extension still running.
+
+### 02:42–02:43 · Q4 against Phi
+
+The 64 further games took 3,161 seconds and 8,494 calls, nine truncations. The complete [192 games](data/direct4p.csv) used 25,406 successful requests with no invalid answers. Q4 won 144 including 22 Phi forfeits. Q4 forfeited 11 times. All 33 stops were from input limits, to be checked in the prefix audit. The .750 score and .767 conditional on 159 finishes compare with .821 forecast. Allowing any stop to change yields .635–.807 over the measured games. This is a sensitivity to latent winners holding the sample fixed. Calibration has its own sampling error and stops. The two direct Phi pairings with Q1 and Q1K remain unopened.
