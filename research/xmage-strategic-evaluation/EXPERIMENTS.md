@@ -654,3 +654,15 @@ Q4 launched at 07:16:44, ended at 10:15:00. Runner duration 10,693 seconds, elap
 
 At 10:17:26 `git diff --exit-code --quiet f20f4ee -- change.py model_choice.py` passed. `.venv/bin/python change.py decide` with redirected output wrote the selection on 8101–8164 only. Committing it unread. Choice hash `0eec7da5f54a520c8813351e7800b6305fdfc09bf0baf47994ea39758a1ab63c`. Baseline hash `84c790c4a93d42de2a60607f53ec5b7a815e3842f6beeb4265ecc8e335523d5d`. The Q4T file still matches the recorded hash.
 
+
+### 10:17–10:18 · Menu results after decision freeze
+
+Opened the [choice](results/target_choice.json) after commit 25a567b. The fixed rule kept Q4, 110 versus 101 wins out of 256. No individual omission changes it. The other half gave Q4 115 and Q4T 118. Forcing any outcome on all four selection replacements gives Q4T gaps of −4.69 to −3.13 pp, still retaining Q4. Doing so in validation gives −.39 to +1.17 pp. The full 128-block estimate was −1.17 pp [−4.88, +2.54]. Dropping every shuffle with a restart gives −1.61 pp.
+
+The [paired results](results/format_extension.json) give Q4T 21.34% fewer calls [18.08, 24.51]. Across 512 games per arm, 21,090 versus 26,813 rated replies. Cancellations on eligible menus fell from 3,033/5,111 to 0/2,200 and cast/cancel pairs from 2,991 to zero. All 23 input stops were Q4's. Calls fell and completion increased as predicted. No material score increase against this script. Keep both arms of the peer test as registered even though the rule selected Q4.
+
+
+### 10:18 · Lock the two-peer pilot
+
+All 23 Q4 prefixes reconciled to reach 209 total checks. The separate opening retest completed 512 responses. At 10:18:37 `change.py lock` used the original durations 4,733 and 6,789 seconds, 31,026 seconds left under the pilot cutoff and 382,380,064,768 bytes free. [Enrollment](data/change_time.json) is 40 new complete shuffles, 12001–12040, or 640 games over four pairings. The [power simulation](results/target_power.csv) and both unchanged controllers' seat forecasts are fixed before peer play. Keep all four peer scores uninspected until additional seat coverage is determined.
+
