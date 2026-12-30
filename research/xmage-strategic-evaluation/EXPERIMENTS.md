@@ -839,3 +839,11 @@ Two actual hits motivated [a controlled replay](REDIRECT.md). Redirect a single 
 ### 22:51 · Controlled replay checks
 
 [redirect.py](redirect.py) reads both private move sequences, uses the bridge directly from the start and makes no language-model requests. The projection parser covered all 969 recorded moves in the two orientations of the example deal. [Five synthetic tests](tests/test_redirect.py) checked both seat orders, forced and voluntary passes, a changed winner, mismatched states, earlier endings, exhausted actions and multiple targets in a game. The actual engine interventions wait until after local inference.
+
+### 23:34–23:48 · Are the controllers strong enough to learn from?
+
+One Q4 request in the second forward Phi pass exceeded 16,384 tokens at a logged size of 62,388. The unfinished Red game on 12016 has a damage allocation with 330 options and a 109,449-character action list. Keep this as a technical failure. No change to context or limits.
+
+A post hoc check of the 48 common direct shuffles, after the question about basic model competence, gave marginal-script Brier scores .18222 overall, .20164 removing all edges touching Q1 and .25577 also removing Phi. We retain all games for the original analyses. The last comparison leaves just Q4–Q1K. These are **different sets of opponents**, so increasing loss here need not imply a worse forecast of the remaining pairs. It costs little to predict a lopsided match more accurately than a coin. Telling two close controllers apart is a more difficult test.
+
+I registered [a tactical diagnostic](TACTIC.md) in response. Use actual engine positions that require the choice to change on the **same menu**. Is there a correct response to the board, or just a preference for a particular offered action? No live probes or branch tests yet. This addition leaves all player samples and the earlier experimental deadlines unchanged.
