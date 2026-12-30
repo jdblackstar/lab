@@ -257,6 +257,8 @@ All eight input forfeits were Q4's, with a repeated cast/cancel run of at least 
 
 We completed the [tournament](results/local_summary.csv) with 1,216 direct games. There were 1,102 audited finishes and 114 single-seat input-limit forfeits. The retained games used 144,051 local replies with zero parse failures or fallbacks. Q1 took seven mulligans in every one of its 640 direct games. Phi forfeited 81/576 and Q4 27/640, compared with three each for Q1 and Q1K. In 68 Phi forfeits and 25 Q4 forfeits the losing side had repeated at least five cast/cancel pairs in a row on one card. These counts are clues about performance under the token budget. They cannot tell us which seat would have won with another turn.
 
+The [nonterminal audit](data/prefix_audits.csv) reconciled 96,111 state snapshots, 95,883 actions and 22,081 emitted questions across those 114 forfeits. Exactly one question went unanswered in each case. The technical restart on 6046 is a separate attempt, detailed in section 7.
+
 The [duration rule](COVERAGE.md) fixed the secondary sample at 48 blocks before opening scores. We used 64 for the primary edge. Here the player listed first is in seat A. The last column resamples the script calibration jointly across players and the direct shuffles independently of calibration. All six intervals are pointwise. The tests use the logit contrast with Holm across six. [Full transfer table](results/local_transfer.csv)
 
 | Direct pairing | Wins for A | Forecast | Score | Miss in pp [joint 95%] |
