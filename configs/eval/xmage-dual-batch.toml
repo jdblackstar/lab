@@ -1,0 +1,41 @@
+# Start scripts/xmage_batch_proxy.py first. Both seats inherit its guarded client.
+model = "gpt-6.1-terra"
+group_size = 1
+output_dir = "environments/xmage_poc/outputs/evals"
+
+[client]
+base_url = "http://127.0.0.1:8788/v1"
+api_key_var = "LAB_BATCH_TOKEN"
+skip_model_check = true
+
+[concurrency]
+# Let the proxy collect moves from all four games together.
+min_inflight = 4
+max_inflight = 4
+
+[sampling]
+max_tokens = 4096
+
+[env]
+# A game waits on many sequential batches. Stop after seven days.
+timeout.episode = 604800
+
+[[source]]
+env.taskset.id = "xmage-poc"
+env.taskset.num_games = 4
+env.taskset.seed = 7
+env.taskset.pilot_seat = "player_a"
+env.taskset.pilot_deck = "balanced"
+env.taskset.pilot_play_order = "balanced"
+env.opponent = "self_play"
+env.rival.model = "claude-haiku-5-5"
+env.history_decisions = 1
+env.auto_pass_priority = true
+env.auto_forced = true
+env.recording_mode = "benchmark"
+env.pilot.max_turns = 256
+env.pilot.max_input_tokens = 300000
+env.pilot.max_output_tokens = 80000
+env.rival.max_turns = 256
+env.rival.max_input_tokens = 300000
+env.rival.max_output_tokens = 80000

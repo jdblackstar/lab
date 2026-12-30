@@ -594,6 +594,12 @@ final class Resume {
     }
 
 
+    // A checkpoint retains the previous run's stop conditions, even when this run is uncapped.
+    static void setContinuationCap(RecordedGame game, int turnCap) {
+        game.getOptions().stopOnTurn = turnCap > 0 ? game.getTurnNum() + turnCap : null;
+        game.getOptions().stopAtStep = PhaseStep.UNTAP;
+    }
+
     /**
      * Continue a recorded game from a decision checkpoint with live seats: the
      * engine state is exactly the losing position, and both bridge players talk
@@ -626,10 +632,7 @@ final class Resume {
             int turnCap = Integer.parseInt(opt.getOrDefault("turn-cap", "0"));
             Long shuffleSeed = opt.containsKey("shuffle-seed") ? Long.valueOf(opt.get("shuffle-seed")) : null;
             RecordedGame game = new RecordedGame(rec.saved(start));
-            if (turnCap > 0) {
-                game.getOptions().stopOnTurn = game.getTurnNum() + turnCap;
-                game.getOptions().stopAtStep = PhaseStep.UNTAP;
-            }
+            setContinuationCap(game, turnCap);
             Channel channel = new Channel();
             List<UUID> seats = new ArrayList<>();
             for (JsonElement id : rec.manifest.getAsJsonArray("players")) seats.add(UUID.fromString(id.getAsString()));
@@ -671,7 +674,7 @@ final class Resume {
             }
             try (Recorder recorder = new Recorder(out, game, mode)) {
                 recorded = true;
-                JsonObject manifest = recordingManifest(rec.manifest, mode, number);
+                JsonObject manifest = recordingManifest(rec.manifest, mode, number, game, shuffleSeed);
                 Files.write(out.resolve("internal/manifest.json"), GSON.toJson(manifest).getBytes(StandardCharsets.UTF_8));
                 channel.recorder = recorder;
                 game.recorder = recorder;
@@ -719,10 +722,22 @@ final class Resume {
      * full_audit checkpoints that a benchmark continuation never writes.
      * PocMain.manifest writes the same keys per mode for a fresh game.
      */
-    static JsonObject recordingManifest(JsonObject source, String mode, int sourceDecision) {
+    static JsonObject recordingManifest(JsonObject source, String mode, int sourceDecision,
+                                        RecordedGame game, Long shuffleSeed) {
         JsonObject manifest = source.deepCopy();
         boolean fullAudit = mode.equals("full_audit");
         manifest.addProperty("source_decision", sourceDecision);
+        // Keep the original game seed and the most recent resampling seed.
+        if (shuffleSeed != null) manifest.addProperty("shuffle_seed", shuffleSeed);
+        JsonObject streams = new JsonObject();
+        for (Player player : game.getPlayers().values()) {
+            BridgePlayer seat = (BridgePlayer) player;
+            streams.add(seat.getId().toString(), object("deck_seed", seat.deckSeed, "shuffle_ordinal", seat.shuffles));
+        }
+        manifest.add("shuffle_streams", streams);
+        manifest.addProperty("shuffle_algorithm",
+            "java.util.Collections.shuffle / Random(low64(nameUUID(deck_seed + ':' + shuffle_ordinal))); "
+            + "shuffle_streams gives each player's deck_seed and next shuffle_ordinal at continuation start");
         manifest.addProperty("recording_mode", mode);
         manifest.addProperty("checkpoint_format", fullAudit
             ? "gzip Java serialization of complete Game graph; transport fields are transient"

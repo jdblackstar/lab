@@ -159,6 +159,38 @@ uv run --project packages/ratings lab-ratings environments/xmage_poc/outputs/eva
 
 A player is a bot name, or a model id plus its endpoint host and its identity settings: temperature, reasoning_effort, and thinking. `random` is rated 0, so `scripted_v1` and `xmage_mad` get measured ratings like any model. Rating against `random` needs games that connect it to the rest, such as `python -m xmage_poc.baseline --output <dir> --pilot-policy random --opponent scripted_v1`; its `games.jsonl` carries the same match records. A seat that stops on a turn or token limit forfeits, reported apart from ordinary losses; a game cut short by a provider error or a timeout is skipped and counted by reason. Each match carries its seed as its `cluster`, so rating intervals resample seed blocks rather than the paired games inside them.
 
+### Play OpenAI models against Claude at Batch rates
+
+[`xmage-dual-batch.toml`](../../configs/eval/xmage-dual-batch.toml) uses the same four games and per-seat limits as the Claude pilot. Both seats use one local proxy. It uploads GPT moves to [OpenAI Batch](https://developers.openai.com/api/docs/guides/batch) as JSONL files and sends Claude moves to [Anthropic Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing). Neither seat falls back to standard pricing. Traces stay local.
+
+From the repository root, set `OPENAI_API_KEY` for the organization with the credits and `ANTHROPIC_API_KEY` for Claude in the proxy terminal only. The eval needs just the local token.
+
+```bash
+# Terminal 1. Share only the generated local token with terminal 2.
+export LAB_BATCH_TOKEN=$(openssl rand -hex 32)
+printf '%s\n' "$LAB_BATCH_TOKEN"
+uv run scripts/xmage_batch_proxy.py
+```
+
+```bash
+# Terminal 2, after exporting LAB_BATCH_TOKEN.
+model=gpt-6.1-terra  # or gpt-6.2-sol, gpt-6.3-astra
+scripts/prime_rl_eval.sh environments/xmage_poc @ configs/eval/xmage-dual-batch.toml -m "$model" --no-dashboard --dry-run
+```
+
+Remove `--dry-run` to spend credits. Run one model at a time. To face Sonnet instead, change `env.rival.model` to `"claude-sonnet-5-5"` in a copy of the config. For the scripted opponent, set `env.opponent = "scripted_v1"` and remove the `env.rival.*` lines. This uses today's runtime and prompt, unlike the historical 100-game runs.
+
+The proxy limits cumulative estimated spend to **$35 for OpenAI and $10 for Anthropic** across runs, worktrees and restarts on the same user account. These limits do not renew automatically. They cover only this proxy, not other API use or provider price changes. Check [OpenAI](https://developers.openai.com/api/docs/pricing) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) rates before running.
+
+Before queueing each move, including retries, the proxy reserves 100k input tokens for a text prompt of at most 64 KiB of serialized messages, plus the full requested output allowance (up to 4,096 tokens). HTTP 402 means the next reservation would exceed that provider's budget. Successful replies replace reservations with reported token counts. The guard prices all OpenAI input as 30-minute cache writes and ignores cache discounts. Missing results and uncertain charges keep their reservations. Inspect estimated dollars by provider (0 = reserved, 1 = settled):
+
+```bash
+sqlite3 -readonly ~/.local/share/lab/xmage-batches.sqlite3 \
+  'SELECT provider, settled, count(*), sum(cost)/1e9 FROM moves GROUP BY provider, settled;'
+```
+
+Keep both processes running. Each move can wait up to 24 hours for its batch, and each game times out after seven days. The proxy logs batch IDs but cannot resume interrupted requests. Stopping the proxy does not cancel submitted batches. Check their status before replaying games to avoid paying twice. Check `monitors/file/traces/stream.index.jsonl` for four entries with `ok=true` and `num_errors=0`, then use `lab-ratings` above with `--anchor 'xmage-poc=claude-haiku-5-5 [host=127.0.0.1]'`. Both seats appear under the proxy host, so ratings distinguish them from direct API runs.
+
 ## Architecture
 
 ### Vocabulary
@@ -235,9 +267,11 @@ Each game writes a new directory under `output_dir`:
 - **Model prompts against the audited observations**: from `decisions.jsonl` and `model-controller.json`, it works out which decisions should have reached a model and requires `model-prompts.jsonl` to cover exactly those, in order. It then re-renders each prompt's system message and observations and requires the recorded messages to match, with exactly the seat's last `history_decisions` observations and only fixed-schema corrections. Assistant messages are the model's own replies and are only type-checked.
 - **The result**: the game ended with no errors or technical failure, the counts in `result.json` match the recording, the last snapshot is `end`, and play passed turn 1.
 
-When `PocMain continue` resumes after turn 1, the new recording starts at the checkpoint. The Python verifier skips the starting-player check only for these midgame continuations. The JVM tests each seat's hidden information at its first possible card swap instead of at the mulligan.
+When `PocMain continue` resumes after turn 1, the new recording starts at the checkpoint. The Python verifier skips the starting-player check only for these midgame continuations.
 
 The JVM's `verify` command (`java -jar xmage_poc/runtime/xmage-poc.jar verify <dir>`) works only on `full_audit` recordings. It deserializes every checkpoint and compares its summary with the `states.jsonl` line. It restores each decision's checkpoint and rebuilds the actor's view, which must equal the delivered view apart from the wall-clock priority timer. At each bridge player's first `ASK` (mulligan) decision, it swaps an opponent hand card for a different library card and reverses both libraries, and the actor's view must not change. The integration tests (`XMAGE_INTEGRATION=1`) run it. Evals do not.
+
+Continuations start after mulligans. For each seat, the JVM reverses library order and tests the opponent's hand at the first opportunity for each check. If the opponent's hand stays empty, changing library order alone can cover that seat. `counterfactual_seats` must cover every bridge player; `hand_swap_seats` counts only those whose checks included a hand swap.
 
 ### Why the harness and the package look the way they do
 
@@ -280,9 +314,11 @@ Set `XMAGE_POC_SKIP_DOWNLOAD=1` so `uv run` keeps a locally rebuilt runtime inst
 
 ### Continuing a game from a checkpoint with live seats
 
-The pinned [XMage v6 runtime](https://github.com/jdblackstar/lab/releases/tag/xmage-runtime-v6) supports the factory's `continue_command`.
+The pinned [XMage v8 runtime](https://github.com/jdblackstar/lab/releases/tag/xmage-runtime-v8) supports the factory's `continue_command`.
 
 `PocMain continue <recording> <decision> [--output=DIR] [--turn-cap=N] [--recording-mode=full_audit|benchmark] [--shuffle-seed=S]` resumes a decision with both seats controlled over stdin/stdout, using the same protocol as `GameSession`. It requires two bridge players and a resumable decision, just like the ones `positions` selects. To keep the continuation, pass `--output` with a directory that does not yet exist. Decisions restart at 1. The manifest records the original decision as `source_decision`.
+
+A positive `--turn-cap=N` stops at untap N turns after the checkpoint. Omitting the cap or passing zero clears any previous cap. The manifest keeps the original game `seed`, the latest resampling seed (`shuffle_seed`, when available), and each player’s effective deck seed and next shuffle ordinal in `shuffle_streams`.
 
 Without `--shuffle-seed`, every continuation from one checkpoint sees the recorded library order and opponent hand, so a group of continuations (a GRPO group, say; [`configs/rl/xmage-poc.toml`](../../configs/rl/xmage-poc.toml) is this environment's hosted-training config) all get the same draws and a model could learn the deck order. `--shuffle-seed=S` (the bridge accepts `--shuffle-seed=S`) resamples what the deciding seat cannot see, the same way `rollout` does: the opponent's hand is shuffled into their library and redrawn, both libraries are shuffled, and later in-game shuffles are reseeded. The deciding seat's own view is unchanged; the bridge refuses the seed if resampling would change it (a revealed top card, say). The result line records `shuffle_seed` (null when unset).
 

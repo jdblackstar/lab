@@ -24,7 +24,7 @@ import static lab.xmage.Json.object;
 
 /**
  * The {@code verify} subcommand: restores every full_audit checkpoint, checks it against the
- * recorded summary and delivered views, and runs one hidden-state counterfactual per bridge seat.
+ * recorded summary and delivered views, and tests hidden information for every bridge seat.
  */
 final class CheckpointVerifier {
     private final Path internal;
@@ -40,11 +40,9 @@ final class CheckpointVerifier {
         CheckpointVerifier verifier = new CheckpointVerifier(output);
         Set<UUID> bridgePlayers = verifier.bridgePlayers();
         int count = verifier.verifyStates();
-        Set<UUID> tested = verifier.verifyDecisions();
-        if (bridgePlayers.isEmpty() || !tested.equals(bridgePlayers)) {
-            throw new IllegalStateException("Counterfactual test must cover every controller seat");
-        }
-        System.out.println(GSON.toJson(object("checkpoints_restored", count, "counterfactual_seats", tested.size())));
+        int handSwaps = verifier.verifyDecisions(bridgePlayers);
+        System.out.println(GSON.toJson(object("checkpoints_restored", count,
+            "counterfactual_seats", bridgePlayers.size(), "hand_swap_seats", handSwaps)));
     }
 
     /** The manifest's controller seats; older manifests without bridge_players list both players. */
@@ -80,9 +78,11 @@ final class CheckpointVerifier {
         return count;
     }
 
-    /** Every delivered view must match its restored checkpoint; returns the seats counterfactually tested. */
-    private Set<UUID> verifyDecisions() throws Exception {
-        Set<UUID> tested = new HashSet<>();
+    /** Check every delivered view and report how many seats could also test the opponent's hand. */
+    private int verifyDecisions(Set<UUID> bridgePlayers) throws Exception {
+        boolean continuation = manifest.has("source_decision");
+        Set<UUID> reversed = new HashSet<>();
+        Set<UUID> swapped = new HashSet<>();
         for (String line : Files.readAllLines(internal.resolve("decisions.jsonl"), StandardCharsets.UTF_8)) {
             JsonObject decision = JsonParser.parseString(line).getAsJsonObject();
             JsonObject obs = decision.getAsJsonObject("observation");
@@ -94,17 +94,44 @@ final class CheckpointVerifier {
             if (!expectedView.equals(GameJson.playerView(restored, actor))) {
                 throw new IllegalStateException("Restored checkpoint differs from delivered view at decision " + decision.get("decision"));
             }
-            // Continuations start after mulligans. Test each seat at its first possible swap instead.
-            if (!tested.contains(actor) && (manifest.has("source_decision") || obs.get("query_type").getAsString().equals("ASK"))
-                    && hiddenCounterfactual(restored, actor)) {
-                tested.add(actor);
+            if (!continuation && !obs.get("query_type").getAsString().equals("ASK")) continue;
+            if (!reversed.contains(actor) && reverseLibraries(restored)) {
+                checkHiddenView(restored, actor, expectedView);
+                reversed.add(actor);
+            }
+            // An empty hand may become swappable after a later draw.
+            if (!swapped.contains(actor) && swapHandCard(restored, actor)) {
+                checkHiddenView(restored, actor, expectedView);
+                swapped.add(actor);
             }
         }
-        return tested;
+        // Fresh games require the mulligan swap. A continuation can end before the next draw.
+        Set<UUID> tested = new HashSet<>(swapped);
+        if (continuation) tested.addAll(reversed);
+        if (bridgePlayers.isEmpty() || !tested.equals(bridgePlayers)) {
+            throw new IllegalStateException("Counterfactual test must cover every controller seat");
+        }
+        return swapped.size();
     }
 
-    /** Returns false if no swap is possible yet. A swap and library reversals must preserve the view. */
-    static boolean hiddenCounterfactual(Game game, UUID actor) {
+    private static void checkHiddenView(Game game, UUID actor, JsonElement expectedView) {
+        if (!expectedView.equals(GameJson.playerView(game, actor))) {
+            throw new IllegalStateException("Hidden state changed player view for " + actor);
+        }
+    }
+
+    private static boolean reverseLibraries(Game game) {
+        boolean changed = false;
+        for (Player p : game.getPlayers().values()) {
+            List<Card> original = p.getLibrary().getCards(game);
+            if (original.size() < 2) continue;
+            for (Card c : original) p.getLibrary().putOnTop(c, game);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static boolean swapHandCard(Game game, UUID actor) {
         Player opponent = game.getPlayers().values().stream()
             .filter(p -> !p.getId().equals(actor))
             .findFirst()
@@ -116,22 +143,11 @@ final class CheckpointVerifier {
             .findFirst()
             .orElse(null);
         if (replacement == null) return false;
-        JsonElement before = GameJson.playerView(game, actor);
         opponent.getHand().remove(hidden.getId());
         opponent.getLibrary().remove(replacement.getId(), game);
         opponent.getLibrary().putOnTop(hidden, game);
         opponent.getHand().add(replacement);
         replacement.setZone(Zone.HAND, game);
-        // Reverse both libraries while preserving their lengths and contents.
-        for (Player p : game.getPlayers().values()) {
-            List<Card> original = p.getLibrary().getCards(game);
-            for (Card c : original) {
-                p.getLibrary().putOnTop(c, game);
-            }
-        }
-        if (!before.equals(GameJson.playerView(game, actor))) {
-            throw new IllegalStateException("Hidden state changed player view for " + actor);
-        }
         return true;
     }
 }
