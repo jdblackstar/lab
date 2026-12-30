@@ -831,3 +831,7 @@ I checked an [audited game](data/seatBK.csv), 12040 Red on the draw from Q1K's p
 These examples were selected after seeing the pattern. To check whether they are unusual, audit the public transitions around **all Q1K player targets as Red against Q4** on the four scheduled passes on 12001–12040. No new games or replies. Restrict confirmation of actual damage to a short sequence where one damage spell or ability is on the stack, only its actor's mana decisions intervene, both players pass, the stack empties and only the chosen player's life drops by the named amount. Count ambiguous transitions explicitly. This post hoc lower count describes immediate outcomes. It cannot tell us how many games the controller would have won with a different target.
 
 At 22:45, [the resolution check](damage.py) matched both examples on the original recordings. Three synthetic tests check the different spells, mana costs and ambiguous cases such as a changed stack, an intervening response or a missing following state. The complete count awaits the last Q1K repeat.
+
+### 22:48 · One change with all later actions fixed
+
+Two actual hits motivated [a controlled replay](REDIRECT.md). Redirect a single confirmed hit to the other legal player, preserving other actions and stopping on any divergence beyond the expected life totals. Register the diagnostic before any aggregate damage extraction or replays. Even a different terminal winner here would only establish what is possible **with fixed choices**. This optional check runs on CPU after inference.
