@@ -823,3 +823,9 @@ The available time extended again. The seat and rival deadlines, the 06:54 limit
 ### 22:33–22:36 · Repeated Q1K with Q4 in B
 
 [`seatB2K`](data/seatB2K.csv) finished at 22:33:55 with 160 valid results, 151 finishes, nine Q4 input stops and no technical failures or invalid replies. Q1K scored 74, Q4 86. In 80 Red games Q1K targeted itself 104 times in 60 games. The other player was targeted 21 times. This is the same physical seat as the 96 self-targets in 62 games. The second Q1K sample in B is still pending. The phase used 15,220 replies over 4,334 runner seconds, 4,339 elapsed, 12,089,289,922 logical bytes. SHA-256 `3b6a375092d6e22aa5ec3f9fca9a78ea4bd33030283b51c3ea5802b75313070c`. The original assignment repeats began with Q4–Phi.
+
+### 22:42–22:44 · Can a selection actually cost life?
+
+I checked an [audited game](data/seatBK.csv), 12040 Red on the draw from Q1K's perspective. Turn four, cast Viashino Pyromancer on decision 67. On decision 72 the local model chose itself. Both players passed, the damage ability disappeared, Q1K's life fell from 20 to 18 and Q4's stayed at 19. In another example, 12001 Red on the play, Lightning Strike had two intervening mana actions before both passed. Q1K went from 20 to 17.
+
+These examples were selected after seeing the pattern. To check whether they are unusual, audit the public transitions around **all Q1K player targets as Red against Q4** on the four scheduled passes on 12001–12040. No new games or replies. Restrict confirmation of actual damage to a short sequence where one damage spell or ability is on the stack, only its actor's mana decisions intervene, both players pass, the stack empties and only the chosen player's life drops by the named amount. Count ambiguous transitions explicitly. This post hoc lower count describes immediate outcomes. It cannot tell us how many games the controller would have won with a different target.
