@@ -95,6 +95,11 @@ def rebuild(tmp, *, baseline=False):
         run("primary_sensitivity.py")
         run("model_choice.py", "results")
         run("opening_shift.py", "results")
+        run(
+            "-c",
+            "from orientation import LOCK,forecast,write_json; write_json(LOCK,forecast())",
+        )
+        run("orientation.py", "results")
         run("difficulty.py", "results")
         run("fixed_roles.py")
         run("allocation.py")

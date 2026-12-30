@@ -173,11 +173,13 @@ def usage(data, root=DATA):
 def main():
     from formats import register
     import change
+    import orientation
     from prefix_audit import reconcile
     from upgrades import CLOCK, size
 
     register()
     change.register()
+    orientation.register()
     check_retries()
     reconcile(csv_rows(DATA / "prefix_audits.csv"), PLANS)
     jobs = [

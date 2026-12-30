@@ -28,6 +28,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
 | How sensitive is the opening to the question and order? | [Fixed hands](KEEP.md), [mulligan counts](results/keep_counts.csv) and [effects](results/keep_effects.csv) |
 | Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
+| Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md) and [frozen forecasts](results/seat_forecasts.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
@@ -201,6 +202,7 @@ done
 .venv/bin/python matched.py local
 .venv/bin/python model_choice.py results
 .venv/bin/python opening_shift.py results
+.venv/bin/python orientation.py freeze
 .venv/bin/python difficulty.py results
 .venv/bin/python fixed_roles.py
 .venv/bin/python allocation.py
@@ -241,11 +243,19 @@ do
   ./local.sh change.py play "$phase"
   .venv/bin/python change.py extract "$phase"
 done
+cp private/recorded-data/seat_time.json data/
 .venv/bin/python change.py score
+phases="$(.venv/bin/python -c 'import orientation as o; print(*o.register())')"
+for phase in $phases
+do
+  ./local.sh orientation.py play "$phase"
+  .venv/bin/python orientation.py extract "$phase"
+done
+.venv/bin/python orientation.py results
 .venv/bin/python prefix_audit.py
 ```
 
-The [Q4 order follow-up](KEEP.md) uses Q4's first decision on 64 other shuffles from Q4–Q1. Neither probe changes a recorded game. The [larger next experiment](NEXT_EXPERIMENT.md) uses separate files and entirely new seeds.
+The [Q4 order follow-up](KEEP.md) uses Q4's first decision on 64 other shuffles from Q4–Q1. Neither probe changes a recorded game. The [seat study](ORIENTATION.md) freezes its predictions before either 12000-series baseline. Its original enrollment command was `.venv/bin/python orientation.py lock --deadline <UTC-deadline-in-ISO-8601>`, after the full pilot game collection. Like the other timing rules, its dates are specific to this study. The [larger next experiment](NEXT_EXPERIMENT.md) uses separate files and entirely new seeds.
 
 Model phases use fresh private directories and refuse to overwrite existing runs. The runner's exit code alone cannot verify the sample. Inspect its plan and index, resolve any technical failures without replacing valid games and retain attributable forfeits. The offline forecasts are specific to these small, constrained controllers. A GPU implementation, batching or context change can alter the sampled decisions even at a fixed request seed.
 
