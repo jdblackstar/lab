@@ -179,6 +179,27 @@ Race won **82, 80, 22 and 19 of 112** on those four roles. The combined score, 2
 
 This lesson survived aggregation. On the same 112 seeds across all 15 unseen pairs the individual-role gain over pooled was .0019. The [interval including training noise](results/pooled_bot.csv) spans approximately −.026 to +.018 after orienting it as an individual-role gain. That's too wide to claim a practically useful .005 advantage. It is also too wide to rule one out.
 
+### What will the scheduler actually buy?
+
+The [equal-cost study](SPLIT.md) rated five candidates on 1,280 games. Each got 256, all against the script, all against one designated peer, or half against each. We have enough recorded data to try *every* peer and both ways of splitting the seeds. For one pairing of candidates there are four possible peers among the other agents. Which quantity estimates the loss you should expect if you pick one reference at random and run the job once?
+
+For a binary outcome $Y$ and an equally likely forecast $p_k$ from schedule $k$, let $\bar p$ denote their mean. Expand the square around $\bar p$. The cross term vanishes because the deviations sum to zero.
+
+$$
+\frac{1}{K}\sum_k(Y-p_k)^2
+= (Y-\bar p)^2 + \frac{1}{K}\sum_k(p_k-\bar p)^2.
+$$
+
+The left side averages the losses of the jobs you could actually run. The first term on the right scores an ensemble with access to **every** job. Look at the [fresh games](results/split.json).
+
+| Acquisition rule | Mean loss | Loss of mean forecast | Variance removed by averaging |
+|---|---:|---:|---:|
+| Script | .244295 | .244295 | 0 |
+| One peer | .241934 | .239355 | .002579 |
+| Split | .241136 | .240081 | .001055 |
+
+**Changing the order of operations reverses the last two point estimates.** For one target pairing the two candidates together need 512 calibration games on a single schedule. The peer ensemble uses 2,048, and the split ensemble 2,560 after sharing the script games. Both are valid predictions for this pairing if you can afford the extra information. Only the first column of losses answers the fixed-budget question. The difference there is small, and uncertainty still includes a tie. This retrospective check is a way to debug the estimator.
+
 ### Local correctness and global behavior
 
 Suppose you write a test for Q1 that verifies it keeps the opening hand. You ask “Keep this 7-card hand?” and it does, 128 times in 128 trials. A plausible implementation still passes that test by always saying yes. On the [same hands](results/keep_counts.csv), with both actions explicit, Q1 also said yes 127 times out of 128 to “Mulligan down to 6 cards?” The invariant of interest is whether the **semantic action** stays the same under an equivalent recoding. Flipping the question flips the mapping from answer to action. Reversing order is a separate intervention. And the 128 trials use only 64 hands. Pair within each hand before you estimate the uncertainty.

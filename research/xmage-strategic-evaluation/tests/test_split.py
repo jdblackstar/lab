@@ -95,6 +95,15 @@ def test_reported_equal_cost_results_by_direct_enumeration():
                     )
         triple = np.mean(losses, axis=0)
         saved = report["designs"][method]
+        probabilities = np.array(p["predictions"][method])
+        direct = [
+            (np.array(y[edge]) - probabilities[:, i, :].mean()) ** 2
+            for i, edge in enumerate(HELD)
+        ]
+        assert np.mean(direct) == pytest.approx(saved["ensemble_brier"])
+        assert saved["prediction_variance"] == pytest.approx(
+            triple[0] - np.mean(direct)
+        )
         np.testing.assert_allclose(
             [saved[k] for k in ["brier", "log_loss", "mae"]], triple
         )
@@ -102,3 +111,6 @@ def test_reported_equal_cost_results_by_direct_enumeration():
             triple[:2], [float(brier), float(log)], atol=0.000005, rtol=0
         )
         assert abs(triple[-1] * 100 - float(mae.split()[0])) < 0.005
+    k = report["designs"]
+    assert k["split"]["brier"] < k["peer"]["brier"]
+    assert k["split"]["ensemble_brier"] > k["peer"]["ensemble_brier"]

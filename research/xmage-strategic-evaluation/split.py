@@ -133,10 +133,18 @@ def summarize(x, y, prob):
     for k, p in prob.items():
         observed = y.mean(0)[None, :, None]
         brier, log = losses(observed, p)
+        # Post hoc teaching example. An ensemble can use every reference and
+        # schedule. It is a different, more expensive decision than drawing one.
+        ensemble = p.mean((0, 2))
+        ensemble_loss = losses(y.mean(0), ensemble)[0].mean()
+        spread = p.var((0, 2)).mean()
+        np.testing.assert_allclose(brier.mean(), ensemble_loss + spread)
         row = dict(
             brier=brier.mean(),
             log_loss=log.mean(),
             mae=abs(observed - p).mean(),
+            ensemble_brier=ensemble_loss,
+            prediction_variance=spread,
             reference_brier={
                 key: brier[:, group == i].mean() for i, key in enumerate(PANEL)
             },
