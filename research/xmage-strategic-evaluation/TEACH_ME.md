@@ -253,6 +253,21 @@ We average four such products with different fixed coefficients to handle differ
 
 Finally, why does looking for *any* violation need a multiple-testing correction while establishing that *all* backward scores are sufficiently small can use the **largest** individual p-value? In the second case, if the claim is false, at least one required test is facing a true null. To make a false overall claim you must reject that particular true null. The same logic works when you need every prediction to lie inside a tolerance. It does not give simultaneous guarantees for an arbitrary subset you choose to discuss later.
 
+### A failed test can demand more than you need
+
+On the first 32 direct shuffles Q1K scored .531 against Q4. The fixed order put Q4 first. Our test could not rule out Q1K being a .55 favorite. Now set that result aside. Put Q4 and Q1K together, and put Phi and Q1 together. A strict majority cycle needs at least three controllers. It must visit both groups, and to come back around it needs a majority from the second group to the first.
+
+Here are the [upper limits](results/cycle_arrows.csv) for all such scores in a simultaneous analysis over 172 directions. They allow us to inspect groups after seeing the results. The probabilities refer to the row player's score in the scheduled seat and include input forfeits.
+
+| On 6001–6032 | Against Q4 | Against Q1K |
+|---|---:|---:|
+| Phi | .4585 | .4289 |
+| Q1 | .3875 | .4414 |
+
+Every entry is below .5. No choice of winner *within* the pairs can complete a strict majority cycle in this four-controller table under those bounds. The test of the exact order asked for more information than the question required. This insight came after looking. The original failure stays in the report.
+
+Check the logic by giving the group a fifth member, the script. Now at least one group has three members and can contain an internal cycle. Also try giving the losing player the point on every stop. Changing the outcome definition can change which arrows are excluded. Only apply the conclusion to the population, roles and scoring rule used to derive it.
+
 ### Why roles and seats complicate the picture
 
 A row for A on White and playing first against B must correspond to B on **Red and drawing first** against A. Swapping only the names changes the comparison. Even after balancing, reversing the score in a matrix assumes that exchanging the physical seats would preserve the relevant distribution. A seed controls shuffles, yet does not force perfect reproducibility. An order-sensitive prompt or a difference in physical-seat behavior can still matter.

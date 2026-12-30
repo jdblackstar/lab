@@ -34,7 +34,8 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
-| How strong a cycle could be hiding in these data? | [All lengths on balanced and role graphs](results/cycle_strength.csv), [algorithm](cycle_strength.py) |
+| How strong a cycle could be hiding in these data? | [All lengths on balanced and role graphs](results/cycle_strength.csv), [simultaneous bounds with and without the script](results/cycle_upper.csv), [algorithm](cycle_strength.py) |
+| Does the script help choose a controller against the same peer? | [All 12 common-rival contrasts](results/local_common_rivals.csv), including actual seats, bounds and seed omissions |
 | Can one densely measured rating vector predict all rematches? | [Design](REMATCH.md), [package ratings](results/rematch_forecasts.json), [fresh rematches](results/rematch_edges.csv), [tests on two fixed orders](results/rematch.json) |
 | Do the strongest heuristic departures repeat? | [Selection rule](CONFIRM.md), [chosen fixtures](results/confirm_forecast.json), [both seat assignments](results/confirm.json) |
 | Does role or physical seat explain a discrepancy? | [Fixed assignments](FIXED_ROLES.md), [eight contrasts](results/fixed_roles.csv) and [all seed omissions](results/fixed_roles_loo.csv) |

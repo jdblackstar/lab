@@ -569,3 +569,46 @@ def test_shared_rival_costs_keep_seeds_and_both_seats():
     ] == [11, 9, 7]
     assert np.isclose(min(float(r["gap"]) for r in rows), -11 / 192)
     assert np.isclose(min(float(r["bounded_lo"]) for r in rows), -0.2264, atol=0.00005)
+
+
+def test_cycle_limits_after_order_test():
+    tutorial = (HERE / "TEACH_ME.md").read_text()
+    arrows = csv_rows(OUT / "cycle_arrows.csv")
+    limits = csv_rows(OUT / "cycle_upper.csv")
+    for name in ["Q1", "Phi"]:
+        bounds = [
+            float(r["upper"])
+            for opponent in ["Q4", "Q1K"]
+            for r in arrows
+            if r["panel"] == "local32"
+            and r["adverse"] == "0"
+            and r["left"] == name
+            and r["right"] == opponent
+        ]
+        assert len(bounds) == 2
+        assert (
+            "| " + name + " | " + " | ".join(f"{x:.4f}"[1:] for x in bounds) + " |"
+        ) in tutorial
+    for script, adv in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        both = [
+            float(r["upper"])
+            for r in limits
+            if r["panel"].startswith("local")
+            and int(r["script"]) == script
+            and int(r["adverse"]) == adv
+        ]
+        assert (
+            len(both) == 2
+            and ("| " + " | ".join(f"{x:.4f}"[1:] for x in both) + " |") in TEXT
+        )
+    deleted = csv_rows(OUT / "cycle_loo.csv")
+    assert len(deleted) == 2 * (32 + 48)
+    assert max(float(r["upper"]) for r in deleted if r["adverse"] == "0") < 0.5
+    assert (
+        sum(
+            float(r["upper"]) >= 0.55
+            for r in deleted
+            if r["panel"] == "local48" and r["adverse"] == "1"
+        )
+        == 41
+    )

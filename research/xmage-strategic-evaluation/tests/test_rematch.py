@@ -129,3 +129,45 @@ def test_worked_example_uses_actual_seed_distribution():
     counts = np.bincount(y.sum(1).astype(int))
     assert "| Number of shuffles | " + " | ".join(map(str, counts)) + " |" in text
     assert f"{np.prod(0.5 + 0.5 * y.mean(1) / 0.45):,.1f}" in text
+
+
+def test_loss_contrasts_and_order_from_every_game():
+    from common import DATA, OUT, csv_rows
+
+    forecasts = json.loads(rematch.LOCK.read_text())
+    table = json.loads((OUT / "rematch.json").read_text())
+    s = table["heuristic"]
+    pairs = [tuple(p) for p in forecasts["pairs"]]
+    y = np.full((256, 21, 4), np.nan)
+    for key in ("confirm_a", "split", "rematch_script", "rematch_peers"):
+        for r in csv_rows(DATA / (key + ".csv")):
+            i = (
+                int(r["seed"]) - 9001,
+                pairs.index((r["left"], r["right"])),
+                int(r["role"]),
+            )
+            assert np.isnan(y[i]) and int(r["audit"]) == 1
+            y[i] = float(r["score"])
+    assert np.isfinite(y).all() and y.size == 21504 and np.isin(y, [0, 1]).all()
+    for tag, values in forecasts["predictions"].items():
+        p = np.asarray(values)[:, None]
+        fit = s["fits"][tag]
+        assert np.mean((p - y) ** 2) == pytest.approx(fit["brier"])
+        assert -np.log(np.where(y, p, 1 - p)).mean() == pytest.approx(fit["log_loss"])
+        assert abs(p[:, 0] - y.mean((0, 2))).max() == pytest.approx(fit["worst"])
+    order = forecasts["bots"]
+    p = []
+    for k, (a, b) in enumerate(pairs):
+        z = y[:, k].mean(-1)
+        if order.index(a) > order.index(b):
+            z = 1 - z
+        mix = (
+            sum(
+                math.prod(1 - w + w * t / 0.45 for t in z)
+                for w in [0.25, 0.5, 0.75, 0.90]
+            )
+            / 4
+        )
+        p.append(min(1, 1 / mix))
+    assert max(p) == pytest.approx(s["order_p"], rel=1e-10)
+    assert table["holm"]["bot_order"] == pytest.approx(3 * max(p))

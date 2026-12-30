@@ -181,3 +181,86 @@ def test_off_diagonal_six_cycle_with_fixed_roles():
         by_graph["white-play", "t_low"]["weakest"]
         == by_graph["white-play", "bounded_low"]["weakest"]
     )
+
+
+def test_all_simple_cycles_bounded_by_the_reported_limit():
+    from common import OUT, csv_rows
+
+    arrows = csv_rows(OUT / "cycle_arrows.csv")
+    claims = csv_rows(OUT / "cycle_upper.csv")
+    assert len(claims) == 12
+    for claim in claims:
+        limits = {
+            (r["left"], r["right"]): float(r["upper"])
+            for r in arrows
+            if r["panel"] == claim["panel"] and r["adverse"] == claim["adverse"]
+        }
+        nodes = {i for i, j in limits}
+        if not int(claim["script"]):
+            nodes.remove("scripted_v1")
+        # Exhaust all lengths and rotations independently of the graph search.
+        value = max(
+            min(limits[u, v] for u, v in zip(p, p[1:] + p[:1], strict=True))
+            for size in range(3, len(nodes) + 1)
+            for p in permutations(nodes, size)
+        )
+        assert int(claim["directions"]) == 172
+        assert value == float(claim["upper"])
+        if claim["panel"].startswith("local") and not int(claim["script"]):
+            assert (value < 0.5) == (claim["adverse"] == "0")
+
+
+def test_betting_limits_with_missing_or_restarted_cells_from_ledgers():
+    import math
+    from common import DATA, OUT, csv_rows
+    from localfit import CAL, DIRECT
+
+    # Read the recorded score once per original cell. Don't reuse the
+    # analysis panel loader, restart mask, or probability inversion code.
+    limits = csv_rows(OUT / "cycle_arrows.csv")
+    raw = {}
+    for phase in CAL + DIRECT:
+        cells = csv_rows(DATA / (phase + ".csv"))
+        series = (cells[0]["left"], cells[0]["right"])
+        failed = DATA / (phase + "_interrupted.csv")
+        ids = (
+            {(r["seed"], r["role"]) for r in csv_rows(failed)}
+            if failed.exists()
+            else set()
+        )
+        raw[series] = cells, ids
+    checks = 0
+    for band in limits:
+        if not band["panel"].startswith("local"):
+            continue
+        key = (band["left"], band["right"])
+        rows, ids = raw[key if key in raw else key[::-1]]
+        n = int(band["n"])
+        start = min(int(r["seed"]) for r in rows)
+        totals = np.zeros(n)
+        unknown = 0
+        for r in rows:
+            i = int(r["seed"]) - start
+            if i >= n:
+                continue
+            score = float(r["score"])
+            if key not in raw:
+                score = 1 - score
+            if int(r["forfeit"]) or (r["seed"], r["role"]) in ids:
+                unknown += 1
+                if int(band["adverse"]):
+                    score = 1.0
+            totals[i] += score / 4
+        assert unknown == int(band["uncertain_games"])
+        assert totals.mean() == float(band["max_mean"])
+        den = 1 - float(band["upper"])
+        evidence = (
+            sum(
+                math.prod(1 - w + w * (1 - s) / den for s in totals)
+                for w in (0.25, 0.50, 0.75, 0.90)
+            )
+            / 4
+        )
+        assert evidence == pytest.approx(172 / 0.05, rel=1e-9)
+        checks += 1
+    assert checks == 80

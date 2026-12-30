@@ -479,7 +479,39 @@ All four contrasts pass the 10 pp and Holm criteria, largest adjusted p = .00001
 
 On the local rectangle with Q4, Phi, Q1K and the script, the four corresponding errors for Q4 against Q1K were −10.1, +4.3, −4.7 and +0.4 pp, all adjusted p = 1. The smallest contributing minority count was six. There are only 48 direct blocks and 64 calibration blocks, with frequent input stops for Phi. The evidence for the heuristic pattern is substantially stronger.
 
-<!-- rematch_results -->
+### How well does one rating work after measuring every matchup?
+
+A [new test](REMATCH.md) put the package in a more favorable position. Fit one strength per heuristic on all 10,752 validation games from 2001–2128. Freeze the [21 probabilities](results/rematch_forecasts.json) and predict rematches on **256 new shuffles per pair**, 9001–9256. Of 21,504 audited games in A, 12,800 also serve the confirmation and equal-budget tests above. We count those games once.
+
+| Frozen from the 2000s | Brier | Log loss | Mean absolute error | Largest miss |
+|---|---:|---:|---:|---:|
+| BT on the six script edges | .22888 | .64993 | 5.46 pp | 17.36 pp |
+| BT on all 21 edges | .22500 | .64092 | 2.87 pp | 7.35 pp |
+| Separate smoothed rate per edge | .22423 | .63921 | 2.16 pp | 4.25 pp |
+
+In [paired checks](results/rematch.json) added after seeing these point scores, the dense fit gained .00388 Brier [.00277, .00498] over the script fit. Recalling the smoothed frequency of each matchup gained another .00077 [.00047, .00107]. Both gains are smaller than .005. These intervals condition on the earlier games. Only the first forecast can be made for two actors who have each played just the script.
+
+The largest dense miss was again Trade–Swarm, .631 forecast versus .558 observed. The script-only prediction here was .731, a refit on the 2000s. The largest dense error ranged from 7.13 to 7.53 pp over [individual omissions](results/rematch_loo.csv). Every point estimate was within tolerance. **Agreement on all 21 was inconclusive**. For this conjunction use pointwise two-sided intervals from our bounded test. Eighteen fit inside ±10 pp. Raid–Guard, Trade–Swarm and Trade–script did not. The largest allowed miss was 11.78 pp. The [t intervals](results/rematch_edges.csv) put 20 inside. This tests stability of frozen probabilities for established pairings. It cannot establish BT as the true relationship.
+
+### A negative result about cycles
+
+Fix an order before testing it. A cycle must include a win going backward in that order. So if every backward score is below .55, **no cycle of any length can reach .55 on all its arrows**. The [test](REMATCH.md#bounded-scores) multiplies nonnegative factors with expected value at most one under a given null, across independent shuffles. This uses the actual variation of block means. We take the largest component p-value for each required conjunction and apply Holm across three claims, including dense agreement above.
+
+* **Seven heuristics including the script.** The largest backward score was .500, Swarm against Guard, with a one-sided upper limit on the maximum of .522. The order picked from 2001–2128 rules out the specified cycles on new seeds, Holm p = .00000315. The dense agreement test gave adjusted p = 1.
+* **Four controllers without the script.** On the first 32 common shuffles, the [prespecified order](results/order_edges.csv) Q4, Q1K, Phi, Q1 failed the same test. Q1K scored .531 against Q4, maximum upper limit .622, adjusted p = 1. The extended 48 gave .505 with upper limit .578. Uncertainty about a single edge can block this test.
+
+**Do we even need that edge?** This question arose after the test failed. A cycle must have at least three distinct members. Split the controllers into two sets, {Q4, Q1K} and {Phi, Q1}. A cycle must cross from the second set back to the first. For all four such directions the original [simultaneous bounded limits](results/local_payoffs.csv) are below .50. Internal ordering in either pair is immaterial.
+
+I checked this argument [over every cycle](results/cycle_upper.csv). Use a 95% simultaneous upper region for the directed scores. For each possible cycle take the smallest of its upper limits. Take the largest such minimum. This works for any cycle chosen after seeing the data. The new bounded limits allocate .05 across 172 directions, counting both heuristic tables, the eight model–script directions and the twelve peer directions at **all three allowed sample sizes**. They also cover a second set of the 44 model directions with every capped or technically replayed cell awarded to the player whose upper bound we want. These are conservative one-direction bounds even if such outcomes cannot all occur together. [Per-direction values](results/cycle_arrows.csv) · [Independent enumeration](tests/test_ordering.py)
+
+| Largest possible weakest arrow under these limits | First 32 direct blocks | All 48 direct blocks |
+|---|---:|---:|
+| Four controllers, operational | .4585 | .4108 |
+| Same, arbitrary stops and replay outcomes | .5786 | .5498 |
+| Four controllers and script, operational | .5896 | .5896 |
+| Same, arbitrary stops and replay outcomes | .6484 | .6323 |
+
+This supports **no strict majority cycle among the four operational controllers** on the measured schedule, even while leaving the top two unresolved. The result survives [every direct block deletion](results/cycle_loo.csv). The broader claims remain fragile. The .5498 limit falls short of .55 by less than two hundredths of one pp and exceeds it on 41 of 48 deletions. With the script included, the limits permit a cycle through Q4, the script and Q1K. None was observed. This is a post hoc graph analysis. It assumes independent seed blocks and interprets opposite scores from the same games by complementation. Other physical assignments, uncapped play, a strategic best response or a fifth model could give a different result.
 
 ## 7. Does optimizing the script hurt performance elsewhere?
 

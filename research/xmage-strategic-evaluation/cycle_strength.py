@@ -73,6 +73,118 @@ def analyze(tag, names, edges, alpha):
             )
 
 
+def upper_cycles():
+    """Post hoc check over all directions, including both unobserved outcomes
+    of a stop or replay, and all allowed common-prefix choices.
+    """
+    import json
+    import botfit as bot
+    import localfit as loc
+    import rematch
+    from common import DATA, csv_rows
+    from panels import field
+
+    # Two seven-policy tables, plus both score rules for the four script
+    # comparisons and six controller pairs at three possible durations.
+    count = 2 * 42 + 2 * (8 + 3 * 12)
+    bands, paths, omissions = [], [], []
+
+    def inspect(tag, names, pairs, games, unknown, adversarial=False):
+        upper = np.full((len(names), len(names)), np.nan)
+        if tag.startswith("local"):
+            n = len(games[0])
+            # Each column omits one *entire* direct seed on all six pairs.
+            keep = np.array([np.delete(np.arange(n), k) for k in range(n)]).T
+            sub = np.full((n, len(names) - 1, len(names) - 1), np.nan)
+        for (a, b), sample, flag in zip(pairs, games, unknown, strict=True):
+            for i, j, x in ((a, b, sample), (b, a, 1 - sample)):
+                z = np.where(flag, 1, x) if adversarial else x
+                comp = 1 - z.mean(-1)
+                u = 1 - rematch.lower(comp[:, None], 0.05 / count)[0]
+                if tag.startswith("local") and loc.SCRIPT not in (i, j):
+                    sub[:, names.index(i), names.index(j)] = 1 - rematch.lower(
+                        comp[keep], 0.05 / count
+                    )
+                upper[names.index(i), names.index(j)] = u
+                bands.append(
+                    dict(
+                        panel=tag,
+                        adverse=int(adversarial),
+                        left=i,
+                        right=j,
+                        n=len(x),
+                        mean=x.mean(),
+                        uncertain_games=int(np.sum(flag)),
+                        max_mean=z.mean(),
+                        upper=u,
+                    )
+                )
+        assert np.isfinite(upper).sum() == len(names) * (len(names) - 1)
+        assert names[-1] == loc.SCRIPT
+        if tag.startswith("local"):
+            start = loc.PLANS[loc.DIRECT[0]][2]
+            for s, table in enumerate(sub):
+                omissions.append(
+                    dict(
+                        panel=tag,
+                        adverse=int(adversarial),
+                        omitted=start + s,
+                        upper=strongest(table)[0],
+                    )
+                )
+        for incl, scores in ((1, upper), (0, upper[:-1, :-1])):
+            q, route = strongest(scores)
+            paths.append(
+                dict(
+                    panel=tag,
+                    adverse=int(adversarial),
+                    script=incl,
+                    directions=count,
+                    upper=q,
+                    path=" > ".join(names[k] for k in (*route, route[0])),
+                )
+            )
+
+    plan = json.loads(rematch.LOCK.read_text())
+    assert [list(pair) for pair in bot.PAIRS] == plan["pairs"]
+    for tag, b in [
+        ("validation", bot.panel("test", 2001, 128, bot.PAIRS)),
+        ("rematch", rematch.sample(plan)[..., None]),
+    ]:
+        inspect(
+            tag, bot.POOL, bot.PAIRS, b.transpose(1, 0, 2), [False] * len(bot.PAIRS)
+        )
+
+    pairs = loc.PAIRS + [(k, loc.SCRIPT) for k in loc.NAMES]
+    local = []
+    for key in loc.DIRECT + loc.CAL:
+        records = loc.games([key], keep=True)[:, 0]
+        flag = field(records, "forfeit").astype(bool)
+        restart = DATA / f"{key}_interrupted.csv"
+        if restart.exists():
+            for row in csv_rows(restart):
+                s = int(row["seed"]) - int(records[0, 0]["seed"])
+                r = int(row["role"])
+                assert 0 <= s < len(records) and 0 <= r < 4
+                assert (records[s, r]["seed"], records[s, r]["role"]) == (
+                    row["seed"],
+                    row["role"],
+                )
+                flag[s, r] = True
+        local.append((field(records, "score"), flag))
+    direct, spokes = local[: len(loc.DIRECT)], local[len(loc.DIRECT) :]
+    for n in (32, 48, 64):
+        if min(len(x) for x, _ in direct) < n:
+            continue
+        sample = [(x[:n], f[:n]) for x, f in direct] + spokes
+        y, flags = zip(*sample, strict=True)
+        for worst in (False, True):
+            inspect(f"local{n}", [*loc.NAMES, loc.SCRIPT], pairs, y, flags, worst)
+    write_csv(OUT / "cycle_arrows.csv", bands)
+    write_csv(OUT / "cycle_upper.csv", paths)
+    write_csv(OUT / "cycle_loo.csv", omissions)
+
+
 def main():
     import botfit as bot
     import localfit as loc
@@ -95,6 +207,7 @@ def main():
             *analyze("local", (*loc.NAMES, loc.SCRIPT), models, 0.05 / total),
         ],
     )
+    upper_cycles()
 
 
 if __name__ == "__main__":
