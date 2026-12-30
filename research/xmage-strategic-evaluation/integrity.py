@@ -182,6 +182,15 @@ def main():
     orientation.register()
     check_retries()
     reconcile(csv_rows(DATA / "prefix_audits.csv"), PLANS)
+    if (DATA / "menu_load.csv").is_file():
+        from menu_audit import verify
+
+        verify(
+            csv_rows(DATA / "menu_load.csv"),
+            csv_rows(DATA / "menu_tail.csv"),
+            csv_rows(DATA / "context_limits.csv"),
+            PLANS,
+        )
     jobs = [
         "train",
         "test",

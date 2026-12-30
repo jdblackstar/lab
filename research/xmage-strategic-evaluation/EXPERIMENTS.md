@@ -697,3 +697,15 @@ At 13:25:04 the original `change.py freeze` and `menu_deck.py freeze` ran with o
 
 Launched `./local.sh change.py play targetNewK` followed by `targetNewP` at 13:25:26 after verifying both committed forecast files. All 27 baseline Phi stops and the original technical failure passed the recording checks, bringing the cumulative prefix count to 250. Added the replay-only sensitivity to the scoring stage of `menu_deck.py`. Verified its extrema against every outcome assignment in a four-cell synthetic example and its omission rule by independent refitting. No change to the predictions or fitting functions. No peer outcomes or forecast values seen.
 
+
+### 14:27–14:31 · Q4T against Q1K complete
+
+All 160 scheduled games ended without cap or runner errors, 13,819 calls. The recording directory was created at 13:25:24, two seconds before my earlier log timestamp from the launch acknowledgement. Completion at 14:27:39, elapsed 3,735 seconds, runner 3,729. Logical size 12,626,296,902 bytes. Ledger SHA-256 `e8a9f76080a622776694205085dcb70a09de35e2aa3a8b73e1868252856a16df` with output redirected. Q4T against Phi is live.
+
+
+### 15:22–15:27 · Why can one question exceed an entire slot?
+
+While Q4T–Phi was running, the loopback server rejected two Q4T requests for context size (37,750 and 18,226 tokens for a 16,384-token slot). At 15:26 there were two provider errors in 82 indexed cells. The two unanswered Q4T questions were on 12009 Red/play decision 576, with 252 allocations in 65,409 menu characters, and 12016 Red/draw decision 710, with 126 in 27,105 characters. Both menus contained only allocations. The server log gives context demand by actor, without the game key. No 12000-series scores opened. Wait for all 160 cells before resuming.
+
+**Post hoc diagnostic.** Added a [read-only check](menu_audit.py) of legal option counts and request sizes against the recordings, with no prompt content in its exports. On all local game phases **through the two scripted menu arms**, including interrupted attempts, 962 of 252,049 questions with successful receipts had allocation options. Three had at least 8,192 input tokens, all three with allocations. The two context rejections in this subset came with 109 and 126 allocation options. There were seven other questions pending at interruptions in Q4T's script arm, all without allocations. The earlier unfinished script turn and launcher that stopped before state creation had no pending model question. Standalone probes are excluded. These observations motivated checking every later phase the same way. They are neither a sample of independent decisions nor evidence of a preference for any allocation. Six focused tests including altered counts, seat labels and duplicate receipts passed. No treatment or endpoint changes.
+

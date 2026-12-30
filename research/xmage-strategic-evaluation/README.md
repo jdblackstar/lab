@@ -50,6 +50,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Which trials were counted? | [Integrity checks](integrity.py), [phase counts](results/games.csv), [technical retries](data/attempts.csv) and [pilot summaries](results/pilots_summary.csv) |
 | Which local requests were counted? | [Successful responses, tokens and prompts without replies](results/local_usage.csv), with separate counts for technical restarts and decision probes |
 | What can be verified in a stopped game? | [Nonterminal observations, actions and emitted prompts](data/prefix_audits.csv), [audit procedure](prefix_audit.py) |
+| What made single requests so long? | [Per-phase counts](data/menu_load.csv), [oversized or interrupted decisions](data/menu_tail.csv), [server context errors](data/context_limits.csv) and the [join](menu_audit.py) |
 | Can a game stall without any model calls? | [Decision indices and digest](data/script_loop.json), [bounded JVM replay](script_loop.py), [retry sensitivity](results/local_retry_sensitivity.csv) |
 | What if every stopped game could go either way? | [Assumptions](CAP.md) and [bounds on the local payoff table](results/completion_bounds.json) |
 | Does accounting for matched shuffles help? | [Conditional model](MATCHED.md), [historical predictions](results/matched_history_forecasts.json), [heuristic](results/matched_bot.json) and [local](results/matched_local.json) tests |
@@ -63,6 +64,8 @@ The [data directory](data/) contains one scored row per new cell. Model-free man
 In interrupted recordings, `unmatched` counts logged prompts with no successful local reply. A technical rejection and a cap can both leave a prompt unanswered. Token totals include successful local replies only. The small [capacity check](data/context_probe.csv) records RNG seeds and usage for two discarded replies to one long prompt. No paid inference was used. See the [log](EXPERIMENTS.md) for the transition from separate 8,192-token slots to a shared 16,384-token cache.
 
 The portable analysis verifies that the prefix audit covers all unfinished games and that action counts, pending questions and model call counts reconcile. With the original private recordings, run `.venv/bin/python prefix_audit.py` after extracting **all** phases, including any time-based extension, to repeat the underlying projection and prompt checks. The recorded action count excludes the final pending question. The one launch interrupted before its first state has separate controller and deck checks and zero recorded actions. No terminal result or extra action is created.
+
+With those recordings, run `.venv/bin/python menu_audit.py` after the prefix audit to join each model question to its receipt by message digest. This covers all local game attempts including technical interruptions, excluding separate probes. The tail table includes successful requests with at least 8,192 input tokens and questions left pending by an interruption. Blank input means no successful receipt. Seat 0 means A. Character counts cover the user text and the action list within it. Server logs identify an actor and context demand, without a game key. Keep context errors grouped by phase and seat. The portable check reconciles counts, known input totals, interrupted cells and the number of questions available to explain those errors.
 
 One interruption was in the script's own turn with no missing model answer. The final script transcript entry was truncated. With the environment installed as below and the checked-in data in place, `./local.sh script_loop.py` starts two fresh JVMs, verifies the first 437 menus from a digest and checks the unmodified script on every opponent action. It exercises the repeated sequence zero or 64 times and then passes, checking that control returns to the other seat. This bounded replay needs no private history, GPU or model calls. It never tries to finish the game. The script loop and context failure are technical events in the original data. A new sample need not encounter either of them.
 
@@ -258,6 +261,8 @@ do
 done
 .venv/bin/python orientation.py results
 .venv/bin/python prefix_audit.py
+.venv/bin/python menu_audit.py
+.venv/bin/python integrity.py
 ```
 
 The [Q4 order follow-up](KEEP.md) uses Q4's first decision on 64 other shuffles from Q4–Q1. Neither probe changes a recorded game. The [seat study](ORIENTATION.md) freezes its predictions before either 12000-series baseline. Its original enrollment command was `.venv/bin/python orientation.py lock --deadline <UTC-deadline-in-ISO-8601>`, after the full pilot game collection. Like the other timing rules, its dates are specific to this study. The [larger next experiment](NEXT_EXPERIMENT.md) uses separate files and entirely new seeds.
