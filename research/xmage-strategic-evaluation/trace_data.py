@@ -260,7 +260,7 @@ def counters(folder, expected):
     return counts, decisions, turn
 
 
-def extract(record, plan, top, sent):
+def extract(record, plan, top, sent, *, recheck=False):
     data = record["task"]["data"]
     assert record["ok"] and not record["errors"] and not record["is_timeout"]
     left, right = plan[:2]
@@ -284,6 +284,10 @@ def extract(record, plan, top, sent):
     if not outcome.forfeit:
         assert audit["privacy_passed"] and audit["model_prompt_privacy_passed"]
         assert audit["recording_mode"] == "benchmark"
+        if recheck:
+            from xmage_poc.verify import verify
+
+            assert verify(path) == audit, "Recorded and recomputed audits disagree"
         result = json.loads((path / "internal/result.json").read_text())
         assert (
             result["ended"]
@@ -347,7 +351,7 @@ def extract(record, plan, top, sent):
     return row
 
 
-def batch(phase, plan):
+def batch(phase, plan, *, recheck=False):
     top = PRIVATE / phase
     sent = defaultdict(deque)
     with (top / "local-requests.jsonl").open() as f:
@@ -374,7 +378,7 @@ def batch(phase, plan):
         meta = index.pop(record["id"])
         assert meta["ok"] and not meta["num_errors"] and not meta["timeout"]
         retained.add(Path(record["traces"][0]["info"]["recording_path"]))
-        rows.append(extract(record, plan, top, sent))
+        rows.append(extract(record, plan, top, sent, recheck=recheck))
     assert not index and len(retained) == 4 * n
     extras = interrupted(top, retained, sent, "self_play" if plan[1] else "scripted_v1")
 
@@ -389,19 +393,46 @@ def batch(phase, plan):
     return rows, extras
 
 
-def convert(phase):
+def compare_ledgers(phase, rows, extras):
+    """Compare exact CSV bytes without writing to the observed data directory."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as stage:
+        for suffix, data in [(".csv", rows), ("_interrupted.csv", extras)]:
+            original = DATA / (phase + suffix)
+            if data:
+                generated = Path(stage) / original.name
+                write_csv(generated, data)
+                assert original.read_bytes() == generated.read_bytes(), original.name
+            else:
+                assert not original.exists(), original.name
+
+
+def convert(phase, *, recheck=False):
     _, _, start, n, _ = PLANS[phase]
     parts = segments(phase)
     if sum(p[3] for _, p in parts) != n:
         raise ValueError("Lock the final coverage before extracting secondary matches")
     rows, extras = [], []
     for tag, plan in parts:
-        scored, failed = batch(tag, plan)
+        scored, failed = batch(tag, plan, recheck=recheck)
         rows.extend(scored)
         extras.extend(failed)
     assert [(r["seed"], r["role"]) for r in rows] == [
         (s, r) for s in range(start, start + n) for r in range(4)
     ]
+    if recheck:
+        compare_ledgers(phase, rows, extras)
+        print(
+            "verified",
+            phase,
+            len(rows),
+            sum(int(r["audit"]) for r in rows),
+            sum(int(r["forfeit"]) for r in rows),
+            len(extras),
+            flush=True,
+        )
+        return
     if extras:
         write_csv(DATA / (phase + "_interrupted.csv"), extras)
         print(
@@ -424,7 +455,22 @@ def convert(phase):
 
 
 if __name__ == "__main__":
+    import change
+    import formats
+    import orientation
+    import rival
+
+    formats.register()
+    change.register()
+    orientation.register()
+    rival.register()
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--recheck",
+        action="store_true",
+        help="Rerun terminal audits and compare ledgers read-only",
+    )
     parser.add_argument("phases", nargs="+", choices=PLANS)
-    for phase in parser.parse_args().phases:
-        convert(phase)
+    args = parser.parse_args()
+    for phase in args.phases:
+        convert(phase, recheck=args.recheck)

@@ -44,10 +44,10 @@ def test_disjoint_loader_segments_and_trace_concatenation(monkeypatch, tmp_path,
     if n > 32:
         assert parts[1][1][2:4] == (6033, n - 32)
 
-    def dummy(tag, spec):
+    def dummy(tag, spec, *, recheck):
         _, _, start, count, _ = spec
         return [
-            dict(seed=s, role=r, forfeit=0, score=1)
+            dict(seed=s, role=r, forfeit=0, audit=1, score=1)
             for s in range(start, start + count)
             for r in range(4)
         ], []
@@ -57,6 +57,12 @@ def test_disjoint_loader_segments_and_trace_concatenation(monkeypatch, tmp_path,
     trace_data.convert(key)
     actual = csv_rows(tmp_path / (key + ".csv"))
     assert len(actual) == 4 * n and int(actual[-1]["seed"]) == 6000 + n
+    trace_data.convert(key, recheck=True)
+    path = tmp_path / (key + ".csv")
+    path.write_bytes(path.read_bytes() + b"invalid")
+    with pytest.raises(AssertionError):
+        trace_data.convert(key, recheck=True)
+    assert path.read_bytes().endswith(b"invalid")
 
 
 def test_unequal_edge_intervals_use_every_block_and_complement(monkeypatch, tmp_path):

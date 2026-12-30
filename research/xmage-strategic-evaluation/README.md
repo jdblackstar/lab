@@ -68,6 +68,17 @@ In interrupted recordings, `unmatched` counts logged prompts with no successful 
 
 The portable analysis verifies that the prefix audit covers all unfinished games and that action counts, pending questions and model call counts reconcile. With the original private recordings, run `.venv/bin/python prefix_audit.py` after extracting **all** phases, including any time-based extension, to repeat the underlying projection and prompt checks. Counts include only complete actions. Launches interrupted before the first state have separate controller and deck checks and zero actions. For the incomplete record of a forced pass on 12006, we compare the surviving bytes against the header and complete seat transcript, verify the observation and count no answer. No terminal result or extra action is created.
 
+With the original private runner streams and recordings, a further read-only check reruns XMage's benchmark verifier on every finished local model game, checks its results against the stored audit, reconstructs the rows and compares each compact game and retry ledger byte for byte. The following uses four independent processes. Reduce the worker count on a smaller machine. The five fields after `verified` are the phase, rated game count, finished count, cap count and extra attempt count. The original captures are needed at the paths recorded in the traces.
+
+```bash
+set -euo pipefail
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+.venv/bin/python -c 'from common import OUT, csv_rows
+for r in csv_rows(OUT / "games.csv"):
+    if int(r["model_seats"]):
+        print(r["stage"])' | xargs -r -P 4 -n 1 .venv/bin/python trace_data.py --recheck
+```
+
 With those recordings, run `.venv/bin/python menu_audit.py` after the prefix audit to join each model question to its receipt by message digest. This covers all local game attempts including technical interruptions, excluding separate probes. The tail table includes successful requests with at least 8,192 input tokens and questions left pending by an interruption. Blank input means no successful receipt. Seat 0 means A. Character counts cover the user text and the action list within it. Server logs identify an actor and context demand, without a game key. Keep context errors grouped by phase and seat. The portable check reconciles counts, known input totals, interrupted cells and the number of questions available to explain those errors.
 
 One interruption was in the script's own turn with no missing model answer. The final script transcript entry was truncated. With the environment installed as below and the checked-in data in place, `./local.sh script_loop.py` starts two fresh JVMs, verifies the first 437 menus from a digest and checks the unmodified script on every opponent action. It exercises the repeated sequence zero or 64 times and then passes, checking that control returns to the other seat. This bounded replay needs no private history, GPU or model calls. It never tries to finish the game. The script loop and context failure are technical events in the original data. A new sample need not encounter either of them.
