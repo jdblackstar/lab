@@ -102,6 +102,10 @@ def rebuild(tmp, *, baseline=False):
             "from orientation import LOCK,forecast,write_json; write_json(LOCK,forecast())",
         )
         run("orientation.py", "results")
+        if (work / "data/seatA2K.csv").is_file():
+            run("name_probe.py", "games")
+        if all((work / f"data/name_{actor}.csv").is_file() for actor in ("Q1K", "Q4")):
+            run("name_probe.py", "results")
         run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")

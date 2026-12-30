@@ -344,7 +344,28 @@ All six first-seat errors were negative on the first 32 blocks and again on the 
 
 To distinguish a physical-seat problem from overconfidence I [froze two alternative forecasts](results/seat_forecasts.json) after this discovery. Adding −.450 to the logit of whoever plays in seat A predicts that Q4 would do 17.5 pp better in B on average against Q1K and Phi. Multiplying predicted logits by .736 instead reduces extreme probabilities and predicts no effect of seat. Neither explanation is identified by a single physical orientation without structural assumptions. The [new comparison](ORIENTATION.md) holds Q4's deck and initiative fixed when reversing the controllers.
 
-<!-- orientation_results -->
+**First swaps.** We played Q4 against each peer on 40 fresh shuffles in both seats, keeping the same four deck and initiative assignments relative to Q4. Thus there are 640 games but only 40 independent shuffle blocks. The forward games double as the unchanged baselines for the controller experiment in section 7. This is a test on new shuffles against familiar rivals.
+
+| Q4 against | Wins in A / 160 | Wins in B / 160 | A minus B [paired t 95%] | Input stops in A games / B games |
+|---|---:|---:|---:|---:|
+| Q1K | 73 | 92 | −11.88 pp [−21.28, −2.47] | 13 / 5 |
+| Phi | 114 | 119 | −3.13 pp [−11.06, 4.81] | 27 / 31 |
+
+The predeclared average was **−7.50 pp** [−14.20, −0.80], p = .0292, paired bootstrap [−14.06, −1.25]. The interval excludes zero yet the estimate is smaller than our threshold of 10 points. Neither a major seat effect nor agreement within tolerance is established. The gap was 10.01 points smaller than predicted [3.31, 16.71]. Every [individual deletion](results/seat_loo.csv) left a gap between −8.65 and −6.09 points. Dropping all four shuffles with technical replays gives −6.25 [−13.29, +0.79]. Assigning every stop either winner permits −16.25 to +7.50. Stops in this table include either player.
+
+The old smoothed head-to-head rates, applied symmetrically, scored .22429 Brier and .63987 log loss. The flattened predictions scored .22487 and .64115, the seat correction .22930 and .65797, and original script estimates .22969 and .65507. The rematch advantage over the seat model was .00501 Brier [−.00210, .01212], as predicted in direction but imprecise. These are fixed forecasts. We ran the A games before the B games. Swapping seats also exchanged the pilot and rival responsibilities. [Full results](results/seat_results.json)
+
+<!-- seat_repeats -->
+
+### Does a player target itself because of its seat?
+
+**Lead from the first swaps.** As Red against Q4, Q1K targeted itself 96 times and its opponent 29 times when in A. In B it targeted itself zero times and its opponent 123 times. Both counts cover 80 games. A game can yield several selections. A Red pilot's choice can send a damage spell or ability to either player. The player targets often appear together with `player_a` first. This confounds who the player is called with the action index, the order and the state reached.
+
+<!-- seat_target_repeat -->
+
+**Test on fixed observations.** Before inspecting any repeated games, I [locked a probe](SEAT_NAMES.md) on earlier Q1K games against the script and Q4. Among 224 Red games there were 217 audited finishes. In 147 we found a menu whose only choices were the two players. I verified the same-turn Viashino Pyromancer cast and the ability to deal two damage. I chose the first eligible position per game, then one per shuffle, preferring Red on the play. On the [87 selected positions](data/name_cases.csv) Q1K had chosen itself 41/55 times in A and 0/32 in B. The two samples differ in both opponent and shuffle.
+
+<!-- seat_name_result -->
 
 <!-- rival_results -->
 

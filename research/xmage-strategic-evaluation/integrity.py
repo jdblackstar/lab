@@ -161,6 +161,7 @@ def usage(data, root=DATA):
     probes = ["probe1", "probe4", "cancel_probe", "context_probe", "keep1", "keep4"]
     if (root / "keep_order.csv").exists():
         probes.append("keep_order")
+    probes.extend(k for k in ("name_Q1K", "name_Q4") if (root / f"{k}.csv").is_file())
     return [
         aggregate("rated_games_including_pilots", data),
         aggregate("interrupted_games", extra),
