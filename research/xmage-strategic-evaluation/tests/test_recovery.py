@@ -111,3 +111,60 @@ def test_resume_retains_truncated_episodes(tmp_path):
         check_previous(tmp_path / "file", {"g": dict(good, trace_ids=["x", "y"])})
     with pytest.raises(KeyError):
         check_previous(tmp_path / "file", {"new": {}})
+
+
+def test_startup_loss_has_decks_and_no_recorded_decisions(tmp_path, monkeypatch):
+    from common import ENV, write_csv
+    import prefix_audit as audit
+    from trace_data import deck_context
+
+    folder = tmp_path / "games/starting"
+    players = folder / "players"
+    players.mkdir(parents=True)
+    (tmp_path / "eval/monitors/file.attempt_1").mkdir(parents=True)
+    cfg = dict(
+        seed=8106,
+        pilot_seat="player_a",
+        opponent="scripted_v1",
+        pilot_deck="deck_b",
+        opponent_deck="deck_a",
+        pilot_play_order="draw",
+        starting_player="player_b",
+    )
+    (folder / "model-controller.json").write_text(json.dumps(cfg))
+    for side, deck in (("player_a", "red"), ("player_b", "white")):
+        lines = (ENV / "xmage_poc/decks" / (deck + ".txt")).read_text().splitlines()
+        (players / (side + ".context.json")).write_text(
+            json.dumps(deck_context(lines, side))
+        )
+    cell = dict(seed=8106, role=3)
+    extras = interrupted(tmp_path, set(), {})
+    assert extras == [
+        dict(**cell, attempts=0, input=0, output=0, unmatched=0, engine_result=0)
+    ]
+    monkeypatch.setattr(audit, "DATA", tmp_path)
+    write_csv(tmp_path / "formatT.csv", [dict(**cell, forfeit=0)])
+    write_csv(tmp_path / "formatT_interrupted.csv", extras)
+    row = dict(
+        **cell,
+        kind="prestart",
+        phase="formatT",
+        states=0,
+        actions=0,
+        prompts=0,
+        unanswered=0,
+    )
+    audit.reconcile([row], ["formatT"])
+    for patch in (
+        dict(states=2),
+        dict(unanswered=1),
+        dict(prompts=1),
+        dict(kind="interrupted"),
+    ):
+        with pytest.raises(AssertionError):
+            audit.reconcile([row | patch], ["formatT"])
+    with pytest.raises(AssertionError):
+        audit.reconcile([], ["formatT"])
+    (players / "player_a.jsonl").touch()
+    with pytest.raises(AssertionError):
+        interrupted(tmp_path, set(), {})

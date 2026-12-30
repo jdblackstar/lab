@@ -8,7 +8,7 @@ import sys
 
 from common import DATA, ENV, csv_rows, write_csv
 from local_models import PLANS, PRIVATE, segments
-from trace_data import SEATS, records, manifest_role
+from trace_data import SEATS, records, manifest_role, prestart
 
 sys.path.insert(0, str(ENV))
 from xmage_poc.verify import (  # noqa: E402
@@ -131,6 +131,12 @@ def reconcile(rows, phases):
         extra = DATA / (phase + "_interrupted.csv")
         if extra.exists():
             for r in csv_rows(extra):
+                if not int(r["attempts"]) and not int(r["unmatched"]):
+                    assert all(
+                        not int(r[k]) for k in ("input", "output", "engine_result")
+                    )
+                    expected[key(phase, "prestart", r) + (0, 0)] += 1
+                    continue
                 if key(phase, "script_loop", r) == ("calk", "script_loop", 5058, 2):
                     spec = json.loads((DATA / "script_loop.json").read_text())
                     assert (spec["seed"], spec["role"]) == (5058, 2) and spec[
@@ -151,10 +157,8 @@ def reconcile(rows, phases):
     actual = Counter()
     for r in rows:
         act = int(r["actions"])
-        assert (
-            int(r["unanswered"]) == int(r["kind"] != "script_loop")
-            and int(r["states"]) == act + 2
-        )
+        assert int(r["unanswered"]) == int(r["kind"] in ("cap", "interrupted"))
+        assert int(r["states"]) == act + (0 if r["kind"] == "prestart" else 2)
         actual[
             key(r["phase"], r["kind"], r)
             + (int(r["prompts"]), None if r["kind"] == "interrupted" else act)
@@ -181,7 +185,13 @@ def audit_phases(phases):
             }
             for path in paths:
                 kind = "cap" if path in kept else "interrupted"
-                if phase == "calk" and kind == "interrupted":
+                if not (path / "internal").exists():
+                    assert kind == "interrupted"
+                    kind = "prestart"
+                    row = dict(
+                        **prestart(path), actions=0, states=0, prompts=0, unanswered=0
+                    )
+                elif phase == "calk" and kind == "interrupted":
                     from script_loop import Loop, FILE
 
                     loop = Loop()

@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from common import DATA, ROOT, write_csv
+from common import DATA, ENV, ROOT, write_csv
 from local_models import (
     PLANS,
     PRIVATE,
@@ -24,7 +24,9 @@ from local_models import (
 )
 
 sys.path.insert(0, str(ROOT / "packages/ratings"))
+sys.path.insert(0, str(ENV))
 from lab_ratings import read_game  # noqa: E402
+from xmage_poc.transport import deck_context  # noqa: E402
 
 SEATS = ("player_a", "player_b")
 SHORT = {
@@ -103,6 +105,23 @@ def manifest_role(info):
     return 2 * int(color == "Red") + int(info["starting_player"] == SEATS[1])
 
 
+def prestart(path):
+    """Verify the launch metadata if the JVM never wrote a first state."""
+    assert not (path / "internal").exists() and not list(path.rglob("*.jsonl"))
+    ctl = json.loads((path / "model-controller.json").read_text())
+    assert ctl["pilot_seat"] == SEATS[0] and ctl["opponent"] == "scripted_v1"
+    order = (ctl["pilot_deck"], ctl["opponent_deck"])
+    assert set(order) == {"deck_a", "deck_b"}
+    files = {"deck_a": "white.txt", "deck_b": "red.txt"}
+    for seat, key in zip(SEATS, order, strict=True):
+        lines = (ENV / "xmage_poc/decks" / files[key]).read_text().splitlines()
+        observed = json.loads((path / "players" / (seat + ".context.json")).read_text())
+        assert observed == deck_context(lines, seat)
+    draw = ("play", "draw").index(ctl["pilot_play_order"])
+    assert ctl["starting_player"] == SEATS[draw]
+    return dict(seed=ctl["seed"], role=2 * int(order[0] == "deck_b") + draw)
+
+
 def interrupted(top, retained, sent):
     """Account for every duplicate attempt separately after a native resume."""
     extra = set((top / "games").iterdir()) - retained
@@ -110,15 +129,17 @@ def interrupted(top, retained, sent):
         raise ValueError("Unexpected extra recording without a resumed attempt")
     rows = []
     for path in sorted(extra):
-        info = json.loads((path / "internal/manifest.json").read_text())
-        role = manifest_role(info)
+        if (path / "internal").exists():
+            info = json.loads((path / "internal/manifest.json").read_text())
+            cell = dict(seed=info["seed"], role=manifest_role(info))
+        else:
+            cell = prestart(path)
         used, unused = (
             prompts(path, sent) if (path / "model-prompts.jsonl").exists() else ({}, {})
         )
         rows.append(
             dict(
-                seed=info["seed"],
-                role=role,
+                **cell,
                 attempts=len(used),
                 input=sum(r["input"] for _, r in used.values()),
                 output=sum(r["output"] for _, r in used.values()),
