@@ -29,6 +29,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | How sensitive is the opening to the question and order? | [Fixed hands](KEEP.md), [mulligan counts](results/keep_counts.csv) and [effects](results/keep_effects.csv) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
+| Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
 | How strong a cycle could be hiding in these data? | [All lengths on balanced and role graphs](results/cycle_strength.csv), [algorithm](cycle_strength.py) |
@@ -193,6 +194,7 @@ do
   .venv/bin/python trace_data.py "$phase"
 done
 .venv/bin/python local_results.py
+.venv/bin/python primary_sensitivity.py
 .venv/bin/python pooled.py local
 .venv/bin/python matched.py local
 .venv/bin/python model_choice.py results

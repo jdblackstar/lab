@@ -239,6 +239,22 @@ The initial guesses for Q4 and Q1 were .65 and .50. Their observed scores gave a
 
 **One controller decision dominates the comparison.** Q1 took seven mulligans in all 256 games, making 27 model-addressed put-back choices per game and starting play with no cards in hand. The last card went back automatically. A separate check of the first upkeep confirmed the empty hand in every case. Q4 took none. Phi took at least one mulligan in 138 games and reached zero in two. Q1K forced a keep and used the same Q1 weights. On 5001–5032 it won 52/128 to 5/128. The [locked choice](results/model_choice_forecast.json) also won more against the same script on 5033–5064, 50/128 to 9/128, a gain of **32.0 pp** [24.2, 39.1] by block bootstrap. Any one calibration seed in the selection half could be omitted without changing the choice. We compare it with peers in section 7.
 
+### The primary forecast worked within a narrow margin
+
+**Q4 against Q1, predicted .937, observed 231/256 = .902** [seed bootstrap .852, .945]. We froze the [six direct forecasts](results/local_forecasts.json) at `ff8bfa3` before starting any of these games. Using [timing alone](data/direct_coverage.json) we fixed the five secondary samples at 48 shuffles apiece in `19fbcb2` before inspecting any direct outcomes. The primary sample remained 64.
+
+The [primary discrepancy](results/primary.json) was −3.42 pp. Its interval was [−8.50, +.87] pp conditional on the forecast and **[−9.37, +2.57] pp** including calibration uncertainty. The delta interval was [−9.53, +2.69]. The logit contrast was −.486 with SE .416 and Holm p = .247. The reason for accepting practical agreement here is the joint interval lying inside ±10 pp. A large p-value alone would leave the question open. The conservative bounded-mean interval of [−24.7, +34.3] pp provides much less assurance.
+
+**Two calibration shuffles matter.** In a post hoc check I formed the entire empirical bootstrap distribution numerically by convolving the observed *pairs* of script win counts 64 times and independently doing the same for the direct counts. This removes Monte Carlo error, leaving sampling and modeling assumptions intact. Its 95% interval was [−9.41, +2.58] pp. The tolerance held under all 64 direct seed deletions and 62 of 64 calibration deletions. On both 5012 and 5051, Q4 won just one game and Q1 won two against the script. Dropping either raises the forecast to .945 and pushes the lower limit to **−10.06 pp**. Keeping the full sample and adding four or ten virtual draws instead yields forecasts .931 and .920. [Every omission and interval](results/primary_sensitivity.csv)
+
+Q4 scored 58, 58, 57 and 58 wins out of 64 by role. The [scalar forecast’s Brier score](results/primary_metrics.csv) was .0893, log loss .3284. The intuitive .60 forecast gave .1795 and .5504. Individual role estimates gave .0900 and .3378, little help here. Q1 again took seven mulligans in every game. The result does not establish that Q4 would reliably beat the same weights with a different opening policy.
+
+All eight input forfeits were Q4's, with a repeated cast/cancel run of at least six pairs in each. Seed 6007 accounted for three of them and was Q4's only 0/4. Removing it yields .917. Among the 248 finishes, Q4 won .931, close to the forecast of .942 refit on finished calibration games. Assigning any continuation to all stops on all three edges gives a sample discrepancy between −4.52 and +1.00 pp using the one-draw fit. These [bounds](results/local_transfer.csv) vary missing winners only, without accounting for sampling uncertainty.
+
+<!-- local_results -->
+
+### What changes when only the interface changes?
+
 **What were the two Qwen models responding to?** For each of 64 shuffles we took the same single opening decision for both models. Each model saw six versions of the question. Within a hand we shared the sampling seed. A fresh answer could never affect a game. Each entry below counts mulligans out of 64. The first column of answers for each model puts “no” on line one, index zero. On the keep question a “no” means mulligan.
 
 | Opening question | Q1 no first | Q1 yes first | Q4 no first | Q4 yes first |
@@ -271,8 +287,6 @@ I followed up with a [paired intervention](CANCEL.md) on Q4's own visited states
 All 960 replies parsed. In the original order the label grammar increased cancellation by **39.2 pp** [33.2, 45.3] relative to the integer grammar. The original in-game decisions had 91 cancels on these menus. The predicted index-minus-label difference in response to reordering was +24.2 pp [17.7, 30.6]. That arose entirely from **lower** cancellation when it moved first in the label condition. Both Holm p-values are below 10⁻⁸. We resampled whole seeds and divided by the number of eligible decisions in each draw. The absence of cancellations under one format in this sample does not imply a true probability of zero.
 
 There is a catch. On the 157 menus with more than one target, the integer decoder chose the **same original action** across both orders only 41 times, after restoring the original numbering. Eliminating cancels could change targeting too. This post hoc check illustrates why legal syntax and an apparent reduction in stalling need a separate test on game outcomes. The fixed-state intervention does not advance play. It cannot recover the counterfactual result or even the subsequent menus. [Case ledger](data/cancel_cases.csv) · [Responses](data/cancel_probe.csv) · [Contrasts](results/cancel.json)
-
-<!-- local_results -->
 
 ## 6. Heuristic cross-play and the shape of the payoff table
 

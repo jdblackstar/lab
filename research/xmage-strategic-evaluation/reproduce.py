@@ -91,6 +91,7 @@ def rebuild(tmp, *, baseline=False):
         run("matched.py", "local", "--freeze")
         run("matched.py", "local")
         run("local_results.py")
+        run("primary_sensitivity.py")
         run("model_choice.py", "results")
         run("difficulty.py", "results")
         run("fixed_roles.py")
