@@ -692,3 +692,8 @@ At 13:24:31 the baseline replay completed after 108 new replies and 69 runner se
 
 At 13:25:04 the original `change.py freeze` and `menu_deck.py freeze` ran with output redirected. No 12000-series scores or predictions opened. Committing the forecasts and baseline ledgers before the two Q4T pairings. Scalar forecast SHA-256 `e8735b600ed1d1ec14e710974f7e0ab8f71a0dd78e83b40a2c34a526b13fa1e7`, deck forecasts `48af4781bb9f6ccc01e9382becca69706204f7753bda0cd729fe5cef5bc80ecf`.
 
+
+### 13:25–13:26 · Second baseline audit and replay check
+
+Launched `./local.sh change.py play targetNewK` followed by `targetNewP` at 13:25:26 after verifying both committed forecast files. All 27 baseline Phi stops and the original technical failure passed the recording checks, bringing the cumulative prefix count to 250. Added the replay-only sensitivity to the scoring stage of `menu_deck.py`. Verified its extrema against every outcome assignment in a four-cell synthetic example and its omission rule by independent refitting. No change to the predictions or fitting functions. No peer outcomes or forecast values seen.
+

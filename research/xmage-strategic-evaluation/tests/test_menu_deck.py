@@ -150,3 +150,32 @@ def test_both_forecasts_required_before_changed_peer_games(monkeypatch, tmp_path
     assert len(csv_rows(tmp_path / "menu_deck_loo.csv")) == 168
     saved = json.loads((tmp_path / "menu_deck.json").read_text())
     assert saved["adverse"] == [saved["interaction"]["mean"]] * 2
+
+
+def test_scalar_replay_extremes_against_all_assignments():
+    rng = np.random.default_rng(219)
+    arms = [rng.integers(0, 2, (n, 2, 4)) for n in (8, 6, 6)]
+    flags = [np.zeros_like(x, dtype=bool) for x in arms]
+    flags[0][0, 0, 2] = flags[0][0, 1, 1] = flags[1][1, 1, 2] = flags[2][2, 0, 1] = True
+
+    def residual(a, b, y):
+        def strength(x):
+            return logit((x.sum((0, 2)) + 0.5) / (4 * len(x) + 1))
+
+        s = strength(a)
+        return (y.mean((0, 2)) - expit(strength(b) + s[1] - s[0])).mean()
+
+    vals = []
+    for i, j, k, outcome in product((0, 1), repeat=4):
+        v = [x.copy() for x in arms]
+        v[0][flags[0]] = i, j
+        v[1][flags[1]] = k
+        v[2][flags[2]] = outcome
+        vals.append(residual(*v))
+    result = d.replay_check(*arms, flags)
+    np.testing.assert_allclose(result["extreme"], [min(vals), max(vals)], atol=1e-12)
+    assert result["blocks_kept"] == [7, 4]
+    assert result["retained"] == pytest.approx(residual(*arms))
+    assert result["omit"] == pytest.approx(
+        residual(arms[0][1:], *[np.delete(x, [1, 2], axis=0) for x in arms[1:]])
+    )

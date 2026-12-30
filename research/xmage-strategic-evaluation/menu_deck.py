@@ -133,10 +133,42 @@ def flags(phases, done):
         path = DATA / f"{key}_interrupted.csv"
         if path.is_file():
             for row in csv_rows(path):
-                s = int(row["seed"]) - change.START
+                s = int(row["seed"]) - change.PLANS[key][2]
                 assert 0 <= s < len(x)
                 x[s, i, int(row["role"])] = True
     return x
+
+
+def replay_check(script, base, test, mask):
+    """Refit the original scalar change for adversarial replay results only."""
+    from followup import project
+
+    def miss(a, b, y):
+        if len(a) == 0 or len(b) == 0:
+            return None
+        q = project(a.mean((0, 2)), b.mean((0, 2)), len(a), len(b))
+        return y.mean() - q.mean()
+
+    u, v, w = mask
+    # Higher Q4 script scores reduce the inferred gain, increasing the
+    # residual. A higher baseline peer score has the opposite effect.
+    ends = [
+        miss(
+            np.where(u, np.array([side, 1 - side])[:, None], script),
+            np.where(v, 1 - side, base),
+            np.where(w, side, test),
+        )
+        for side in (0, 1)
+    ]
+    keep_script = ~u.any((1, 2))
+    keep_peer = ~(v | w).any((1, 2))
+    return dict(
+        cells=[r.sum() for r in mask],
+        retained=miss(script, base, test),
+        extreme=ends,
+        blocks_kept=[keep_script.sum(), keep_peer.sum()],
+        omit=miss(script[keep_script], base[keep_peer], test[keep_peer]),
+    )
 
 
 def main(action):
@@ -167,6 +199,15 @@ def main(action):
         base, variant, flags(change.BASE, done_b), flags(change.TEST, done_y)
     )
     result["script_diagnostic"] = script_diagnostic(script)
+    mask = [
+        flags(phases, np.ones_like(x))
+        for phases, x in (
+            (change.ANCHOR, script),
+            (change.BASE, base),
+            (change.TEST, variant),
+        )
+    ]
+    result["scalar_replay_check"] = replay_check(script, base, variant, mask)
     write_json(OUT / "menu_deck.json", result)
     write_csv(OUT / "menu_deck_loo.csv", loo)
 
