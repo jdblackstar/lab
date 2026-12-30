@@ -666,3 +666,10 @@ The [paired results](results/format_extension.json) give Q4T 21.34% fewer calls 
 
 All 23 Q4 prefixes reconciled to reach 209 total checks. The separate opening retest completed 512 responses. At 10:18:37 `change.py lock` used the original durations 4,733 and 6,789 seconds, 31,026 seconds left under the pilot cutoff and 382,380,064,768 bytes free. [Enrollment](data/change_time.json) is 40 new complete shuffles, 12001–12040, or 640 games over four pairings. The [power simulation](results/target_power.csv) and both unchanged controllers' seat forecasts are fixed before peer play. Keep all four peer scores uninspected until additional seat coverage is determined.
 
+
+### 10:18–10:23 · Opening retest and differing effects by deck
+
+Launched `./local.sh change.py play targetBaseK` followed by `targetBaseP` at 10:18:56. The Q4–Q1K leg is live. No outcomes opened. At 10:19 I read [all eight opening conditions](results/keep_order_counts.csv). Q4 reproduced the combined effect of +53/64 on entirely new hands. The [example match](results/keep_order_effects.csv) had a larger effect (+51.56 pp) than first line (+39.06 pp) or index zero (−2.34 pp). The latter two intervals cross zero under the planned simultaneous rule. All 512 replies were valid. No change to any in-game controller.
+
+At 10:20 the paired game-level breakdown showed Q4T ahead by 12 wins on White and behind by 18 on Red. It won 43 cells that Q4 lost and lost 49 that Q4 won. The deck contrast was +11.72 pp (exploratory p = .00171). I added a [single peer contrast](MENU_DECK.md) in cdc73ba. It keeps the coverage and main test fixed. The secondary deck forecasts will be locked with the scalar one, with both files unread until the seat timing decision. Synthetic checks of forecast matching, extreme assignments and each omission passed. Verified the real opening and script table counts independently.
+

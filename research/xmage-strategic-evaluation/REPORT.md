@@ -352,7 +352,18 @@ Q1 chose “yes” in **383/384** replies, including the questions where “yes�
 
 I predicted Q4 would mostly reject the question. Instead its question effect was +22.7 pp [−17.0, 57.7], and its **position effect was −60.2 pp** [−85.0, −23.2]. The question effect went in the opposite direction to the prediction. The effect of position was larger in magnitude. In the original wording, switching which answer came first changed 53 hands from keep to mulligan. In this test line order and index changed together. A constant opening policy on the usual interface is compatible with dramatic sensitivity to its presentation. [Design](KEEP.md) · [Counts](results/keep_counts.csv)
 
-<!-- opening_followup -->
+**Line, index or example?** The system message includes a sample answer with action number zero. On 64 new initial hands from Q4–Q1, I crossed that example number with the index and the displayed line for “yes”. I held each hand, question, labels and sampling seed fixed. Here “yes” means mulligan. The numbers count hands out of 64, including eventual stops. We allowed unsorted indices and kept both choices legal. [Retest](KEEP.md) · [512 replies](data/keep_order.csv)
+
+| Example number | Index of “yes” | Mulligans when “yes” first | Mulligans when “yes” second |
+|---:|---:|---:|---:|
+| 0 | 0 | 53 | 21 |
+| 0 | 1 | 11 | 0 |
+| 1 | 0 | 8 | 1 |
+| 1 | 1 | 64 | 14 |
+
+With example zero, the combined line and index swap reproduced the original 53/64 difference, **+82.8 pp** [52.3, 96.9]. The largest separate contrast was whether the “yes” index **matched the example**, 152/256 versus 20/256, +51.6 pp [13.4, 79.4]. I had expected a smaller effect than line order. Putting “yes” on the first line gave +39.1 pp [−0.2, 70.5]. Giving it index zero instead of one gave −2.3 pp [−40.4, 36.2]. Only the combined and matching contrasts passed the four-test bounded rule. In the [paired bootstrap](results/keep_order_effects.csv) the line effect was much more precise [33.2, 44.9].
+
+The same controller can go from **0 to 64 mulligans** with index one fixed, by changing the example and the line. Line order also sets the order of grammar alternatives. These are effects of how we ask for an action on these hands. We have no measure here of how many games a different example would win.
 
 **When the opponent stalls.** Two calibration cells needed a technical replay. Q1 on 5049 as Red/draw reached a 10,905-token question that exceeded one server slot. I switched to a shared context allocation, tested that question and resumed. On 5058 as Red/play, Q1K made 44 successful calls. Then the script repeatedly chose Youthful Knight as a blocker, reached a menu offering **only cancel**, canceled and tried again. I stopped that JVM on turn 17. Its [record](data/prefix_audits.csv) has 33,245 complete actions, including 16,404 consecutive block/cancel pairs, and a final snapshot with an incomplete script transcript. No model request was pending.
 
@@ -580,7 +591,37 @@ White gained **20.8 pp more** [5.2, 36.5], nominal Holm p = .0109. The separate 
 
 **One retry illustrates the uncertainty.** The original Q1K prompt on 6046 as Red/draw needed 17,886 tokens of local context. The server limit was 16,384. We [checked the unfinished prefix](data/directpk_interrupted.csv), preserved every valid outcome and replayed this game with fresh sampling under the same settings. Q1K won. Reversing this one result moves the Brier gain from .0130 to .0144 and its adjusted p from .055 to .035. Dropping each entire seed in turn, all 48 gains are positive, but only seven adjusted p-values are below .05. The advantage of using separate shifts for predictions remains inconclusive. The estimated improvement of Q1K against the mixture can move at most 1/384, or 0.26 pp, from this retry.
 
-<!-- target_results -->
+### Eliminating cancellations without improving the score
+
+The [second controller change](TARGET.md) used the integer-only grammar whenever the menu consisted of targets followed by a cancel option. It left all actions legal and changed no other menu, prompt, model weights or limits. A separate four-game pilot gave both versions two wins. On **128 fresh paired shuffles** we played Q4T first, then unchanged Q4. [Full study](results/format_extension.json) · [Q4](data/formatB.csv) · [Q4T](data/formatT.csv)
+
+| Against the script | Q4 | Q4T | Q4T minus Q4 [paired bootstrap 95%] |
+|---|---:|---:|---:|
+| Wins per 512 | 225 | 219 | −1.2 pp [−4.9, +2.5] |
+| Audited finishes per 512 | 489 | 512 | +4.5 pp [+2.9, +6.3] |
+| Requests per game | 52.37 | 41.19 | −11.18 [−13.33, −9.11] |
+| Input tokens per game | 116,161 | 94,929 | −21,232 [−26,195, −16,325] |
+| Output tokens per game | 1,136 | 858 | −278 [−325, −233] |
+| Cast/cancel pairs per game | 5.84 | 0 | −5.84 [−6.86, −4.89] |
+| Mean longest repeat in a game | 3.56 | 0 | −3.56 [−4.25, −2.94] |
+
+Q4 canceled on 3,033 of 5,111 eligible menus. Q4T canceled on zero of 2,200. The menus reached depend on previous actions. The per-game contrast includes that change in opportunity. The **21.3% reduction in requests** [18.1, 24.5] exceeded the predicted 10%. Eliminating all 23 input forfeits bought no detectable improvement in score. Giving every stop either winner would put the observed difference between −5.7 and −1.2 pp. Comparisons between arms also mix in any drift over the fixed run order.
+
+**Which controller would we deploy?** On the first 64 blocks Q4 won 110/256, Q4T 101/256. The [locked rule](results/target_choice.json) kept Q4. No individual omission changed that decision. On the other 64, Q4 won 115 and Q4T 118. Since the decision kept the incumbent, its effect relative to the incumbent is exactly zero. Comparing the *two available arms* on that half gives Q4T a 1.2 pp advantage.
+
+**Concealment and restarts.** During a timing check I inadvertently saw Q4T's overall reward of .4277 before the selection step. This exposed a pooled statistic containing information about validation. Neither half nor Q4's outcomes were opened. The choice code was unchanged from `f20f4ee`. I ran it with output redirected and committed the file at `25a567b` before reading it. Two interrupted Q4T runs restarted only the outstanding cells. All scored trials were preserved and the [eight incomplete attempts](data/formatT_interrupted.csv) are recorded separately. Giving the four selection replacements either outcome leaves the Q4T gap between −4.7 and −3.1 pp. In validation the analogous range is −0.4 to +1.2 pp. Dropping all affected shuffles gives a full-study gap of −1.6 pp.
+
+The six-win deficit combines **43 games won only by Q4T** and **49 won only by Q4**. Q4T won nine of the 23 cells where Q4 stopped. These are matched games with new model draws, so disagreement also reflects ordinary sampling variability. An exploratory breakdown by deck shows why averaging deserves scrutiny.
+
+| Q4 version | White/play | White/draw | Red/play | Red/draw |
+|---|---:|---:|---:|---:|
+| Q4 wins out of 128 | 67 | 71 | 36 | 51 |
+| Q4T wins out of 128 | 73 | 77 | 28 | 41 |
+| Difference in wins | +6 | +6 | −8 | −10 |
+
+White gained 4.7 pp, Red lost 7.0 pp. The paired deck difference was +11.7 pp [4.5, 19.0], versus a play-minus-draw difference of +.8 pp [−6.7, 8.3]. These intervals are unadjusted after inspection. I [recorded a prediction](MENU_DECK.md) that the deck difference would repeat against Q1K and Phi. The Q4 baseline run had begun. I had seen no peer outcomes and Q4T had yet to play either opponent.
+
+<!-- peer_results -->
 
 ## 8. Power and cost
 

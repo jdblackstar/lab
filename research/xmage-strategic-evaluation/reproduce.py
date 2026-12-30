@@ -68,6 +68,7 @@ def rebuild(tmp, *, baseline=False):
         run("formats.py", "results")
         if (work / "data/change_time.json").exists():
             run("change.py", "rebuild")
+            run("menu_deck.py", "rebuild")
         run("openings.py")
         run("botfit.py")
         run("population.py")

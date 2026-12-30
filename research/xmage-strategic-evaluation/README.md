@@ -27,6 +27,8 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
 | Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
 | How sensitive is the opening to the question and order? | [Fixed hands](KEEP.md), [mulligan counts](results/keep_counts.csv) and [effects](results/keep_effects.csv) |
+| Does the example number in the system prompt matter? | [All eight conditions](results/keep_order_counts.csv) and [paired effects on fresh hands](results/keep_order_effects.csv) |
+| Does target choice affect White and Red differently? | [Menu change](results/format_extension.json) and [prospective deck contrast](MENU_DECK.md) |
 | Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
 | Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md) and [frozen forecasts](results/seat_forecasts.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
@@ -225,7 +227,7 @@ set -e
 cp private/recorded-data/format_blocks.json data/
 ./local.sh formats.py run
 .venv/bin/python formats.py extract > private/trace-format.log
-.venv/bin/python change.py decide
+.venv/bin/python change.py decide > private/decision-format.log
 # Save the first-half choice before inspecting held-out scores.
 .venv/bin/python formats.py results
 .venv/bin/python prefix_audit.py
@@ -235,17 +237,19 @@ cp private/recorded-data/change_time.json data/
 for phase in targetBaseK targetBaseP
 do
   ./local.sh change.py play "$phase"
-  .venv/bin/python change.py extract "$phase"
+  .venv/bin/python change.py extract "$phase" > "private/trace-$phase.log"
 done
 .venv/bin/python change.py freeze
-# Save target_forecasts.json before playing the two new pairings.
+.venv/bin/python menu_deck.py freeze
+# Save both forecasts without reading them before playing the two new pairings.
 for phase in targetNewK targetNewP
 do
   ./local.sh change.py play "$phase"
-  .venv/bin/python change.py extract "$phase"
+  .venv/bin/python change.py extract "$phase" > "private/trace-$phase.log"
 done
 cp private/recorded-data/seat_time.json data/
 .venv/bin/python change.py score
+.venv/bin/python menu_deck.py score
 phases="$(.venv/bin/python -c 'import orientation as o; print(*o.register())')"
 for phase in $phases
 do
