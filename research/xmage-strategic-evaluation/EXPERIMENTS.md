@@ -673,3 +673,22 @@ Launched `./local.sh change.py play targetBaseK` followed by `targetBaseP` at 10
 
 At 10:20 the paired game-level breakdown showed Q4T ahead by 12 wins on White and behind by 18 on Red. It won 43 cells that Q4 lost and lost 49 that Q4 won. The deck contrast was +11.72 pp (exploratory p = .00171). I added a [single peer contrast](MENU_DECK.md) in cdc73ba. It keeps the coverage and main test fixed. The secondary deck forecasts will be locked with the scalar one, with both files unread until the seat timing decision. Synthetic checks of forecast matching, extreme assignments and each omission passed. Verified the real opening and script table counts independently.
 
+
+### 11:32–11:43 · Q4 baseline against Q1K
+
+160 indexed trials through 11:32:34. 15,595 calls, zero invalid or runner errors, 13 stops. Extraction with redirected output checked all cells and receipts. All 13 additional prefixes reconciled, giving 222 through this arm. File SHA-256 `036cc6bfa9fb69949c144c48f5a1a4e351921d72e35c7f54c6d1b2bd1fc4506b`. Wall time 4,418 seconds, runner 4,414. Logical size 11,875,215,501 bytes. The Phi baseline began in the same sequence. All 177 study tests passed before these additional rows were present.
+
+
+### 13:20–13:24 · A technical context failure on 12040
+
+The first Q4–Phi pass ended at 13:20:56 with one failure among 160 indexed games, 27 stop flags, 19,849 local replies and 6,496 runner seconds. The failed cell was seed 12040, Q4 Red/play in A. A Q4 request needed 18,586 context tokens, over 16,384, and the runner reported a provider error via the loopback 424 response. No result. The prefix check passed with 865 states, 863 actions and 144 questions, one unanswered. At 13:23 I used `./local.sh change.py play targetBaseP --resume` under the same limits. The runner confirmed 159 restored and one owed. No outcomes inspected.
+
+Because this adds an interrupted peer cell to the earlier interrupted script cells, I will report a post hoc check on the average improvement forecast error, allowing either winner jointly on every technically replayed cell, separately from the same check on caps. Its extremes are obtained by assigning every replay in the Q4T peer and Q4 script games one, and every replay in the Q4 peers and Q4T script games zero, or vice versa. This follows from monotonicity of the logit link. I will also omit affected seeds jointly within each panel. Neither sensitivity changes the selection or either forecast.
+
+
+### 13:24–13:25 · Peer forecast lock
+
+At 13:24:31 the baseline replay completed after 108 new replies and 69 runner seconds. All 159 other scored traces matched the original attempt. The [failed cell](data/targetBaseP_interrupted.csv) used 143 replies, 367,165 input and 3,230 output tokens from both seats. Two attempts together recorded 19,957 replies and 160 valid results. Elapsed 6,717 seconds including restart delay. Logical size 13,397,228,896 bytes. Ledger SHA-256 `a35f7b279c3a32d09e75b6f3eaea9b664660721978639f318c9756dc2c975469`.
+
+At 13:25:04 the original `change.py freeze` and `menu_deck.py freeze` ran with output redirected. No 12000-series scores or predictions opened. Committing the forecasts and baseline ledgers before the two Q4T pairings. Scalar forecast SHA-256 `e8735b600ed1d1ec14e710974f7e0ab8f71a0dd78e83b40a2c34a526b13fa1e7`, deck forecasts `48af4781bb9f6ccc01e9382becca69706204f7753bda0cd729fe5cef5bc80ecf`.
+
