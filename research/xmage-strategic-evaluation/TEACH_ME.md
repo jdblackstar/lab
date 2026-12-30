@@ -385,6 +385,7 @@ Try these before reading the answer key.
 8. What data do you need to distinguish a model that loses too often from a controller that exhausts its budget too often?
 9. What two mistakes can make a successful HTTP request at retry time unsafe for your inference budget?
 10. Which outcome would make you accept a scalar in production, and how would you detect that the population had moved?
+11. Q4T gained 31 wins in 160 White games and lost 13 in 160 Red games against peers. Suppose you expect one White game for every three Red games, with the same opponents and initiative mix. What change do you expect? Would you switch on this evidence alone?
 
 <details>
 <summary>Answer key</summary>
@@ -399,5 +400,6 @@ Try these before reading the answer key.
 8. Retain per-seat calls, cap type, attempts, retries, technical errors, audits, official score, completed-game score and extreme assumptions for the unknown continuation. A finished-only analysis can select easier games.
 9. The failed request may have been billable, and the retry can race another worker for the same remaining balance. Preserve the first reservation and atomically reserve the retry before sending.
 10. Specify a workload and error tolerance in advance. Seek held-out agreement and acceptable losses at that scale across relevant opponents. Continue scoring unseen pairs and frozen references on new seeds, retaining the old population for comparison when the mix moves.
+11. $(31-3\times13)/(4\times160)=-.0125$, a loss of 1.25 pp. With 50% White the same data give a gain of 5.63 pp. The [paired band](results/aim.json) for 25% White runs from −9.3 to +6.8 pp, allowing a consequential difference in either direction. Before switching, specify the value of saved calls and whether you expect the deck mix and cap policy to persist.
 
 </details>

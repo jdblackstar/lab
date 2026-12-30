@@ -108,6 +108,36 @@ def test_directions_in_actual_red_games():
         assert summary[name]["Red"]["any_damage_own_side"]["total"] == counts
 
 
+def test_deck_mix_changes_decision_and_preserves_paired_uncertainty():
+    from scipy.stats import f
+
+    data = aim.ledger()
+    for pairs, start, n, crossing, grid in [
+        (aim.PAIRS[:1], 8101, 128, 18 / 30, [0.16, 1]),
+        (aim.PAIRS[1:], 12001, 40, 13 / 44, [0, 0.60]),
+    ]:
+        result = aim.deck_mix(data, pairs, start, n)
+        assert result["crossing"] == pytest.approx(crossing)
+        np.testing.assert_allclose(result["compatible_grid"], grid)
+        for example in result["examples"]:
+            w = example["weight"]
+            delta = [
+                sum(
+                    (w if role < 2 else 1 - w)
+                    * (data[b, s, role]["score"] - data[a, s, role]["score"])
+                    for a, b in pairs
+                    for role in range(4)
+                )
+                / (2 * len(pairs))
+                for s in range(start, start + n)
+            ]
+            radius = np.sqrt(2 * (n - 1) * f.ppf(0.95, 2, n - 2) / (n - 2))
+            width = radius * np.std(delta, ddof=1) / np.sqrt(n)
+            assert example["gap"] == pytest.approx(np.mean(delta))
+            assert example["low"] == pytest.approx(np.mean(delta) - width)
+            assert example["high"] == pytest.approx(np.mean(delta) + width)
+
+
 def test_forecast_error_and_deck_difference_from_per_game_records():
     def scores(phase):
         rows = csv_rows(DATA / (phase + ".csv"))

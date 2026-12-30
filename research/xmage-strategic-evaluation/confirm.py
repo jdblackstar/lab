@@ -225,7 +225,7 @@ def opponent_mix(spec, games):
 
     a, b = spec["reversal"]["players"]
     k, h = spec["reversal"]["references"]
-    # Average both actual seats and all four roles within each seed first.
+    # Average all repeated conditions within each seed before forming a mixture.
     gaps = np.column_stack([(games[a, v] - games[b, v]).mean((1, 2)) for v in (k, h)])
     n = len(gaps)
     assert n > 2 and np.linalg.matrix_rank(np.cov(gaps.T)) == 2

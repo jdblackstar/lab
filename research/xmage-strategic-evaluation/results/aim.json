@@ -724,6 +724,65 @@
           0.1953125
         ]
       }
+    },
+    "mixture": {
+      "crossing": 0.6,
+      "compatible_grid": [
+        0.16,
+        1.0
+      ],
+      "examples": [
+        {
+          "weight": 0.0,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": -0.0703125,
+          "low": -0.13001109656294807,
+          "high": -0.010613903437051944
+        },
+        {
+          "weight": 0.25,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": -0.041015625,
+          "low": -0.08979297964723622,
+          "high": 0.007761729647236218
+        },
+        {
+          "weight": 0.5,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": -0.01171875,
+          "low": -0.058926441898458214,
+          "high": 0.035488941898458214
+        },
+        {
+          "weight": 0.75,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": 0.017578125,
+          "low": -0.03820655009610625,
+          "high": 0.07336280009610624
+        },
+        {
+          "weight": 1.0,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": 0.046875,
+          "low": -0.02404271097530851,
+          "high": 0.11779271097530851
+        }
+      ]
     }
   },
   "peers": {
@@ -1179,6 +1238,65 @@
           0.18125
         ]
       }
+    },
+    "mixture": {
+      "crossing": 0.2954545454545454,
+      "compatible_grid": [
+        0.0,
+        0.6
+      ],
+      "examples": [
+        {
+          "weight": 0.0,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": -0.08125,
+          "low": -0.1775800924856627,
+          "high": 0.015080092485662694
+        },
+        {
+          "weight": 0.25,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": -0.0125,
+          "low": -0.092983717351909,
+          "high": 0.067983717351909
+        },
+        {
+          "weight": 0.5,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": 0.05625,
+          "low": -0.024564587060878752,
+          "high": 0.13706458706087876
+        },
+        {
+          "weight": 0.75,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": 0.125,
+          "low": 0.027842432680663345,
+          "high": 0.22215756731933667
+        },
+        {
+          "weight": 1.0,
+          "reference": "White",
+          "other": "Red",
+          "first": "Q4T",
+          "second": "Q4",
+          "gap": 0.19375,
+          "low": 0.07044787116373363,
+          "high": 0.3170521288362664
+        }
+      ]
     }
   }
 }

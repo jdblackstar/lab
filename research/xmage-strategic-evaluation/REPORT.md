@@ -656,6 +656,8 @@ Two [competing forecasts](results/menu_deck_forecasts.json) start with the same 
 
 ![White gained and Red lost against all three opponents. The separate forecast anticipated the signs but understated White's improvement.](figures/targets.png)
 
+**What if the deck mix moves?** Reweight the same games, keeping initiative and the two peers balanced. If White supplies a fraction $w$, the estimated peer gain is $(31w-13(1-w))/160$. It crosses zero at **29.5% White**, compared with **60%** against the script. The balanced schedule falls between those points. These are noisy estimates. The [same paired confidence band as in section 6](results/aim.json), calculated separately for each panel, includes a tie at every whole percentage from 0 through 60 on peers and 16 through 100 on the script. At 75% White the estimated peer gain is +12.5 pp [2.8, 22.2]. This post hoc calculation assumes only the mix changes. It gives no reason to tune to a precise cutoff.
+
 ### What did the integer answers change?
 
 A post hoc [recording check](aim.py) linked menu decisions to the previous cast by the same model on the same turn. Two observations help explain the split.

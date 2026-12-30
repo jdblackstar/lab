@@ -227,6 +227,34 @@ def describe(rows, pairs, start, n, color):
     )
 
 
+def deck_mix(rows, pairs, start, n):
+    """Weight White by w with fixed initiative and opponent balance within deck."""
+    import numpy as np
+    from confirm import opponent_mix
+
+    decks = ("White", "Red")
+    arms = ("Q4", "Q4T")
+    scores = {}
+    for j, arm in enumerate(arms):
+        panel = np.array(
+            [
+                [[rows[x[j], s, r]["score"] for r in range(4)] for x in pairs]
+                for s in range(start, start + n)
+            ]
+        )
+        scores[arm, "White"] = panel[..., :2]
+        scores[arm, "Red"] = panel[..., 2:]
+    spec = dict(reversal=dict(players=arms[::-1], references=decks))
+    grid = opponent_mix(spec, scores)
+    red, white = (grid[i]["gap"] for i in (0, -1))
+    possible = [r["weight"] for r in grid if r["low"] <= 0 <= r["high"]]
+    return dict(
+        crossing=-red / (white - red) if red * white < 0 else None,
+        compatible_grid=[min(possible), max(possible)] if possible else [],
+        examples=grid[::25],
+    )
+
+
 def probe(rows):
     """The earlier independent 240 cases and their four responses each."""
     import numpy as np
@@ -297,6 +325,7 @@ def main():
             c: describe(rows, pairs, start, n, j)
             for j, c in enumerate(("White", "Red"))
         }
+        result[name]["mixture"] = deck_mix(rows, pairs, start, n)
     write_json(OUT / "aim.json", result)
 
 
