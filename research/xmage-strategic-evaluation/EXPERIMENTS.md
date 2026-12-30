@@ -624,3 +624,15 @@ The last 4,608 [rematch games](data/rematch_peers.csv) finished at 06:13:13 with
 
 The [upper limits](results/cycle_upper.csv) on the strongest weakest arrow are .4585 for four operational controllers in 32 blocks and .4108 in 48. This excludes a majority cycle in the schedule's four-controller table even when we cannot certify the complete fixed order. Both limits remain below .5 on [every omission](results/cycle_loo.csv). The two limits allowing stops and retries either winner are .5786 and .5498. The latter reaches .55 in 41 deletions, too fragile to rely on. Including the script gives .5896 even under operational scoring. The heuristic validation and rematch bounds are .5421 and .5369. This separate post hoc family retains the original fixed-order and broader role analysis. The [tests](tests/test_ordering.py) checked every reported maximum by brute-force enumeration and all 80 local endpoints by direct multiplication from game rows. The eight model–script directions under each outcome convention appear twice with exactly the same data and limits. The 64-block option counts in the error allowance even though unavailable for five pairs.
 
+
+### 06:20–06:37 · Full prefix audit repeated
+
+After the heuristic jobs completed I reran `.venv/bin/python prefix_audit.py` over every extracted phase, including the script loop. All 178 records, 175 caps and three interrupted attempts, matched the previously reconciled file byte for byte (SHA-256 `971e38db6abe400f7acb4d6d762caf2d611182ecfc34a024e59da352390a04fe`). This check predates extraction of the menu study. All 172 current analysis tests passed.
+
+
+### 07:16–07:20 · First menu arm complete and a concealment deviation
+
+Q4T completed 512 indexed trials at 07:16:43 and the unchanged Q4 arm began. The first arm had zero indexed errors, no truncations and 21,272 recorded replies across attempts. Began extraction with output redirected. At **07:19:21** I searched the private runner log for launch, resume and success timestamps. The success line also displayed the overall Q4T reward **.4277**. This exposed a pooled outcome ahead of the planned choice. I saw neither the split scores nor any Q4 baseline score, but that aggregate contains information about both halves. The outcome concealment was therefore incomplete.
+
+The intervention, sample, seed split, strict comparison, analysis and choice program were already fixed. Both arms still run to 512 regardless of performance. No analysis, allocation or selection decision changes in response. To avoid even a derived validation score from combining the aggregate with the selection totals, I will redirect the choice output and commit the generated file before reading it. Subsequent progress checks use explicit counter fields. This deviation limits the claim of blindness and does not invalidate the mechanical split. The separate peer games have not begun.
+
