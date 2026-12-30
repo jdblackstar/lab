@@ -30,3 +30,22 @@ def test_costs_bounds_and_paired_omissions():
     pilot = compare(data[:1])
     assert pilot["estimates"]["finished"]["change"] == 1
     assert "bootstrap" not in pilot["estimates"]["score"]
+
+
+def test_restart_bounds_vary_both_arms_once_and_remove_paired_seeds(tmp_path):
+    from formats import restart_bounds
+
+    data = np.empty((4, 2, 4), object)
+    for i, j, k in np.ndindex(data.shape):
+        data[i, j, k] = dict(seed=i, role=k, score=int(j == 0 and k == 0))
+    phases = ["T", "B"]
+    assert not restart_bounds(data, phases, tmp_path)
+    (tmp_path / "T_interrupted.csv").write_text("seed,role\n0,0\n0,0\n2,2\n")
+    (tmp_path / "B_interrupted.csv").write_text("seed,role\n0,0\n1,2\n")
+    x = restart_bounds(data, phases, tmp_path)
+    np.testing.assert_equal(x["selection"]["cells"], [1, 2])
+    assert x["selection"]["dropped"] == 2 and x["selection"]["omit"] is None
+    assert x["selection"]["low"] == -1 / 8 and x["selection"]["high"] == 2 / 8
+    assert x["validation"]["high"] == 3 / 8 and x["validation"]["low"] == 2 / 8
+    assert x["all"]["low"] == 1 / 16 and x["all"]["high"] == 5 / 16
+    assert x["all"]["omit"] == x["all"]["retained"] == 0.25

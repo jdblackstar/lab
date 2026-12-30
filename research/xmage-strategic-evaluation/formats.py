@@ -87,8 +87,54 @@ def compare(data):
     return info
 
 
+def restart_bounds(data, phases, root):
+    """Vary every replayed cell jointly. Also remove affected whole seeds."""
+    import numpy as np
+    from common import csv_rows
+    from panels import field
+
+    mask = np.zeros(data.shape, dtype=bool)
+    for j, name in enumerate(phases):
+        path = root / f"{name}_interrupted.csv"
+        if path.exists():
+            for row in csv_rows(path):
+                seed, role = int(row["seed"]), int(row["role"])
+                matches = [
+                    s for s, r in enumerate(data[:, j, role]) if int(r["seed"]) == seed
+                ]
+                (i,) = matches
+                assert int(data[i, j, role]["role"]) == role
+                mask[i, j, role] = True
+    out = {}
+    if mask.any():
+        y = field(data, "score")
+        m = len(y) // 2
+        for k, part in (
+            ("selection", slice(m)),
+            ("validation", slice(m, None)),
+            ("all", slice(None)),
+        ):
+            unknown, x = mask[part], y[part]
+            keep = ~unknown.any(axis=(1, 2))
+            worst = np.where(unknown, np.array([0, 1])[None, :, None], x)
+            best = np.where(unknown, np.array([1, 0])[None, :, None], x)
+
+            def gap(scores):
+                return (scores[:, 0] - scores[:, 1]).mean() if len(scores) else None
+
+            out[k] = dict(
+                cells=unknown.sum(axis=(0, 2)),
+                dropped=(~keep).sum(),
+                retained=gap(x),
+                low=gap(worst),
+                high=gap(best),
+                omit=gap(x[keep]),
+            )
+    return out
+
+
 def results():
-    from common import OUT, write_json
+    from common import DATA, OUT, write_json
     from integrity import totals
     from localfit import games
 
@@ -103,7 +149,10 @@ def results():
             for i, name in enumerate(("Q4T", "Q4"))
             for r in sample[:, i].flat
         )
-        write_json(OUT / f"format_{label}.json", compare(sample))
+        result = compare(sample)
+        if label == "extension":
+            result["restarts"] = restart_bounds(sample, phases, DATA)
+        write_json(OUT / f"format_{label}.json", result)
 
 
 if __name__ == "__main__":
