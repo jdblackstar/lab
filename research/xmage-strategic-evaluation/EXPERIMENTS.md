@@ -819,3 +819,7 @@ The available time extended again. The seat and rival deadlines, the 06:54 limit
 ### 21:21–21:24 · Repeated Phi with Q4 in B
 
 [`seatB2P`](data/seatB2P.csv) completed at 21:21:36 after 6,585 seconds elapsed, 6,580 runner seconds. All 160 cells valid with 20,043 replies, no invalid or technical errors, 134 finished and 26 input forfeits (16 Phi, ten Q4). Phi scored 35, Q4 125. SHA-256 `b47ecaee6cdcc1087b4508c9cbd9ad5acc5e524a79d4959b699c85c43edf42e9`, 13,943,717,849 logical bytes of recordings and logs. The next phase started in the registered order. I am extracting each remaining ledger when available to meet the rival timing check, leaving the complete recording audit for the end of inference.
+
+### 22:33–22:36 · Repeated Q1K with Q4 in B
+
+[`seatB2K`](data/seatB2K.csv) finished at 22:33:55 with 160 valid results, 151 finishes, nine Q4 input stops and no technical failures or invalid replies. Q1K scored 74, Q4 86. In 80 Red games Q1K targeted itself 104 times in 60 games. The other player was targeted 21 times. This is the same physical seat as the 96 self-targets in 62 games. The second Q1K sample in B is still pending. The phase used 15,220 replies over 4,334 runner seconds, 4,339 elapsed, 12,089,289,922 logical bytes. SHA-256 `3b6a375092d6e22aa5ec3f9fca9a78ea4bd33030283b51c3ea5802b75313070c`. The original assignment repeats began with Q4–Phi.
