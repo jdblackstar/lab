@@ -1,8 +1,8 @@
 {
-  "tag": "xmage-runtime-v5",
-  "url": "https://github.com/jdblackstar/lab/releases/download/xmage-runtime-v5",
+  "tag": "xmage-runtime-v8",
+  "url": "https://github.com/jdblackstar/lab/releases/download/xmage-runtime-v8",
   "sha256": {
-    "xmage-poc.jar": "01807a4d4659b514ef4bd90c6e4ee01ade97be16c66d8e20a891f89dff3b6b1d",
-    "build.json": "430edda411b39c33ef08d6086970034f7b76b5676dddddd35cce3754fd67392c"
+    "xmage-poc.jar": "3ceaf2aa0cee98a91959524af709107525ce71222166ee15aa22e94fb19550c2",
+    "build.json": "9d6b91f1eece758984b17db145ee4f7a57ce22e7eda3435a28248c556f2bb65d"
   }
 }
