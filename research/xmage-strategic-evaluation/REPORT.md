@@ -251,7 +251,80 @@ Q4 scored 58, 58, 57 and 58 wins out of 64 by role. The [scalar forecast’s Bri
 
 All eight input forfeits were Q4's, with a repeated cast/cancel run of at least six pairs in each. Seed 6007 accounted for three of them and was Q4's only 0/4. Removing it yields .917. Among the 248 finishes, Q4 won .931, close to the forecast of .942 refit on finished calibration games. Assigning any continuation to all stops on all three edges gives a sample discrepancy between −4.52 and +1.00 pp using the one-draw fit. These [bounds](results/local_transfer.csv) vary missing winners only, without accounting for sampling uncertainty.
 
-<!-- local_results -->
+### What happened on all six unseen pairings?
+
+We completed the [tournament](results/local_summary.csv) with 1,216 direct games. There were 1,102 audited finishes and 114 single-seat input-limit forfeits. The retained games used 144,051 local replies with zero parse failures or fallbacks. Q1 took seven mulligans in every one of its 640 direct games. Phi forfeited 81/576 and Q4 27/640, compared with three each for Q1 and Q1K. In 68 Phi forfeits and 25 Q4 forfeits the losing side had repeated at least five cast/cancel pairs in a row on one card. These counts are clues about performance under the token budget. They cannot tell us which seat would have won with another turn.
+
+The [duration rule](COVERAGE.md) fixed the secondary sample at 48 blocks before opening scores. We used 64 for the primary edge. Here the player listed first is in seat A. The last column resamples the script calibration jointly across players and the direct shuffles independently of calibration. All six intervals are pointwise. The tests use the logit contrast with Holm across six. [Full transfer table](results/local_transfer.csv)
+
+| Direct pairing | Wins for A | Forecast | Score | Miss in pp [joint 95%] |
+|---|---:|---:|---:|---:|
+| Q4–Q1 | 231/256 | .937 | .902 | −3.4 [−9.4, +2.6] |
+| Q4–Q1K | 95/192 | .571 | .495 | −7.6 [−15.9, +0.9] |
+| Q4–Phi | 144/192 | .821 | .750 | −7.1 [−14.3, +0.4] |
+| Phi–Q1 | 127/192 | .763 | .661 | −10.2 [−22.4, +1.8] |
+| Phi–Q1K | 37/192 | .225 | .193 | −3.2 [−12.0, +5.2] |
+| Q1K–Q1 | 158/192 | .917 | .823 | −9.4 [−17.3, −1.6] |
+
+![Observed and predicted scores with separate fixed and joint uncertainty intervals](figures/transfer.png)
+
+The favorite was right on five of six, with a one-game shortfall from a tie on Q4–Q1K. **Only the primary interval fits inside ±10 pp.** Phi–Q1 missed by slightly more than 10 pp but is too imprecise for a departure claim. Q1K–Q1 gave the smallest unadjusted p (.023), rising to .138 across six. All six discrepancies stay negative over [every individual calibration or test deletion](results/local_loo.csv). The 10 pp classification changes under some deletions for Phi–Q1 and Q1K–Q1. No individual edge meets the statistical and practical miss criteria. This leaves five unresolved.
+
+A test of the **frozen forecasts** is easier. On Q4–Q1K, .571 exceeds even the fixed-forecast upper limit .547 for the direct score. But that forecast was itself learned from 64 shuffles, and the joint interval on the discrepancy reaches +.9 pp. The [seed variance](results/seed_variance.csv) is also instructive. The ratio to a hypothetical sample of independent Bernoulli games ranges from .53 on Q4–Q1K to 1.68 on Q4–Q1. Complementary roles can cancel advantages within a block, and a bad shuffle can cause several losses at once.
+
+### Probability quality and alternatives
+
+For comparisons **across** pairs use the common 48 blocks, six edges × 192 games. Thus Q4–Q1 contributes 171/192, with its remaining 64 games still used in its separate test. Equal weighting prevents that primary pairing from dominating an aggregate.
+
+| Forecast | Game Brier | Log loss | Mean absolute balanced error |
+|---|---:|---:|---:|
+| Coin | .2500 | .6931 | 24.0 pp |
+| Initial judgments | .2248 | .6418 | 19.0 pp |
+| Mirror alone | .2548 | .7033 | 24.0 pp |
+| Marginal BT | .1822 | .5525 | 7.0 pp |
+| BT with ten virtual draws | .1804 | .5446 | 5.8 pp |
+| One strength and mirror offsets | .1807 | .5545 | 6.9 pp |
+| One strength and pooled offsets | .1803 | .5541 | 6.9 pp |
+| Individual roles | .1787 | .5538 | 5.9 pp |
+| Same roles averaged before scoring | .1805 | .5464 | 5.9 pp |
+| Conditional strength on matched shuffles | .1903 | .5962 | 11.1 pp |
+
+[Scores and decomposition](results/local_metrics.csv) · [Pooled fit](results/pooled_local.csv) · [Conditional fit](results/matched_local.json)
+
+The simple scalar captured considerable information. Its .0678 Brier gain over a coin has a paired interval [.0446, .0910]. Individual roles improved Brier by only .0036 [−.0048, .0120], below the .005 scale. About .0017 of this was a change in the marginal forecast and .0018 came from distinguishing the roles. Log loss worsened slightly. When we refit on bootstrap calibration samples the Brier interval is [−.0136, .0104]. The matched estimator did worse than marginal BT by .0081 [joint .0031, .0141]. Counting only the information left after conditioning out shared difficulty can make the odds too extreme.
+
+![Calibration on new pairs, binned by forecast probability](figures/calibration.png)
+
+In the [top marginal bin](results/local_calibration.csv) the mean forecast was .892 and the score .821 [.779, .864]. The three lower occupied bins also fell short. That top bin contains just three pairings, and each lower one a single pairing. A same-seed script mirror, which costs extra games, gained .0010 Brier over the role forecast [−.0103, .0124], Holm p = .854. Moving each mirror by a seed worsened Brier from .1787 to .1963. The [mirror control](results/difficulty.json) is suggestive of shuffle-specific information but provides little precision on the value of the specified correction.
+
+### More shared opponents or direct games?
+
+In the [preplanned acquisition comparison](ALLOCATION.md) we had 20 blocks to fit each target in isolation and 28 common blocks to score it. Two players each facing the script for 20 blocks cost 160 model seat-games. At the same cost, each can face the script for four blocks and the two other models for four blocks each, because each model pairing consumes two seats. A third option is to play the desired pair directly for 20 blocks and forecast a rematch. All table entries average over six targets. Costs count seats in the fit for one target, including both sides. The same physical games serve multiple hypothetical jobs.
+
+| Information bought | Seat-games | Mean calls | Brier | Log loss | Mean absolute balanced error |
+|---|---:|---:|---:|---:|---:|
+| Script | 160 | 8,991 | .17841 | .54069 | 4.3 pp |
+| Script and two peers | 160 | 9,666 | .18562 | .55636 | 8.0 pp |
+| Same pool at full coverage | 800 | 48,331 | .17956 | .54215 | 5.2 pp |
+| Direct rematch | 160 | 9,835 | .17805 | .53692 | 4.7 pp |
+
+The prediction of improvement from the larger pool failed by point estimate. At equal cost its Brier *loss* rose by .0072 [fixed .0013, .0128], with [−.0039, .0221] after refitting. At five times the seat count, the increase was .0012 [joint −.0125, .0091]. Direct play gained just .00036 Brier [joint −.0103, .0146] over the script on this split. The shorter script sample looking better here than in the full panel is not a learning curve. Both the fit and the scoring shuffles differ. [Costs and uncertainty](results/allocation.csv) · [Predictions per schedule](results/allocation_edges.csv)
+
+### Order, cycles and stopped games
+
+The [point majority order](results/local_payoffs.csv) was script, Q1K, Q4, Phi, Q1. Eight of ten directions clear simultaneous t intervals, six clear the bounded check. Q4 and Q1K are close. The script score favors Q4 by 7.0 pp. Q1K won their meeting 97–95. On the common 48 blocks **both scored .712** against their three model peers on average. Including the script as a fourth rival puts Q4 slightly ahead, .651 to .633. A winner cannot be read reliably from this small difference. [Rankings](results/local_rankings.csv)
+
+No observed majority triangle, longer majority cycle or role-specific four-edge cycle appeared. Across [all cycle lengths](results/cycle_strength.csv) the largest weakest link in the balanced graph is .469. Its simultaneous upper limit is .567 under t intervals and .718 with bounded limits. The corresponding role-specific point values are .313 and .292. In [best-case fits](results/ordering.csv) the full table needs a maximum change of 0 pp for a majority order, 2.9 pp for strong stochastic transitivity and 4.0 pp for BT. For BT the simultaneous t region admits 0–13.9 pp, the conservative region 0–24.7 pp. A table can have a good scalar representation with hindsight while a particular prediction method trained on just four spokes misses by much more.
+
+When Phi faced Q4, 33/192 games stopped, including 22 Phi forfeits. Q4 won 122/159 finishes, .767 compared with .750 overall. Against Q1, Phi's own .661 rises to .749 among finishes. Against Q1K, 39/192 stopped and 36 were Phi's. These are selected subsets. Allowing every stop anywhere in the table either winner gives a best possible BT error of 2.9 pp over those completions. A single fit covering **every** completion needs 10.2 pp. Once sampling uncertainty enters, even exact BT remains possible in this [conservative analysis](results/completion_bounds.json).
+
+### Why did every first seat fall short?
+
+All six first-seat errors were negative on the first 32 blocks and again on the final 16. The common 48-block mean was −7.02 pp [fixed −10.06, −4.07] and [joint −11.64, −2.45]. This is a post hoc contrast on related edges. The actor in A was the intuitive favorite in every case and the fitted favorite in five. There is no independent six-coin probability calculation here.
+
+To distinguish a physical-seat problem from overconfidence I [froze two alternative forecasts](results/seat_forecasts.json) after this discovery. Adding −.450 to the logit of whoever plays in seat A predicts that Q4 would do 17.5 pp better in B on average against Q1K and Phi. Multiplying predicted logits by .736 instead reduces extreme probabilities and predicts no effect of seat. Neither explanation is identified by a single physical orientation without structural assumptions. The [new comparison](ORIENTATION.md) holds Q4's deck and initiative fixed when reversing the controllers.
+
+<!-- orientation_results -->
 
 ### What changes when only the interface changes?
 

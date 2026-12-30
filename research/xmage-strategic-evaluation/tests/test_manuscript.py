@@ -409,3 +409,105 @@ def test_damage_choice_negative_control():
             if r["population"] == p and r["condition"] == "Red" and r["after"] == "P08"
         ]
         assert gain == float(r["gain"])
+
+
+def test_direct_predictions_frozen_vs_raw_games():
+    from localfit import DIRECT, PAIRS, games
+    from panels import field
+
+    pred = json.loads((OUT / "local_forecasts.json").read_text())
+    transfer = csv_rows(OUT / "local_transfer.csv")
+    table = matching(r"^\| (?:Q4|Q1K|Phi)–\w+ \| \d+/\d+ \|")
+    games_count = wins_by_stop = calls = 0
+    for j, (name, pair, item, entry) in enumerate(
+        zip(DIRECT, PAIRS, transfer, table, strict=True)
+    ):
+        label, record, forecast, score, miss = entry
+        assert label.strip() == "–".join(pair)
+        assert tuple(pred["direct_order"][j]) == pair == (item["first"], item["second"])
+        data = games([name], keep=True)
+        outcome = field(data, "score")
+        games_count += data.size
+        wins_by_stop += field(data, "forfeit").sum()
+        calls += sum(field(data, side + "_attempts").sum() for side in "ab")
+        assert list(map(int, record.split("/"))) == [outcome.sum(), outcome.size]
+        p = np.mean(pred["probabilities"]["star"][j])
+        np.testing.assert_allclose(
+            [
+                float(forecast),
+                float(score),
+                *[
+                    float(v) / 100
+                    for v in re.findall(r"[-+]?\d+\.\d+", miss.replace("−", "-"))
+                ],
+            ],
+            [
+                p,
+                outcome.mean(),
+                outcome.mean() - p,
+                float(item["joint_lo"]),
+                float(item["joint_hi"]),
+            ],
+            atol=0.00050001,
+            rtol=0,
+        )
+    assert (games_count, wins_by_stop, calls) == (1216, 114, 144051)
+
+
+def test_common_block_losses_and_equal_seat_costs():
+    from localfit import DIRECT, games
+
+    y = games(DIRECT)
+    assert y.shape == (48, 6, 4)
+    p = json.loads((OUT / "local_forecasts.json").read_text())["probabilities"]
+    p["pooled"] = json.loads((OUT / "pooled_local_forecasts.json").read_text())[
+        "probabilities"
+    ]["pooled"]
+    p["matched"] = np.array(
+        json.loads((OUT / "matched_local_forecasts.json").read_text())["forecast"]
+    )[:, None]
+    body = TEXT.split(
+        "| Forecast | Game Brier | Log loss | Mean absolute balanced error |"
+    )[1].split("\n\n")[0]
+    keys = (
+        "coin",
+        "intuitive",
+        "mirror",
+        "star",
+        "prior10",
+        "common_star",
+        "pooled",
+        "role_star",
+        "role_star_average",
+        "matched",
+    )
+    for line, key in zip(body.splitlines()[2:], keys, strict=True):
+        _, bs, ll, mae = line.split("|")[1:-1]
+        x = np.array(p[key])
+        loss = -np.mean(y * np.log(x) + (1 - y) * np.log1p(-x))
+        np.testing.assert_allclose(
+            [float(bs), float(ll)],
+            [np.mean((y - x) ** 2), loss],
+            atol=0.00005001,
+            rtol=0,
+        )
+        assert (
+            abs(
+                float(mae.split()[0]) - 100 * np.abs(y.mean((0, 2)) - x.mean(-1)).mean()
+            )
+            <= 0.05001
+        )
+    table = matching(r"^\| [a-zA-Z ]+ \| (160|800) \| [0-9,]+ \| \.\d{5} \|")
+    assert len(table) == 4
+    for (_, seats, calls, bs, ll, mae), row in zip(
+        table, csv_rows(OUT / "allocation.csv")[:4], strict=True
+    ):
+        assert int(seats) == int(row["per_target_seat_games"])
+        assert abs(int(calls.replace(",", "")) - float(row["attempts"])) <= 0.5
+        np.testing.assert_allclose(
+            [float(bs), float(ll)],
+            [float(row["brier"]), float(row["log"])],
+            atol=0.00000501,
+            rtol=0,
+        )
+        assert abs(float(mae.split()[0]) - 100 * float(row["mae"])) <= 0.05001

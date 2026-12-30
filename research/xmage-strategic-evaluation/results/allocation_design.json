@@ -1,0 +1,40 @@
+{
+  "anchor_first": 5001,
+  "direct_first": 6001,
+  "fit_blocks": 20,
+  "slice_width": 4,
+  "test_first": 6021,
+  "draws": 25000,
+  "opponent_order": [
+    "Q4",
+    "Q1",
+    "Phi",
+    "Q1K"
+  ],
+  "pairs": [
+    [
+      "Q4",
+      "Q1"
+    ],
+    [
+      "Q4",
+      "Q1K"
+    ],
+    [
+      "Q4",
+      "Phi"
+    ],
+    [
+      "Phi",
+      "Q1"
+    ],
+    [
+      "Phi",
+      "Q1K"
+    ],
+    [
+      "Q1K",
+      "Q1"
+    ]
+  ]
+}
