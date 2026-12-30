@@ -174,12 +174,14 @@ def main():
     from formats import register
     import change
     import orientation
+    import rival
     from prefix_audit import reconcile
     from upgrades import CLOCK, size
 
     register()
     change.register()
     orientation.register()
+    rival.register()
     check_retries()
     reconcile(csv_rows(DATA / "prefix_audits.csv"), PLANS)
     if (DATA / "menu_load.csv").is_file():

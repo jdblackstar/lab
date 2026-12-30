@@ -101,6 +101,7 @@ def rebuild(tmp, *, baseline=False):
             "from orientation import LOCK,forecast,write_json; write_json(LOCK,forecast())",
         )
         run("orientation.py", "results")
+        run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")
         run("allocation.py")

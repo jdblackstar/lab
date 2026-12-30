@@ -31,6 +31,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does target choice affect White and Red differently? | [Menu change](results/format_extension.json) and [prospective deck contrast](MENU_DECK.md) |
 | Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
 | Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md) and [frozen forecasts](results/seat_forecasts.json) |
+| Does the script's top model lose to a rival on the same schedule? | [Seat-balanced choice against Phi](RIVAL.md) and [predictions from the first tournament](results/rival_forecasts.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
@@ -209,6 +210,7 @@ done
 .venv/bin/python model_choice.py results
 .venv/bin/python opening_shift.py results
 .venv/bin/python orientation.py freeze
+.venv/bin/python rival.py freeze
 .venv/bin/python difficulty.py results
 .venv/bin/python fixed_roles.py
 .venv/bin/python allocation.py
@@ -260,6 +262,14 @@ do
   .venv/bin/python orientation.py extract "$phase"
 done
 .venv/bin/python orientation.py results
+cp private/recorded-data/rival_time.json data/
+phases="$(.venv/bin/python -c 'import rival as r; print(*r.register())')"
+for phase in $phases
+do
+  ./local.sh rival.py play "$phase"
+  .venv/bin/python rival.py extract "$phase"
+done
+.venv/bin/python rival.py results
 .venv/bin/python prefix_audit.py
 .venv/bin/python menu_audit.py
 .venv/bin/python integrity.py

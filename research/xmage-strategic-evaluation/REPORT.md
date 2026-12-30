@@ -146,7 +146,7 @@ I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, befor
 
 A paid two-model study was prepared after model-free checks. Automatic approval review rejected the first launch over transmission of potentially sensitive game observations and prompts to OpenAI without explicit approval for that payload. It stopped before dispatch. I kept the data local and froze a new design using open weights. This substitution materially changes the population. It gives no outcomes for the proposed hosted models.
 
-The first local feasibility runs exposed a measurement problem. A grammar that permitted exactly one legal integer reply made every action parseable. Yet in four Qwen3-4B-Instruct-2507 games, 558 of 617 replies selected index zero, 266 choices undid a combat selection and three games stopped at a cap. Qwen3-1.7B stopped twice in four games. The prompt asks for exactly one answer block and shows action 0. The same string might be read as a literal instruction. It was worth separating the number in that example, the index attached to each move and line order.
+The first local feasibility runs exposed a measurement problem. Requiring a single integer answer from the legal indices made every action parseable. Yet in four Qwen3-4B-Instruct-2507 games, 558 of 617 replies selected index zero, 266 choices undid a combat selection and three games stopped at a cap. Qwen3-1.7B stopped twice in four games. The prompt asks for exactly one answer block and shows action 0. The same string might be read as a literal instruction. It was worth separating the number in that example, the index attached to each move and line order.
 
 In a [paired probe](PROBE.md), 64 independent script mirrors each supplied the first natural two-action development decision (18 land, 46 cast). Sixty-two also supplied an undo decision. Two missing cases remained missing. For each position we independently varied example (0, 1 or N), index mapping and order, then added two exploratory label-first replies. Both local models received all 14 variants with a paired random seed per prompt. All 3,528 responses were legal. The changes below are averaged within engine seed and then across seeds. Intervals use paired resampling. The first three contrasts per model form one Holm family of six.
 
@@ -328,7 +328,7 @@ The averages above give each controller a slightly different opponent pool. For 
 
 The favorite did better on **11 of 12** comparisons. Nine gaps were positive under simultaneous 95% block t intervals and seven under the [bounded check](REMATCH.md#bounded-scores), each using Bonferroni across 12. Every individual seed deletion preserved all 12 point directions. Against Q1, Q4 led Q1K by 13/192. Against Phi it trailed by 11/192. That gives a worst observed cost of 5.7 pp for following the script, over all six choices and **any mix** of the two other rivals. A mixture's gap is a weighted average, so the largest possible loss occurs at one of the endpoints. The upper confidence limits on this worst cost are still 16.8 pp by t and 22.6 pp by bounded inference.
 
-This is evidence for coarse selection under the measured schedule. The only negative gap compares Q4 in A with Q1K in B against Phi. Letting all their stopped games finish either way gives a sample gap anywhere from −18.75 to +18.75 pp. The apparent reversal needs a seat-balanced retest.
+This is evidence for coarse selection under the measured schedule. The only negative gap compares Q4 in A with Q1K in B against Phi. Letting all their stopped games finish either way gives a sample gap anywhere from −18.75 to +18.75 pp. We [planned a seat-balanced retest](RIVAL.md) of this apparent reversal.
 
 ### Why did every first seat fall short?
 
@@ -337,6 +337,8 @@ All six first-seat errors were negative on the first 32 blocks and again on the 
 To distinguish a physical-seat problem from overconfidence I [froze two alternative forecasts](results/seat_forecasts.json) after this discovery. Adding −.450 to the logit of whoever plays in seat A predicts that Q4 would do 17.5 pp better in B on average against Q1K and Phi. Multiplying predicted logits by .736 instead reduces extreme probabilities and predicts no effect of seat. Neither explanation is identified by a single physical orientation without structural assumptions. The [new comparison](ORIENTATION.md) holds Q4's deck and initiative fixed when reversing the controllers.
 
 <!-- orientation_results -->
+
+<!-- rival_results -->
 
 ### What changes when only the interface changes?
 
@@ -656,7 +658,28 @@ The [guarded hosted design](MODEL_DESIGN.md) targeted 48 common calibration bloc
 
 ## 9. Discussion and limitations
 
-<!-- discussion -->
+### How can a scalar be useful and still miss?
+
+A forecast can get the sign right, put the wrong price on the match and pick the wrong player against a third opponent. Trade still beat Swarm after falling 17 points short of its forecast. Race and Guard exchanged places when the common opponent changed. Neither observation requires a majority cycle. These are separate failure modes with different costs. If the only decision is which of Q4 and Q1 to deploy, the largest effect we identified came from how Q1 answered a yes/no question. For forecasting a balanced league, the closer Q4–Q1K contest is a much harder case. For provisioning inference, a score misses the value of saving thousands of decisions.
+
+A scalar can also work **better as a summary than as an extrapolation**. A fit to a single script inherits every player's particular advantage or disadvantage against that script. In a dense fit, several opponents constrain each rating. Predicting the same pairs again then tests stability on fresh shuffles. A withheld pair tests extrapolation to a new combination of known players. An entirely new player with no results against any anchor has no rating in these experiments. Extrapolating to another game, model generation or league would need further evidence.
+
+The role experiment highlights another distinction. Suppose a model knows only how favorable White is. That information can improve its forecast on thousands of individual games while having almost no value for ranking pilots of a balanced schedule. Conversely two players can have similar means and very different sensitivities to which deck they draw. The right test depends on which information will actually be available and which decision the prediction drives.
+
+### What could make the benchmark misleading?
+
+**The population can move.** A training loop can improve the shared score by finding a decision rule the reference handles badly. The effect on a different population depends on whether it shares that vulnerability. We saw a reference-dependent ranking in the heuristic panel. We also saw genuine improvement across every member of the optimizer's reference population. The first result gives a mechanism for concern. The second argues against treating harm as inevitable. In particular, comparing gains in percentage points across different starting levels can give a misleading diagnosis of specialization.
+
+**The benchmark can reward changes in the interface.** A forced keep removes an extreme failure cheaply. A new decoder can remove a stall and change which target is chosen. Even a perfect parser and a verified information boundary permit these effects. A result about end-to-end controllers is meaningful to a user of those controllers. Attributing the result to planning, knowledge of Magic or model weights alone would require separate interventions.
+
+**The competitors can react.** Repeated best responses might cycle as training changes the opponent population. Our script never responded to a leaderboard and we did not retrain a language model. There is no evidence here about a feedback loop between publication, model development and opponent selection. In the empirical seven-player validation game, Raid strictly beats every other pure strategy. Every mixture putting positive mass elsewhere therefore loses to Raid. With the assumed symmetric payoff convention this makes pure Raid the unique maximin solution **of that point table**. Sampling uncertainty, an unmeasured counterstrategy or a new deck could change it. Multiple equilibria of the underlying game cannot be diagnosed from this table.
+
+### Limits of inference
+
+* **Two levels of replication.** More shuffles make an estimate for a particular matchup more precise. They do not turn six dependent edges from three sets of weights into six independent draws from the space of future models. The bots are related variants with shared code and values. Neither panel estimates a universal failure frequency.
+* **Operational censoring.** Slow decisions, long games, cancellation loops and context failures depend on the players. Finished-only estimates describe selected trajectories. The extreme-outcome ranges keep the pre-stop histories fixed. An actual larger budget or changed interface could change the entire path. A technically replayed result remains a new draw.
+* **Dependence and order.** The resamples keep all outcomes sharing a shuffle together. Exchangeability across the chosen seed ranges, stable software behavior and absence of time trends remain assumptions. Batching, changing context allocation and elapsed-time enrollment can induce dependence that a seed bootstrap misses. Reversing seats also reverses controller responsibilities. The seat experiment covers two particular pairs.
+* **Evidence after looking.** The forecast files, protocol addenda and experiment timestamps distinguish tests made before play, tests selected on one panel and repeated on another, and diagnostics derived from the same outcomes. Adjustments apply within the stated families. There is no study-wide 5% guarantee over all the follow-ups. Narrow boundary crossings, especially those that change under a single shuffle deletion or technical replay, deserve little weight on their own.
 
 ## 10. Conclusions and evaluation protocol
 

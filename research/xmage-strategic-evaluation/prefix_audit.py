@@ -215,10 +215,12 @@ def main():
     from formats import register
     import change
     import orientation
+    import rival
 
     register()
     change.register()
     orientation.register()
+    rival.register()
     phases = [p for p in PLANS if (DATA / (p + ".csv")).is_file()]
     write_csv(DATA / "prefix_audits.csv", audit_phases(phases))
 

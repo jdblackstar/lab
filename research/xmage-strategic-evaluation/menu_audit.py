@@ -195,10 +195,12 @@ if __name__ == "__main__":
     import change
     import formats
     import orientation
+    import rival
 
     formats.register()
     change.register()
     orientation.register()
+    rival.register()
     sizes, tail, over = extract(list(PLANS))
     verify(sizes, tail, over, PLANS)
     write_csv(DATA / "menu_load.csv", sizes)

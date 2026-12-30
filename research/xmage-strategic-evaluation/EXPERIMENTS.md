@@ -716,3 +716,8 @@ Amendment to my expectation at 07:59 that the seat experiment would use the extr
 
 The original scripted and Phi-based predictions for Q4–Q1K are .570932 and .418097. The independent rematch comparison uses these fixed forecasts with the latter derived solely from the old Q4–Phi and Phi–Q1K games. As of this freeze I have seen no scores for any 12000-series games and neither of the change forecasts. The existing pilot is still live. No additional costs.
 
+
+### 15:32–15:34 · Numeric forecasts and independent checks
+
+Ran `.venv/bin/python rival.py freeze` using only the original 5000 and 6000 series. [Probabilities](results/rival_forecasts.json) reproduce all six fixed schedule estimates, the additional Phi reference forecast and the noncentral t power checks in a4b350a. For the new pair only, `.venv/bin/python rival.py check` after the original seat games records eligibility and writes the timestamp. The documentation's replication procedure uses this record. Tests cover the deadline, exact sample, both role rotations, simultaneous assignment of all uncertain cells to either side, direct losses, each deletion and the no-variance case. A synthetic clock initially lacked `fromisoformat`. Corrected the test double. All 14 focused tests and the offline environment import passed. The live pilot remains in progress.
+
