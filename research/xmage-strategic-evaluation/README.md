@@ -27,6 +27,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Did prompts change actions? | [Probe protocol](PROBE.md), [source manifest](data/probe_sources.csv), [responses](data/probe4.csv) and [contrasts](results/probe_results.csv) |
 | Did output format affect cancellations? | [Sample rule](CANCEL.md), [case coverage](data/cancel_cases.csv), [four decision conditions](data/cancel_probe.csv), [contrasts](results/cancel.json) |
 | How sensitive is the opening to the question and order? | [Fixed hands](KEEP.md), [mulligan counts](results/keep_counts.csv) and [effects](results/keep_effects.csv) |
+| Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
@@ -164,6 +165,7 @@ done
 ./local.sh cancel_probe.py run
 .venv/bin/python cancel_results.py
 .venv/bin/python localfit.py
+.venv/bin/python opening_shift.py freeze
 .venv/bin/python difficulty.py local
 .venv/bin/python pooled.py local --freeze
 .venv/bin/python matched.py local --freeze
@@ -198,6 +200,7 @@ done
 .venv/bin/python pooled.py local
 .venv/bin/python matched.py local
 .venv/bin/python model_choice.py results
+.venv/bin/python opening_shift.py results
 .venv/bin/python difficulty.py results
 .venv/bin/python fixed_roles.py
 .venv/bin/python allocation.py
