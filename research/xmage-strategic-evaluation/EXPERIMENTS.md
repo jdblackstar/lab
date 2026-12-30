@@ -636,3 +636,8 @@ Q4T completed 512 indexed trials at 07:16:43 and the unchanged Q4 arm began. The
 
 The intervention, sample, seed split, strict comparison, analysis and choice program were already fixed. Both arms still run to 512 regardless of performance. No analysis, allocation or selection decision changes in response. To avoid even a derived validation score from combining the aggregate with the selection totals, I will redirect the choice output and commit the generated file before reading it. Subsequent progress checks use explicit counter fields. This deviation limits the claim of blindness and does not invalidate the mechanical split. The separate peer games have not begun.
 
+
+### 07:20 · Q4T extraction and launch accounting
+
+Extracted Q4T with the [audited join](trace_data.py) and redirected its output. The original 20 and then 261 indexed successes had identical trace IDs, rewards, stops, truncation, token totals and turn counts after resume. Verified 512 distinct scheduled cells with 21,090 replies and [eight interrupted attempts](data/formatT_interrupted.csv) with 182 extra replies and seven unanswered questions. The [prefix checks](data/prefix_audits.csv) reconciled all eight. Whole-arm SHA-256 `70df109bcfcc9a4a66c6f12d437e6e220469d4427f43e922a24725c63b1671d7`. No inspection of split outcomes. The two decision files `change.py` and `model_choice.py` still match f20f4ee. Wall time 04:40:12 to 07:16:43 = 9,391 seconds including the two restarts. Logical size of the private run directory 39,567,228,818 bytes at 07:19:21.
+
