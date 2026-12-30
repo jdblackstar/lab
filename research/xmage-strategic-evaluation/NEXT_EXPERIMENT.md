@@ -51,6 +51,8 @@ Power here means excluding zero. A result must also reach the practical point th
 
 **6,144 games, 9,216 model seat-games, $0 incremental inference** on already available local hardware. No remote requests during play. Electricity and machine time have real opportunity cost.
 
+<!-- pairing -->
+
 <!-- runtime -->
 
 ## Execute in a fresh checkout of this research branch

@@ -116,8 +116,10 @@ def omissions(a, b, y):
 def summarize(rule, a, b, y, saved):
     import numpy as np
     from model_choice import analyze
+    from next_power import pilot_precision
 
     result = score_panels(a, b, y, saved)
+    result["replication_precision"] = pilot_precision(a[0], b[0], y[0])
     second = slice(len(a[0]) // 2, None)
     result["choice"] = analyze(
         rule,

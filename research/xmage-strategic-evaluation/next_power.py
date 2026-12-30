@@ -1,4 +1,4 @@
-"""Operating characteristics for the single follow-up design, simulated only."""
+"""Simulated power and a separate pilot-based precision calculation."""
 
 import numpy as np
 from scipy.special import expit
@@ -6,6 +6,54 @@ from scipy.stats import t
 
 from common import OUT, RNG, write_csv
 from power import INDEX, cal_sample, joint, log_stats, moment
+
+
+def pilot_precision(a, b, y):
+    """Project the variance of the planned replication using pilot covariances.
+
+    Compare three scheduling schemes at identical game counts. Evaluate the
+    gradient at the pilot means but use the *new* sample sizes for shrinkage
+    and for the variances of means. The pilot and replication never pool.
+    """
+    from common import skill
+    from followup import M, N, project
+
+    assert a.shape == (len(a), 2) and b.shape == y.shape == (len(b), 2)
+    design = dict(script_blocks=N, peer_blocks=M)
+    if any((np.ptp(x, axis=0) == 0).any() for x in (a, b, y)):
+        return dict(**design, estimable=False)
+
+    def derivative(x, size):
+        p = expit(skill(x.mean(0), 4 * size))
+        return (4 * size / (4 * size + 1)) / (p * (1 - p))
+
+    q = project(a.mean(0), b.mean(0), N, M)
+    s = q * (1 - q)
+    # Influence contributions for the *mean residual*, with script columns
+    # and peer columns both ordered control then intervention.
+    script = a * derivative(a, N) * [1, -1] * s.mean()
+    peers = np.stack((-b * derivative(b, M) * s, y), axis=2) / 2
+
+    def variance(x):
+        return x.var(axis=0, ddof=1).sum()
+
+    def estimate(u, v):
+        se = np.sqrt(u / N + v / M)
+        return dict(
+            script_variance=u,
+            peer_variance=v,
+            se=se,
+            halfwidth=t.ppf(0.975, min(N, M) - 1) * se,
+        )
+
+    paired = variance(script.sum(1))
+    return dict(
+        **design,
+        estimable=True,
+        separate=estimate(variance(script), variance(peers)),
+        within_opponent=estimate(paired, variance(peers.sum(2))),
+        shared=estimate(paired, variance(peers.sum((1, 2)))),
+    )
 
 
 def scenario(rng, n, m, rho, independent, shift, reps=20000):

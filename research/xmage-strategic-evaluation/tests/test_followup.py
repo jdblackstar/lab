@@ -9,7 +9,49 @@ from scipy.stats import t
 
 import common
 import followup as f
-from next_power import scenario
+from next_power import pilot_precision, scenario
+
+
+def test_replication_variance_for_three_seed_schedules(monkeypatch):
+    # Unequal columns and a repeated peer to expose omitted cross-covariances.
+    rng = np.random.default_rng(821)
+    a = rng.binomial(4, [0.42, 0.6], (27, 2)) / 4
+    b = np.tile(rng.binomial(4, 0.61, (13, 1)) / 4, (1, 2))
+    y = np.tile(rng.binomial(4, 0.69, (13, 1)) / 4, (1, 2))
+    plan = pilot_precision(a, b, y)
+    assert plan["estimable"]
+    assert not pilot_precision(a, b, 0 * y)["estimable"]
+    assert (plan["script_blocks"], plan["peer_blocks"]) == (384, 192)
+    assert np.isclose(
+        plan["shared"]["peer_variance"],
+        2 * plan["within_opponent"]["peer_variance"],
+    )
+    # Estimate each individual input derivative numerically at the future N, M.
+    x = np.concatenate([v.mean(0) for v in (a, b, y)])
+
+    def effect(p):
+        return np.mean(p[4:] - f.project(p[:2], p[2:4], f.N, f.M))
+
+    d = np.array([(effect(x + h) - effect(x - h)) / 2e-5 for h in np.eye(6) * 1e-5])
+    v = np.column_stack((b, y))
+    for key, left, right in [
+        ("separate", [[0], [1]], [[0], [1], [2], [3]]),
+        ("within_opponent", [[0, 1]], [[0, 2], [1, 3]]),
+        ("shared", [[0, 1]], [[0, 1, 2, 3]]),
+    ]:
+
+        def component(sample, groups, gradient):
+            return sum(np.var(sample[:, idx] @ gradient[idx], ddof=1) for idx in groups)
+
+        u, w = component(a, left, d[:2]), component(v, right, d[2:])
+        np.testing.assert_allclose(plan[key]["se"] ** 2, u / f.N + w / f.M)
+    # At pilot sizes the paired result must equal the actual test standard error.
+    monkeypatch.setattr(f, "N", len(a))
+    monkeypatch.setattr(f, "M", len(y))
+    observed = f.analyze(a, b, y, f.forecast(a, b))
+    np.testing.assert_allclose(
+        pilot_precision(a, b, y)["shared"]["se"], observed["standard_error"]
+    )
 
 
 def test_design_counts_and_power():
