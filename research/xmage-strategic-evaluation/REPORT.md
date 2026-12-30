@@ -379,7 +379,20 @@ In a post hoc [deployment calculation](results/opponent_mix.csv), the two point 
 
 **The cycle did not materialize.** Race beat Swarm .536, Swarm tied Guard at exactly .500 [.485, .515], and Guard beat Race .550. The conjunction p was .50. A difference against common opponents and a majority cycle are separate phenomena. In this example we have evidence for the former while a necessary arrow for the latter is missing.
 
-<!-- fixed_role_confirmation -->
+### Can we absorb the heuristic miss into deck, initiative and seat?
+
+There is a stricter check than balancing roles. Keep the physical assignments fixed and try explaining the log odds using **one free strength for each policy in each seat in that particular role**. The [six-term contrast](FIXED_ROLES.md) uses the two orientations of Trade, Swarm and the script on the 256 fresh shuffles. It solves for the first logit from the other five. The four observations below concern Trade in A against Swarm in B. The implied scores are diagnostics fitted to the same shuffles.
+
+| Trade's role | Score | Implied | Error | Range after dropping one seed |
+|---|---:|---:|---:|---:|
+| White/play | .777 | .932 | −15.5 pp | −15.8 to −14.8 pp |
+| White/draw | .762 | .910 | −14.8 pp | −15.3 to −14.3 pp |
+| Red/play | .336 | .616 | −28.0 pp | −29.3 to −27.1 pp |
+| Red/draw | .355 | .685 | −33.0 pp | −34.0 to −31.6 pp |
+
+All four contrasts pass the 10 pp and Holm criteria, largest adjusted p = .000011 across the eight [tests](results/fixed_roles.csv). At least 29 minority results contribute per component. Mirroring produces identical logit contrasts in pairs, so these are dependent. Every [seed omission](results/fixed_roles_loo.csv) leaves the discrepancy over 14 pp. The conservative simultaneous bounded-mean intervals include zero. Conditional on the paired delta approximation, even this generous form of additive log odds misses systematically. This check still averages heterogeneous hands and states within role. It cannot identify a particular counterstrategy.
+
+On the local rectangle with Q4, Phi, Q1K and the script, the four corresponding errors for Q4 against Q1K were −10.1, +4.3, −4.7 and +0.4 pp, all adjusted p = 1. The smallest contributing minority count was six. There are only 48 direct blocks and 64 calibration blocks, with frequent input stops for Phi. The evidence for the heuristic pattern is substantially stronger.
 
 <!-- rematch_results -->
 
@@ -430,7 +443,9 @@ On the 48 shuffles shared by both direct series, Q1 scored **21/192 against Q4**
 
 Q1 again took seven mulligans on every one of the shared shuffles in every role. Forcing keep changes the cards available, the number of decisions and how much of the token allowance remains. The result establishes a difference between complete controllers. It cannot show that keeping all hands is a good policy compared with a functioning mulligan strategy.
 
-<!-- choice_mixture -->
+Against Phi, Q1 again went to zero cards in all 192 games. It scored 65/192 and Q1K 155/192, a **46.9 pp** gain [37.5, 56.3] by paired bootstrap. Even letting all 64 input stops go either way, the sample gain ranges from +27.1 to +60.4 pp. The high stop rate warrants an operational interpretation.
+
+The [decision to adopt Q1K](results/model_choice.json) yielded +32.0 pp against the script on the unused half of its shuffles and **+43.2 pp** on the equal Q4/Phi mixture, from 86 to 252 wins out of 384. For the latter, the paired t interval is [36.7, 49.7] and the bootstrap [37.0, 49.5]. The directional conjunction gave Holm p < 10⁻⁸ for improvement and 1 for harm. The script gain was 11.2 pp smaller [1.8, 20.8]. This example shows substantial transfer from a one-step benchmark choice, with a baseline handicapped by an unusually severe failure.
 
 ### Can the same rule change be worth more on one deck?
 
@@ -438,7 +453,15 @@ The gain from Q1 to Q1K was larger on White than Red by 25.0 pp against the scri
 
 I then [froze an exploratory prediction](OPENING_SHIFT.md) before inspecting either Q1 version against Phi. The opponents change, but the test shuffles repeat the Q4 comparison that inspired it. We balance play order within deck. One forecast gives Q1 a single log-odds boost to recover Q1K's overall script score. The other matches the script score separately on each deck. Both start with Q1's own performance by deck and use identical adjustments for Phi and the script mirror. Both [predicted](results/opening_shift_forecast.json) a balanced Q1K score near .78 against Phi. They disagreed on which deck would be stronger.
 
-<!-- opening_shift_results -->
+| Q1K facing Phi | One shift | Separate shifts | Observed Q1K | Observed Q1 | Change |
+|---|---:|---:|---:|---:|---:|
+| White | .730 | .850 | 84/96 | 29/96 | +57.3 pp |
+| Red | .829 | .692 | 71/96 | 36/96 | +36.5 pp |
+| Balanced | .780 | .771 | 155/192 | 65/192 | +46.9 pp |
+
+White gained **20.8 pp more** [5.2, 36.5], nominal Holm p = .0109. The separate shifts gave the right color ordering, improved [Brier](results/opening_shift.json) from .1654 to .1524 and log loss from .519 to .479. The .0130 Brier gain exceeded the practical scale but had Holm p = .055. Its fixed interval [−.0025, .0282] and joint interval [−.0168, .0798] both include zero. Either change can reverse in the worst case over test stops, allowing −12.5 to +54.2 pp for the deck contrast. The evidence of a larger White gain applies to the operational system.
+
+**One retry illustrates the uncertainty.** The original Q1K prompt on 6046 as Red/draw needed 17,886 tokens of local context. The server limit was 16,384. We [checked the unfinished prefix](data/directpk_interrupted.csv), preserved every valid outcome and replayed this game with fresh sampling under the same settings. Q1K won. Reversing this one result moves the Brier gain from .0130 to .0144 and its adjusted p from .055 to .035. Dropping each entire seed in turn, all 48 gains are positive, but only seven adjusted p-values are below .05. The advantage of using separate shifts for predictions remains inconclusive. The estimated improvement of Q1K against the mixture can move at most 1/384, or 0.26 pp, from this retry.
 
 <!-- target_results -->
 

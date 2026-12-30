@@ -6,7 +6,18 @@ import json
 import numpy as np
 from scipy.special import expit
 
-from common import OUT, RNG, block_weights, ci, holm, losses, skill, write_json
+from common import (
+    DATA,
+    OUT,
+    RNG,
+    block_weights,
+    ci,
+    csv_rows,
+    holm,
+    losses,
+    skill,
+    write_json,
+)
 from localfit import NAMES, calibration
 from model_choice import raw
 from panels import blocks, marginal_fit
@@ -65,6 +76,7 @@ def test_heldout(a, m, q, x, stops):
     d = endpoints(z, q)
     mean, _, p = positive(d)
     omitted = (d.sum(0) - d) / (n - 1)
+    omit_p = np.array([holm(positive(np.delete(d, i, axis=0))[2]) for i in range(n)])
     wt = block_weights(n, 20000, RNG + 1500)
     wc = block_weights(len(a), 20000, RNG + 1501)
     fits = forecast(blocks(wc, a), wc @ m, len(a))
@@ -79,6 +91,8 @@ def test_heldout(a, m, q, x, stops):
         joint_brier95=ci(refit[:, 1]),
         adverse=adverse(x, stops, q),
         leave_one=[omitted.min(0), omitted.max(0)],
+        leave_one_holm=[omit_p.min(0), omit_p.max(0)],
+        leave_one_below_05=(omit_p < 0.05).sum(0),
         brier=losses(z.mean(0)[1], q)[0].mean(-1),
         log_loss=losses(z.mean(0)[1], q)[1].mean(-1),
     )
@@ -100,6 +114,22 @@ def main(action):
     assert spec == json.loads(LOCK.read_text())
     x, stops = views(["directp1", "directpk"])
     result = test_heldout(a, m, q, x, stops)
+    # Post hoc sensitivity to a technical retry, separate from the cap rule.
+    retried = np.zeros_like(x)
+    for j, key in enumerate(["directp1", "directpk"]):
+        path = DATA / f"{key}_interrupted.csv"
+        if path.exists():
+            for r in csv_rows(path):
+                retried[int(r["seed"]) - 6001, j, 3 - int(r["role"])] = 1
+    if retried.any():
+        result["retry_bounds"] = adverse(x, retried, q)
+        result["caps_and_retries"] = adverse(x, np.maximum(stops, retried), q)
+        lo = (x * (1 - retried)).mean((0, 2))
+        result["score_retry_bounds"] = [lo, lo + retried.mean((0, 2))]
+        result["retry_holm_all_losses_then_all_wins"] = [
+            holm(positive(endpoints(by_deck(np.where(retried, score, x)), q))[2])
+            for score in (0.0, 1.0)
+        ]
     result["scores"] = {
         "script": by_deck(raw(["cal1", "calk"])[0]).mean(0),
         "Q4": by_deck(views(["direct41", "direct4k"])[0]).mean(0),

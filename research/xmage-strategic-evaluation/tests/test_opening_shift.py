@@ -90,3 +90,35 @@ def test_batch_omissions_and_lock_without_direct_data(tmp_path, monkeypatch):
         for i in range(len(x))
     ]
     np.testing.assert_allclose(report["leave_one"], np.quantile(values, [0, 1], axis=0))
+
+
+def test_phi_brier_and_late_context_stop_with_both_winners():
+    from common import DATA, OUT, csv_rows
+    from scipy.stats import ttest_1samp
+
+    actual = json.loads((OUT / "opening_shift.json").read_text())
+    q = np.array(json.loads(study.LOCK.read_text())["predictions"])
+    rows = csv_rows(DATA / "directpk.csv")
+    assert len(rows) == 192
+    a = np.array([1 - int(r["score"]) for r in rows]).reshape(48, 4)[:, ::-1]
+    b = np.array(
+        [1 - int(r["score"]) for r in csv_rows(DATA / "directp1.csv")]
+    ).reshape(48, 4)[:, ::-1]
+    np.testing.assert_array_equal(a.sum(0), [42, 42, 36, 35])
+    assert [int(b[:, :2].sum()), int(b[:, 2:].sum())] == [29, 36]
+    (failed,) = csv_rows(DATA / "directpk_interrupted.csv")
+    assert [
+        failed[k] for k in ("seed", "role", "attempts", "unmatched", "engine_result")
+    ] == ["6046", "0", "108", "1", "0"]
+    assert a[45, 3] == 1
+    for outcome in (0, 1):
+        a[45, 3] = outcome
+        e = ((np.repeat(q, 2, axis=1) - a[:, None, :]) ** 2).mean(-1)
+        if outcome:
+            np.testing.assert_allclose(e.mean(0), actual["brier"])
+        p = ttest_1samp(e[:, 0] - e[:, 1], 0, alternative="greater").pvalue
+        # The Brier p is the larger p in the Holm pair under both outcomes.
+        assert actual["retry_holm_all_losses_then_all_wins"][outcome][
+            1
+        ] == pytest.approx(p)
+        assert (p < 0.05) == (outcome == 0)

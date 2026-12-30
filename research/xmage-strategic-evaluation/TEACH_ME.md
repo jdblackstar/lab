@@ -304,6 +304,14 @@ For a first planning approximation under a true discrepancy of zero, write the e
 
 The choice of experiment changes the value of each call. A direct match can close a loop. A comparison against an already overmatched script may resolve almost nothing. A direct rematch can be the best way to forecast a known pairing and still teach you little about how a rating will transfer elsewhere.
 
+### What can one retry change?
+
+The local model Q1K received a server error in game 6046 against Phi. The [first recording](data/directpk_interrupted.csv) has 108 replies, a question that did not fit in context and no winner. A rerun from the beginning succeeded. The two attempts can diverge because decoding uses fresh randomness. The sample still has 48 blocks and 192 scores. We could observe the error and the replacement, but the counterfactual winner of the original game is missing.
+
+From Q1K's viewpoint the two [forecasts for Red](results/opening_shift_forecast.json) were about .829 with a common improvement and .692 with separate improvements by deck. Q1K won the replacement. Suppose it had lost. For a forecast $p$, Brier loss changes from $(1-p)^2$ to $p^2$, a change of $2p-1$. The difference of the two losses therefore rises by $2(.829-.692)$ on this game. Across all 192 games that changes the estimated gain by about **.0014**. The empirical standard error also changes.
+
+Using the exact probabilities, the gain goes from .0130 to .0144. Its [adjusted p-value](results/opening_shift.json) goes from .055 to .035, across a conventional threshold. That would be a precarious basis for choosing a forecast service. Both gains are positive, their difference is modest and estimating either from scratch would incur considerable uncertainty. The earlier decision to force keeping is much less sensitive. A single win changes the gain against Q4 and Phi combined by only .26 pp out of the observed 43.2 pp.
+
 ### Budget invariant
 
 Use one durable account ledger. In a transaction that excludes competing writers, require
