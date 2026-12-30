@@ -478,3 +478,15 @@ After commit `c17971d` started `./local.sh upgrades.py play` with four workers. 
 The four-worker retest process exited 143, cause unknown. The ledger had 12 complete, audited games on 11001, no logged game-level failures. Three temporary manifests on that seed with no engine result were present. No scores examined. As with the training interruption, extra attempts at the process boundary are not fully reconstructible. At 23:28:00 repeated `./local.sh upgrades.py play` without changing the frozen setup. The collector validated the manifest and the 12 committed rows, then continued with the 5,108 missing entries. Keep this interruption distinct from a strategic loss. No inference.
 
 The post hoc calculation implied .64125 against the four references from the script shift, versus .64404 measured, +.00279 [−.05156, .05796]. Doing this per role instead leaves +.03685 [−.01430, .08706]. These are paired, independent-seed bootstrap intervals across the whole measurement procedure, conditional on the path. In another exploratory check, Red's P08 rule accounted for the largest script gain. White has neither relevant spell. All 1,280 matched White records agreed on every field but policy ID. On Red 289 scores changed, for gains of 16.4 pp against the script and 19.0 pp on the mixture. [Check against the compact records](tests/test_manuscript.py). The two checkpoint figures were visually checked.
+
+## December 30, 2026 · UTC
+
+### 00:02 · First confirmation orientation
+
+All 8,192 games on the selected eight pairs, 256 blocks and four roles in orientation A completed at 00:02:35 with 3,839,775 verified actions and no failures. At 00:02:59 launched `./local.sh confirm.py b --workers 8` on the same games with the physical seats exchanged. No scores opened. The independent 11000-series comparison is continuing after its restart.
+
+### 00:57 · Lock of all five secondary model sample sizes
+
+The initial Phi–Q1K and Q1K–Q1 series finished in 6,337 and 3,146 seconds respectively, 16,678 and 13,574 replies, zero invalid replies or runner errors. The two series had 24 and one truncated episodes respectively. Verified all five sets of 128 trace index entries with no error or timeout. Every direct winner is still concealed. No extension started.
+
+The [measured window](data/direct_coverage.json) ran from December 29 at 17:19:30 to December 30 at 00:57:52 UTC. D = 27,502 seconds. Using the original 07:13:52 cutoff less 45 minutes gives R = 19,860 seconds. This exceeds .55D = 15,126.1 and falls below 1.1D = 30,252.2. The [rule](COVERAGE.md) therefore fixes **48 blocks** for every secondary pairing. Add 6033–6048 to each in the already specified order, 320 more games. No changes to the 64 primary blocks. Use 6001–6048 for paired comparisons over edges, preserving every additional primary game in that edge's estimates.
