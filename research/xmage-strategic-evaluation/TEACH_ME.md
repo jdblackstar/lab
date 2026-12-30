@@ -297,6 +297,23 @@ To avoid both the pooling problem in section 5 and seat exchange, compare actual
 
 Think of a flaky integration test. Two runs that disagree after a change tell you little without a baseline failure rate on the same build. We [ran both seat assignments twice](SEATS.md) on a fixed subset. Call the first policy's expected scores in the two physical seats a and b. A difference between the two results has expectation a−b. Multiply it by a second independent difference for that same game setup and the product has expectation (a−b)². This catches large effects in opposite directions that could average to zero. The product of noisy estimates can be negative, so keep its sign when reporting the sample estimate. This calculation requires stable conditions and independent repeats within the setup.
 
+### Follow the result beyond the chosen index
+
+Consider a real decision on shuffle 12040. Q1K had Red, was drawing first and sat in `player_a`. On turn four it cast Viashino Pyromancer. Its ability asks for a player or planeswalker to take two damage. These decks contain no planeswalkers. The choices were
+
+```text
+0: target | player_a [player_a]
+1: target | player_b [player_b]
+```
+
+Choosing zero is syntactically valid. In this case it points to the caster. In the other seat exactly the same answer would point to the opponent. Q1K chose zero at decision 72. Both players passed. The ability left the stack, Q1K went from 20 life to 18 and its opponent stayed at 19.
+
+Three different questions require three different checks.
+
+1. **Did the action cost life?** The [recorded transitions](damage.py) answer this for simple resolutions like the one above. Selection alone cannot. An intervening response could change the outcome.
+2. **Did the name influence the choice?** In real games the name, numeric index and line position can be perfectly correlated. [Rename both players everywhere](SEAT_NAMES.md), including the instructions identifying the actor. Change the number and the order independently. Always map back to whether the chosen player is the caster. Reporting how often the answer was zero would mix up who got hit.
+3. **Did that decision cost the game?** Even a verified two-point loss is insufficient. Choosing differently changes both players' future states and possibly every subsequent action. Estimating the effect of a targeting policy on wins requires deploying that policy in games.
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.

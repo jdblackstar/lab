@@ -363,6 +363,8 @@ The old smoothed head-to-head rates, applied symmetrically, scored .22429 Brier 
 
 <!-- seat_target_repeat -->
 
+<!-- actual_damage -->
+
 **Test on fixed observations.** Before inspecting any repeated games, I [locked a probe](SEAT_NAMES.md) on earlier Q1K games against the script and Q4. Among 224 Red games there were 217 audited finishes. In 147 we found a menu whose only choices were the two players. I verified the same-turn Viashino Pyromancer cast and the ability to deal two damage. I chose the first eligible position per game, then one per shuffle, preferring Red on the play. On the [87 selected positions](data/name_cases.csv) Q1K had chosen itself 41/55 times in A and 0/32 in B. The two samples differ in both opponent and shuffle.
 
 <!-- seat_name_result -->
