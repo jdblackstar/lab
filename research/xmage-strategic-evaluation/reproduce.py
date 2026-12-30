@@ -110,6 +110,8 @@ def rebuild(tmp, *, baseline=False):
             run("redirect.py")
         if all((work / f"data/name_{actor}.csv").is_file() for actor in ("Q1K", "Q4")):
             run("name_probe.py", "results")
+        if (work / "data/tactic_Q4T.csv").is_file():
+            run("tactic.py", "results")
         run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")
