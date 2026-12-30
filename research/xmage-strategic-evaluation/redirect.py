@@ -4,6 +4,7 @@ import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import json
+from multiprocessing import get_context
 from pathlib import Path
 import tempfile
 
@@ -215,7 +216,7 @@ def run(workers):
                 paths[k] = path
     assert paths.keys() == hits.keys()
     rows = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
         jobs = [
             pool.submit(play, k, paths[k], *games[k][1:], hits[k])
             for k in sorted(paths)
