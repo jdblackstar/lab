@@ -81,6 +81,17 @@ def records(monitor):
             assert proc.wait() == 0
 
 
+def retained_folders(top):
+    """Only the final runner sample can supply a fixed-position probe."""
+    seen = set()
+    for record in records(top / "eval/monitors/file"):
+        assert record["ok"] and not record["errors"] and not record["is_timeout"]
+        path = Path(record["traces"][0]["info"]["recording_path"])
+        assert path.parent.resolve() == (top / "games").resolve() and path not in seen
+        seen.add(path)
+        yield path
+
+
 def prompts(folder, sent):
     expected = {}
     unused = Counter()

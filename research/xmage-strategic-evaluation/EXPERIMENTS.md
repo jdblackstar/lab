@@ -771,3 +771,11 @@ I then reused the exploratory paired ellipse of the heuristic mixture analysis o
 ### 16:41 · Rehearse the repeated seat analysis with nonidentical games
 
 A synthetic trial with different scores in the four draws raised `ValueError` in the optional bounded interval. The three added quantities (first gap, repeat gap and change over time) had inherited the [0,1] domain of disagreement rates. All can be negative. Used [−1,1] for each, verified a synthetic sample and a sample with nonnegative observed differences, and reran the original heuristic repeat analysis. Those files remain byte identical. Twelve focused tests passed. No seat-swap outcomes analyzed and no change to forecasts or the primary test.
+
+### 16:42–16:47 · Check the collection guide separately from the portable rebuild
+
+Corrected the optional replication instructions to initialize empty receipt logs for manual model-free retries and the optional context diagnostic. Removed a premature figure command because its last forecast and post hoc targeting inputs would still be missing. A run with no pending decisions now records an empty prefix ledger with its header. For the fixed-position probes I changed source enumeration to use only retained runner recordings. This protects a new collection against a technically replayed calibration cell supplying its opening twice. No collection parameters changed.
+
+The first scratch rehearsal called the optimizer without the XMage import path supplied by `local.sh`. After matching that wrapper, I replayed the analysis steps in their documented order on the already collected compact rows, with empty optional logs and supplying the sample size decisions, peer calibration and peer outcomes in stages. **135 of 135** comparable result files matched through the pilot. All 193 study tests passed including checks of probe provenance and an empty audit. The 12 command blocks in the guides passed a Bash syntax check.
+
+At 16:47:49, finished checking the change to probe sources on the private recordings. Identical input messages on all 128 opening positions. The saved case list, all 240 fixed targeting inputs, all 960 target categories and all 1,664 game rows matched the prior extractions byte for byte. No further model requests for these checks. Root Ruff and branch whitespace checks also passed.

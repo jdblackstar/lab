@@ -2,11 +2,10 @@
 
 from collections import Counter
 import json
-from pathlib import Path
 
 from common import DATA, csv_rows, write_csv
 from local_models import PRIVATE, target_menu
-from trace_data import SEATS, manifest_role, records
+from trace_data import SEATS, manifest_role, retained_folders
 
 # Classify only target-or-cancel menus after an identified cast on this turn.
 # These are directions of choices. Neither resolution nor tactical value is known.
@@ -108,8 +107,7 @@ def extract():
         ledger = {
             (int(r["seed"]), int(r["role"])): r for r in csv_rows(DATA / f"{phase}.csv")
         }
-        for g in records(PRIVATE / phase / "eval/monitors/file"):
-            folder = Path(g["traces"][0]["info"]["recording_path"])
+        for folder in retained_folders(PRIVATE / phase):
             info = json.loads((folder / "internal/manifest.json").read_text())
             key = info["seed"], manifest_role(info)
             row = ledger.pop(key)

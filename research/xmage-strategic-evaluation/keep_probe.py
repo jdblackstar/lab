@@ -41,7 +41,7 @@ def render(messages, question, yes):
 
 
 def cases_for(phase, seeds):
-    from trace_data import manifest_role
+    from trace_data import manifest_role, retained_folders
 
     verified = {
         (int(r["seed"]), int(r["role"]))
@@ -49,7 +49,7 @@ def cases_for(phase, seeds):
         if r["phase"] == phase and r["kind"] == "cap"
     }
     cases = {}
-    for path in (PRIVATE / phase / "games").iterdir():
+    for path in retained_folders(PRIVATE / phase):
         info = json.loads((path / "internal/manifest.json").read_text())
         seed, role = info["seed"], manifest_role(info)
         if role != (seed - seeds.start) % 4:

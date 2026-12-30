@@ -10,6 +10,30 @@ def test_known_pilots_and_control():
     assert totals("commit4")["audited"] == 4
 
 
+def test_probe_source_must_be_retained_once_after_resume(tmp_path, monkeypatch):
+    import trace_data
+
+    game = tmp_path / "games" / "retained"
+    game.mkdir(parents=True)
+    (tmp_path / "games" / "interruption").mkdir()
+
+    def row(path):
+        return dict(
+            ok=True,
+            errors=[],
+            is_timeout=False,
+            traces=[dict(info=dict(recording_path=str(path)))],
+        )
+
+    entries = [row(game)]
+    monkeypatch.setattr(trace_data, "records", lambda monitor: entries)
+    assert list(trace_data.retained_folders(tmp_path)) == [game]
+    for wrong in [row(game), dict(row(game), ok=False), row(tmp_path / "unrelated")]:
+        entries[:] = [row(game), wrong]
+        with pytest.raises(AssertionError):
+            list(trace_data.retained_folders(tmp_path))
+
+
 def test_distinguish_forfeit_and_environment_reward():
     fields = dict(
         a_stop="user_closed",
@@ -80,6 +104,16 @@ def test_prefix_audit_includes_unanswered_prompts_and_technical_restart():
     ]:
         with pytest.raises(AssertionError):
             reconcile(altered, phases)
+
+
+def test_no_interruption_writes_readable_empty_ledger(tmp_path, monkeypatch):
+    import prefix_audit
+
+    monkeypatch.setattr(prefix_audit, "DATA", tmp_path)
+    prefix_audit.main()
+    assert (tmp_path / "prefix_audits.csv").read_text().splitlines() == [
+        "phase,kind,seed,role,actions,states,prompts,unanswered"
+    ]
 
 
 def test_script_interruption_has_an_unfinished_menu_and_no_missing_model_reply():

@@ -6,7 +6,13 @@ Local research branch from [ef6285b](https://github.com/jdblackstar/lab/commit/e
 
 ## Abstract
 
-<!-- abstract -->
+A score against one XMage opponent helped identify large strength differences. **Evidence for accurate odds on new pairings was limited.** We reproduced the 73%, 80%, 90% and 96% win rates of four published Claude configurations against the same script. Those games contain no closed comparison with which to test the implied head-to-head probabilities.
+
+We froze Bradley–Terry forecasts for six unplayed pairings of four local language-model controllers and played 1,216 games. The forecasts picked five winners. Mean absolute error on common shuffles was 7.0 percentage points. Only one discrepancy interval lay wholly inside our ±10-point tolerance. That pairing involved a controller that took every mulligan down to zero cards. The other five tests were inconclusive. In a separate heuristic experiment, a 72.9% forecast became 55.8% on fresh retest. Two other policies exchanged rank across opponents. We found no convincing majority cycle.
+
+Optimizing against the script improved the final heuristic against all four references. We found no supported case of active harm. Even so, changing only how one language model answered target menus gained 19.4 points on White and lost 8.1 on Red against two peers. A balanced score can hide consequential changes in behavior. We recommend reporting the controller, payoff table and resource limits alongside any rating, with prospective tests of unfamiliar pairings and independent checks of proposed upgrades.
+
+[Published evidence](#3-what-the-published-claude-results-establish) · [Model forecasts](#5-unseen-opponents-and-the-local-language-models) · [Heuristics and cycles](#6-heuristic-cross-play-and-the-shape-of-the-payoff-table) · [Optimization](#7-does-optimizing-against-the-script-hurt-performance-elsewhere) · [Power](#8-power-and-cost) · [Recommended protocol](#10-conclusions-and-evaluation-protocol)
 
 ## 1. What would a rating have to do?
 
@@ -141,6 +147,8 @@ Two additional [pre-forecast archive checks](EXPERIMENTS.md) provide limited tra
 ## 4. New experiments
 
 I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, before opening archive holdouts or running research games. The published rates and documentation were already known. Follow-up designs are dated and versioned locally. This is auditable ordering in Git, without a third-party registration service. The [log](EXPERIMENTS.md) distinguishes planned tests from extensions and post hoc diagnoses.
+
+<!-- accounting -->
 
 ### An interface experiment before cross-play
 
@@ -373,6 +381,8 @@ A [bounded replay](script_loop.py) in two fresh JVMs matched the digest of the f
 
 We kept the first valid result per cell and both failed prefixes. The technical replays gave Q1 a win and Q1K a loss. [Assigning either outcome](results/local_retry_sensitivity.csv) to each moves the primary scalar forecast only between .9366 and .9409 and the held-out script gain between 32.0 and 33.6 pp. Omitting both entire blocks gives .9433 and 34.2 pp. This controls the leverage of the two individual replacements. A change to server scheduling could also affect many other sampled decisions.
 
+<!-- allocation_menus -->
+
 **A failure behind the score.** Q4 spent 3,304 of its 13,553 replies on adjacent cast/cancel pairs. In 12 of its 13 input-cap forfeits it ran through 30–81 consecutive pairs casting and canceling the very same card on one engine turn. One cap game had no such pair. Three completed games also reached at least 20 in a row. This counts consecutive model decisions in one seat, allowing intervening automatic and opposing actions. It establishes repetition, with no assumption that canceling once is a bad move. The grammar prevented combat undo loops but left this pathway available.
 
 I followed up with a [paired intervention](CANCEL.md) on Q4's own visited states. From each completed game I took the first same-turn target-or-cancel menu immediately after a cast, regardless of what the model chose. Three completed games had none. The 13 cap games lack the full terminal audit and are excluded from stimulus selection. The remaining 240 decisions span all 64 seeds. Each got four fresh responses, sharing a sampling seed, with all legal options retained. Swapping the first target and cancel changes both the index and the line position. The original example still says zero.
@@ -526,7 +536,7 @@ I checked this argument [over every cycle](results/cycle_upper.csv). Use a 95% s
 
 This supports **no strict majority cycle among the four operational controllers** on the measured schedule, even while leaving the top two unresolved. The result survives [every direct block deletion](results/cycle_loo.csv). The broader claims remain fragile. The .5498 limit falls short of .55 by less than two hundredths of one pp and exceeds it on 41 of 48 deletions. With the script included, the limits permit a cycle through Q4, the script and Q1K. None was observed. This is a post hoc graph analysis. It assumes independent seed blocks and interprets opposite scores from the same games by complementation. Other physical assignments, uncapped play, a strategic best response or a fifth model could give a different result.
 
-## 7. Does optimizing the script hurt performance elsewhere?
+## 7. Does optimizing against the script hurt performance elsewhere?
 
 ### Heuristics improved against all four references
 
@@ -733,4 +743,16 @@ The role experiment highlights another distinction. Suppose a model knows only h
 
 ## 10. Conclusions and evaluation protocol
 
-<!-- conclusion -->
+**Keep a rating, and give it a specific job.** For these two decks a single number is useful for summarizing play against a fixed population and finding large skill gaps. I would use it to schedule closer games. I would want direct games before pricing a close contest, adopting a controller for a new field, or inferring that a model had become a better strategist. The published Claude results establish performance against the script. Their six direct forecasts remain untested.
+
+The evidence against a general guarantee is strongest in the heuristics. A large odds error and an opponent-dependent order repeated on new shuffles. A strong cycle did not. For the language models the strongest lesson is about **what was measured**. Forcing one controller to keep its opening hand gained 43.2 points against two peers. Another interface change had consequences of opposite signs on the two decks. We saw transferable gains and no verified instance where optimizing the script actively hurt the reference population. That conclusion concerns the searches and references we tried.
+
+### A protocol I would use for the next evaluation
+
+1. **Name the decision and the population.** Keep the script as a cheap regression test. For a deployment decision, record weights on decks, initiative, seats and reference policies before sampling. Preserve an unchanged reference panel across releases. Give a new field a new version and score an overlapping set of controllers on both.
+2. **Version the whole player.** Record the weights or endpoint snapshot, sampling, prompt, grammar, auto-actions, history, engine, decks and limits. Before rating, check openings, legal-action presentation, repetition and cap rates in both seats. Monitor spend, latency and completions separately from wins. Keep every scheduled cell and classify each failure. Retry technical failures under the same rules while retaining the original attempt.
+3. **Buy comparisons the claim needs.** A second weak reference is no guarantee of useful information. Prefer informative opponents near the candidate's level. Close triangles. Withhold entire pairs and reserve unused shuffles. For each designated pair, cross both decks and initiatives, then reverse physical seats while keeping the focal role fixed. Repeat some cells in the original seats to measure ordinary disagreement. Count independent shuffles and distinct opponents separately.
+4. **Lock predictions and tolerances.** Start with a fixed-prior BT fit. Compare a common role adjustment and, when enough data exist, player-specific role forecasts. Record balanced probabilities, Brier and log losses, calibration and signed errors. Report both the uncertainty of the frozen forecast's performance and the result of refitting on paired calibration resamples. Require intervals inside a decision-relevant tolerance for agreement. Use sample sizes chosen for that criterion. If intervals span both acceptable and costly errors, leave the decision open.
+5. **Challenge upgrades independently.** Save earlier checkpoints. Compare the selected policy to its predecessor against the target and each frozen rival on fresh matched deals. Report changes by deck, continuation bounds for stops and all individual seed deletions. Keep tuning away from the final panel. A suspected reversal or cycle merits an independent test with all necessary directions and a stated multiplicity rule.
+
+**What would change the conclusion?** Stable, narrow held-out errors across close players from several families and repeated transfer of controller improvements would earn greater trust in a scalar. A reproducible change in the best player across matched rivals would weaken the case for a universal order. A cycle would require direct directional evidence all the way around. An independent script gain paired with a reference decline would establish the specific harm we looked for. The [next experiment](NEXT_EXPERIMENT.md) tests the open question with the most immediate decision value here, whether the script can predict the effect of a controller change once baseline peer strength is known.

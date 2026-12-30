@@ -273,7 +273,12 @@ def main():
     orientation.register()
     rival.register()
     phases = [p for p in PLANS if (DATA / (p + ".csv")).is_file()]
-    write_csv(DATA / "prefix_audits.csv", audit_phases(phases))
+    rows = audit_phases(phases)
+    path = DATA / "prefix_audits.csv"
+    if rows:
+        write_csv(path, rows)
+    else:
+        path.write_text("phase,kind,seed,role,actions,states,prompts,unanswered\n")
 
 
 if __name__ == "__main__":

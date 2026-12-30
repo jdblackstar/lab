@@ -1,6 +1,6 @@
 # XMage strategic evaluation
 
-Start with the [technical report](REPORT.md), the [worked tutorial](TEACH_ME.md) or the [next experiment](NEXT_EXPERIMENT.md). [EXPERIMENTS.md](EXPERIMENTS.md) records forecast freezes, outcomes, failures and spending. [PROTOCOL.md](PROTOCOL.md) and its linked addenda specify the tests. This directory is independent of the environment and ratings package. No changes to either package are required.
+Start with the [technical report](REPORT.md), the [worked tutorial](TEACH_ME.md) or the [next experiment](NEXT_EXPERIMENT.md). [EXPERIMENTS.md](EXPERIMENTS.md) records forecast freezes, outcomes, failures and spending. [PROTOCOL.md](PROTOCOL.md) and its linked addenda specify the tests. All study files live here. The analysis imports the environment and ratings source from this checkout. No changes to either package are required.
 
 ## Reproduce the analysis
 
@@ -85,6 +85,11 @@ mkdir -p private
 mv data private/recorded-data
 mv results private/recorded-results
 mkdir data results
+# Start empty logs for optional model-free retries and the context diagnostic.
+for log in attempts context_probe
+do
+  head -n 1 "private/recorded-data/$log.csv" > "data/$log.csv"
+done
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 ```
 
@@ -219,7 +224,6 @@ done
 .venv/bin/python cycle_strength.py
 .venv/bin/python rematch.py results
 .venv/bin/python combined.py
-.venv/bin/python panel_figures.py
 ```
 
 The [coverage rule](COVERAGE.md) protects the 64-block primary. After the first 32 blocks on each secondary edge a single duration decision fixes their common sample. [The lock](data/direct_coverage.json) contains the two elapsed-time inputs to `local_models.sample_size`. Paired comparisons across edges use common blocks. The payoff, omission and transfer tables keep each individual edge's entire sample. In the omission table an empty entry means the indicated seed was never in that particular sample.
@@ -275,6 +279,8 @@ done
 .venv/bin/python menu_audit.py
 .venv/bin/python integrity.py
 ```
+
+The study's optional context diagnostic replayed a specific failed request from the original run. Leave its new log empty unless you run and document a separate check. In a new collection, a different position can be missing or a different policy can win the optimization. Numerical assertions in the manuscript tests and the figure captions apply to the recorded sample. Use the new tables for any fresh interpretation. For the original sample, the two figure programs are run in the correct order by `reproduce.py`.
 
 The [Q4 order follow-up](KEEP.md) uses Q4's first decision on 64 other shuffles from Q4–Q1. Neither probe changes a recorded game. The [seat study](ORIENTATION.md) freezes its predictions before either 12000-series baseline. Its original enrollment command was `.venv/bin/python orientation.py lock --deadline <UTC-deadline-in-ISO-8601>`, after the full pilot game collection. Like the other timing rules, its dates are specific to this study. The [larger next experiment](NEXT_EXPERIMENT.md) uses separate files and entirely new seeds.
 

@@ -71,6 +71,7 @@ def find_case(folder, sent):
 
 def extract():
     from common import csv_rows, write_csv
+    from trace_data import manifest_role, retained_folders
 
     top = PRIVATE / "cal4"
     eligible, rows = [], []
@@ -79,12 +80,9 @@ def extract():
     games = {
         (int(r["seed"]), int(r["role"])): r for r in csv_rows(STUDY / "data/cal4.csv")
     }
-    for folder in (top / "games").iterdir():
+    for folder in retained_folders(top):
         m = json.loads((folder / "internal/manifest.json").read_text())
-        seed = m["seed"]
-        role = 2 * int(m["deck_a"][0].startswith("# Red")) + int(
-            m["starting_player"] == "player_b"
-        )
+        seed, role = m["seed"], manifest_role(m)
         audited = int(games.pop((seed, role))["audit"])
         messages, extra = (
             find_case(folder, sent)
