@@ -514,3 +514,9 @@ Before collecting the Q4T script comparison, added an exploratory [precision cal
 ### 01:29–01:30 · Does the order of averaging change the result?
 
 A post hoc check for the [tutorial](TEACH_ME.md) used exactly the recorded split forecasts and scores. Averaging probabilities across all eligible references and schedules **before** computing Brier gives .239355 for the peer ensemble versus .240081 for the split ensemble, reversing the order of the point estimates. The difference between mean loss and loss at the mean is exactly the within-pair forecast variance. Verified the identity and both calculations against raw outcomes in [the tests](tests/test_split.py). These ensembles would use more observations. The original fixed-budget test remains unchanged.
+
+### 01:33–01:41 · Q4 against the forced keep
+
+The first 16-block extension finished with 6,190 valid local replies in 2,107 seconds. At 01:39 extracted all 192 Q4–Q1K games. The [ledger](data/direct4k.csv) gives 184 audited finishes and eight Q4 input forfeits, 19,389 replies with no invalid replies. The Q4 score of .495 contrasts with a frozen .571 forecast. On the same 48 seeds Q1 scored 21/192 against Q4 and Q1K 97/192. The [opening tests](results/opening.csv) give gains of 34.4 pp on the script and 39.6 pp against Q4, both Holm p < 10⁻¹⁴. The respective worst point bounds are +33.2 and +35.4 pp even allowing all stops to change the winner.
+
+White gained much more. Logged a new [deck prediction](OPENING_SHIFT.md) at 01:41 while Q4–Phi was in its extension. No scores from Phi versus either Q1 version open. The first 32 blocks on each are recorded and the final 16 have yet to run. This is an exploratory analysis with the same shuffles as the Q4 discovery. The original paired decision test and forecast family are unchanged. The 148 tests through the split study passed.
