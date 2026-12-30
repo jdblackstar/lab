@@ -623,7 +623,55 @@ The six-win deficit combines **43 games won only by Q4T** and **49 won only by Q
 
 White gained 4.7 pp, Red lost 7.0 pp. The paired deck difference was +11.7 pp [4.5, 19.0], versus a play-minus-draw difference of +.8 pp [−6.7, 8.3]. These intervals are unadjusted after inspection. I [recorded a prediction](MENU_DECK.md) that the deck difference would repeat against Q1K and Phi. The Q4 baseline run had begun. I had seen no peer outcomes and Q4T had yet to play either opponent.
 
-<!-- peer_results -->
+### Would a script score predict the effect of that change on peers?
+
+The earlier Q4 tournament told us about initial odds. Here we give the scalar approach more information. Q4 plays **the exact two rivals** in a new panel, 40 shuffles × four roles per rival. Use those fresh baseline logits, add the full 128-block script logit change, and [freeze](results/target_forecasts.json) before Q4T plays the same opponents. This predicts a slight decline against both. Both versions play in A, with matched peer shuffles and fresh decoding. All 640 games enter. [Protocol](CHANGE.md) · [Paired results](results/target_transfer.json) · [Every deletion](results/target_loo.csv)
+
+| Peer | Q4 wins | Q4T forecast | Q4T wins | Q4T change [paired bootstrap 95%] | Error of forecast |
+|---|---:|---:|---:|---:|---:|
+| Q1K | 73/160 | .445 | 83/160 | +6.25 pp [−1.25, 13.75] | +7.40 pp |
+| Phi | 114/160 | .701 | 122/160 | +5.00 pp [−2.50, 13.13] | +6.12 pp |
+
+The **mean error was +6.76 pp** [−0.52, 14.04] by the planned delta analysis, p = .0678. It is opposite my prediction. Both zero and an important error are plausible, so the transfer question is unresolved. The script shift worsened Brier by .00141 relative to no change. Every single script or peer omission put the mean error between +5.61 and +7.87 pp.
+
+The planned 20,000 bootstrap refits gave [+0.03, 13.77] pp, barely excluding zero. A [numerical check](results/menu_deck.json) with 500,000 fresh paired refits gave [−0.10, 13.82]. The tail fraction at or below zero moved from 2.445% to 2.687%. This illustrates Monte Carlo variation at a reporting boundary. We retain the original analysis and decision.
+
+**The choice and the forecast answer different questions.** The fixed selection rule left Q4 in service. The unselected Q4T gained 18/320 on the two-peer mixture, +5.63 pp [−0.31, 11.88] by the separate 50,000-draw choice bootstrap. We might have missed an improvement. The rule itself produced neither an upgrade nor a regression.
+
+Input stops counted 13 and 27 for Q4's games with Q1K and Phi, zero and 21 for Q4T's. All 21 in the last pairing were Phi's. Assigning all stops in every arm either winner permits mean errors from −7.97 to +15.56 pp. A separate sensitivity varies only the 11 technically replayed cells, eight script, one baseline peer and two Q4T peer. It gives +5.95 to +8.36 pp. Removing all shuffles with a replacement, leaving 124 and 37 blocks, gives +9.00 pp. These ranges measure leverage in this sample.
+
+### Opposite changes on the two decks
+
+The earlier exploratory difference by deck **repeated against both peers**. With the same 160 trials per peer and arm, each deck has 80 games. The [additional test](MENU_DECK.md) used one paired contrast across the mixture. Individual deck and opponent estimates are descriptive.
+
+| Opponent | White, Q4 → Q4T | Change | Red, Q4 → Q4T | Change |
+|---|---:|---:|---:|---:|
+| Q1K | 44 → 58 | +17.5 pp | 29 → 25 | −5.0 pp |
+| Phi | 55 → 72 | +21.25 pp | 59 → 50 | −11.25 pp |
+| Both | 99 → 130 | +19.38 pp | 88 → 75 | −8.13 pp |
+
+The **White gain minus the Red gain was +27.5 pp** [15.7, 39.3], p = .000033, bootstrap [16.3, 39.4]. It reached the 10 pp point threshold and its paired interval excludes zero. Every peer seed deletion leaves +25.0 to +28.85 pp. Under extreme assignments of all stopped or technically replayed peer games the sample contrast ranges from **+.63 to +40.0 pp**. The direction survives in the sample. Much of the magnitude could depend on the budget.
+
+Two [competing forecasts](results/menu_deck_forecasts.json) start with the same Q4 baseline for each deck and opponent. One fits a single improvement in log odds to reproduce the smoothed script average. The other fits separate improvements by color, reproducing that same average. On the Q4T peer games, the separate forecast reduced Brier from .20909 to .19702, a gain of **.01207** [paired refits .00433, .02164]. Log loss fell from .6097 to .5827. Every individual refit after removing one script or peer block gives a Brier gain above .0105. Both rules use baseline scores on the very shuffles where we observe the changed controller. This is evidence for predicting the effect of the intervention on these pairs. It is a different task from pricing a never-played match using just the script. [Results](results/menu_deck.json) · [Omissions](results/menu_deck_loo.csv)
+
+![White gained and Red lost against all three opponents. The separate forecast anticipated the signs but understated White's improvement.](figures/targets.png)
+
+### What did the integer answers change?
+
+A post hoc [recording check](aim.py) linked menu decisions to the previous cast by the same model on the same turn. Two observations help explain the split.
+
+**White had more stalls to avoid.** In the peer games, Q4 itself forfeited 24/160 as White and 2/160 as Red. Q4T never forfeited. It saved 23.45 requests per White game [18.58, 28.39], compared with 1.96 [−0.95, 5.09] on Red. Of White's 31 extra wins, 17 came on cells where at least one game stopped. Among the other 130, Q4T won 109 and Q4 won 95. Among the 134 Red cells with both games finished the tally was 55 versus 69. The stops matter. The split is also visible in the selected subset with two finishes.
+
+**Red could aim damage at its own side.** Count choices of Shock or Lightning Strike on a target-or-cancel menu where both players are legal. Include the caster's battlefield along with the caster. Against peers, the number of Red games with at least one such choice rose from **49 to 106 of 160**, +35.6 pp [24.4, 46.9]. Against the script it rose from 108 to 180 of 256, +28.1 pp [21.5, 35.2]. Here are all the choices on the relevant peer menus. They include retries of a cast after a cancellation. [Game counts](data/aim_games.csv) · [Paired results](results/aim.json)
+
+| Controller on Red | Self | Own battlefield | Opposing player | Opposing battlefield | Cancel |
+|---|---:|---:|---:|---:|---:|
+| Q4 | 13 | 47 | 215 | 98 | 88 |
+| Q4T | 53 | 140 | 62 | 147 | 0 |
+
+Could the two controllers simply have reached different menus? In the earlier [paired probe](data/aim_probe.csv), there were **100 identical damage decisions** across 54 shuffles. In the usual order, integer answers aimed at the caster's side on 20 and labels on three, +17 pp [8.7, 26.2] by paired seed bootstrap. Eighteen changed to that side and one changed away. Of those 18, nine replaced a cancellation and nine replaced a choice of the opposing player. So even among positions where both decoders actually chose a target, they sometimes aimed at opposite sides.
+
+This is a plausible cost of preventing a stall. It is specific to the action interface and sample. The probe conditions on previously visited Q4 positions and only the first eligible menu in each completed game. Targets need not resolve, and unusual choices can be tactical. White's other spells also changed targets. The evidence connects format to decisions. It does not identify how many games a corrected target would have saved.
 
 ## 8. Power and cost
 

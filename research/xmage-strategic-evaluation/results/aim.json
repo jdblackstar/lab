@@ -1,0 +1,1184 @@
+{
+  "probe": {
+    "order": [
+      "index_last",
+      "index_first",
+      "label_last",
+      "label_first"
+    ],
+    "damage": {
+      "menus": 100,
+      "seeds": 54,
+      "totals": {
+        "self": [
+          6,
+          3,
+          0,
+          0
+        ],
+        "other": [
+          29,
+          77,
+          48,
+          85
+        ],
+        "own_field": [
+          14,
+          9,
+          3,
+          2
+        ],
+        "other_field": [
+          51,
+          11,
+          27,
+          12
+        ],
+        "cancel": [
+          0,
+          0,
+          22,
+          1
+        ]
+      },
+      "label_to_index": {
+        "self": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 0,
+          "cancel": 0
+        },
+        "other": {
+          "self": 6,
+          "other": 28,
+          "own_field": 3,
+          "other_field": 11,
+          "cancel": 0
+        },
+        "own_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 2,
+          "other_field": 1,
+          "cancel": 0
+        },
+        "other_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 27,
+          "cancel": 0
+        },
+        "cancel": {
+          "self": 0,
+          "other": 1,
+          "own_field": 9,
+          "other_field": 12,
+          "cancel": 0
+        }
+      },
+      "own_index_minus_label": 0.17,
+      "ci95": [
+        0.08737864077669903,
+        0.26213592233009714
+      ],
+      "own_transitions": [
+        [
+          79,
+          18
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "removal": {
+      "menus": 32,
+      "seeds": 20,
+      "totals": {
+        "self": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "other": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "own_field": [
+          11,
+          19,
+          6,
+          9
+        ],
+        "other_field": [
+          21,
+          13,
+          7,
+          8
+        ],
+        "cancel": [
+          0,
+          0,
+          19,
+          15
+        ]
+      },
+      "label_to_index": {
+        "self": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 0,
+          "cancel": 0
+        },
+        "other": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 0,
+          "cancel": 0
+        },
+        "own_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 4,
+          "other_field": 2,
+          "cancel": 0
+        },
+        "other_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 7,
+          "cancel": 0
+        },
+        "cancel": {
+          "self": 0,
+          "other": 0,
+          "own_field": 7,
+          "other_field": 12,
+          "cancel": 0
+        }
+      },
+      "own_index_minus_label": 0.15625,
+      "ci95": [
+        -0.033333333333333326,
+        0.33333333333333337
+      ],
+      "own_transitions": [
+        [
+          19,
+          7
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    },
+    "support": {
+      "menus": 108,
+      "seeds": 53,
+      "totals": {
+        "self": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "other": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "own_field": [
+          75,
+          75,
+          35,
+          64
+        ],
+        "other_field": [
+          33,
+          33,
+          20,
+          24
+        ],
+        "cancel": [
+          0,
+          0,
+          53,
+          20
+        ]
+      },
+      "label_to_index": {
+        "self": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 0,
+          "cancel": 0
+        },
+        "other": {
+          "self": 0,
+          "other": 0,
+          "own_field": 0,
+          "other_field": 0,
+          "cancel": 0
+        },
+        "own_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 32,
+          "other_field": 3,
+          "cancel": 0
+        },
+        "other_field": {
+          "self": 0,
+          "other": 0,
+          "own_field": 4,
+          "other_field": 16,
+          "cancel": 0
+        },
+        "cancel": {
+          "self": 0,
+          "other": 0,
+          "own_field": 39,
+          "other_field": 14,
+          "cancel": 0
+        }
+      },
+      "own_index_minus_label": 0.37037037037037035,
+      "ci95": [
+        0.2636363636363636,
+        0.48
+      ],
+      "own_transitions": [
+        [
+          30,
+          43
+        ],
+        [
+          3,
+          32
+        ]
+      ]
+    }
+  },
+  "script": {
+    "White": {
+      "blocks": 128,
+      "per_arm": 256,
+      "totals": {
+        "other_menus": [
+          136,
+          119
+        ],
+        "damage_self": [
+          0,
+          0
+        ],
+        "damage_other": [
+          0,
+          0
+        ],
+        "damage_own_field": [
+          0,
+          0
+        ],
+        "damage_other_field": [
+          0,
+          0
+        ],
+        "damage_cancel": [
+          0,
+          0
+        ],
+        "removal_self": [
+          0,
+          0
+        ],
+        "removal_other": [
+          0,
+          0
+        ],
+        "removal_own_field": [
+          198,
+          177
+        ],
+        "removal_other_field": [
+          234,
+          296
+        ],
+        "removal_cancel": [
+          1328,
+          0
+        ],
+        "support_self": [
+          0,
+          0
+        ],
+        "support_other": [
+          0,
+          0
+        ],
+        "support_own_field": [
+          452,
+          437
+        ],
+        "support_other_field": [
+          127,
+          162
+        ],
+        "support_cancel": [
+          837,
+          0
+        ],
+        "score": [
+          138,
+          150
+        ],
+        "cap": [
+          17,
+          0
+        ],
+        "actor_cap": [
+          17,
+          0
+        ],
+        "attempts": [
+          15536,
+          11327
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "both_finished": 239,
+      "wins_both_finished": [
+        138,
+        142
+      ],
+      "wins_any_stop": [
+        0,
+        8
+      ],
+      "requests": {
+        "total": [
+          15536,
+          11327
+        ],
+        "rates": [
+          60.6875,
+          44.24609375
+        ],
+        "change": -16.44140625,
+        "ci95": [
+          -19.96103515625,
+          -13.12890625
+        ]
+      },
+      "actor_forfeit": {
+        "total": [
+          17,
+          0
+        ],
+        "rates": [
+          0.06640625,
+          0.0
+        ],
+        "change": -0.06640625,
+        "ci95": [
+          -0.09765625,
+          -0.0390625
+        ]
+      },
+      "score": {
+        "total": [
+          138,
+          150
+        ],
+        "rates": [
+          0.5390625,
+          0.5859375
+        ],
+        "change": 0.046875,
+        "ci95": [
+          -0.0078125,
+          0.1015625
+        ]
+      },
+      "damage_own_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "damage_other_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "any_damage_own_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "any_damage_other_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "removal_own": {
+        "total": [
+          198,
+          177
+        ],
+        "rates": [
+          0.7734375,
+          0.69140625
+        ],
+        "change": -0.08203125,
+        "ci95": [
+          -0.18359375,
+          0.0234375
+        ]
+      },
+      "support_other": {
+        "total": [
+          127,
+          162
+        ],
+        "rates": [
+          0.49609375,
+          0.6328125
+        ],
+        "change": 0.13671875,
+        "ci95": [
+          0.0625,
+          0.21484375
+        ]
+      }
+    },
+    "Red": {
+      "blocks": 128,
+      "per_arm": 256,
+      "totals": {
+        "other_menus": [
+          42,
+          32
+        ],
+        "damage_self": [
+          17,
+          63
+        ],
+        "damage_other": [
+          242,
+          79
+        ],
+        "damage_own_field": [
+          121,
+          215
+        ],
+        "damage_other_field": [
+          250,
+          304
+        ],
+        "damage_cancel": [
+          188,
+          0
+        ],
+        "removal_self": [
+          0,
+          0
+        ],
+        "removal_other": [
+          0,
+          0
+        ],
+        "removal_own_field": [
+          0,
+          0
+        ],
+        "removal_other_field": [
+          0,
+          0
+        ],
+        "removal_cancel": [
+          0,
+          0
+        ],
+        "support_self": [
+          0,
+          0
+        ],
+        "support_other": [
+          0,
+          0
+        ],
+        "support_own_field": [
+          171,
+          157
+        ],
+        "support_other_field": [
+          130,
+          159
+        ],
+        "support_cancel": [
+          638,
+          0
+        ],
+        "score": [
+          87,
+          69
+        ],
+        "cap": [
+          6,
+          0
+        ],
+        "actor_cap": [
+          6,
+          0
+        ],
+        "attempts": [
+          11277,
+          9763
+        ],
+        "self": [
+          24,
+          73
+        ]
+      },
+      "both_finished": 250,
+      "wins_both_finished": [
+        87,
+        68
+      ],
+      "wins_any_stop": [
+        0,
+        1
+      ],
+      "requests": {
+        "total": [
+          11277,
+          9763
+        ],
+        "rates": [
+          44.05078125,
+          38.13671875
+        ],
+        "change": -5.9140625,
+        "ci95": [
+          -8.54306640625,
+          -3.4609375
+        ]
+      },
+      "actor_forfeit": {
+        "total": [
+          6,
+          0
+        ],
+        "rates": [
+          0.0234375,
+          0.0
+        ],
+        "change": -0.0234375,
+        "ci95": [
+          -0.04296875,
+          -0.0078125
+        ]
+      },
+      "score": {
+        "total": [
+          87,
+          69
+        ],
+        "rates": [
+          0.33984375,
+          0.26953125
+        ],
+        "change": -0.0703125,
+        "ci95": [
+          -0.1171875,
+          -0.0234375
+        ]
+      },
+      "damage_own_side": {
+        "total": [
+          138,
+          278
+        ],
+        "rates": [
+          0.5390625,
+          1.0859375
+        ],
+        "change": 0.546875,
+        "ci95": [
+          0.44140625,
+          0.65625
+        ]
+      },
+      "damage_other_side": {
+        "total": [
+          492,
+          383
+        ],
+        "rates": [
+          1.921875,
+          1.49609375
+        ],
+        "change": -0.42578125,
+        "ci95": [
+          -0.52734375,
+          -0.328125
+        ]
+      },
+      "any_damage_own_side": {
+        "total": [
+          108,
+          180
+        ],
+        "rates": [
+          0.421875,
+          0.703125
+        ],
+        "change": 0.28125,
+        "ci95": [
+          0.21484375,
+          0.3515625
+        ]
+      },
+      "any_damage_other_side": {
+        "total": [
+          226,
+          212
+        ],
+        "rates": [
+          0.8828125,
+          0.828125
+        ],
+        "change": -0.0546875,
+        "ci95": [
+          -0.09375,
+          -0.015625
+        ]
+      },
+      "removal_own": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "support_other": {
+        "total": [
+          130,
+          159
+        ],
+        "rates": [
+          0.5078125,
+          0.62109375
+        ],
+        "change": 0.11328125,
+        "ci95": [
+          0.03515625,
+          0.1953125
+        ]
+      }
+    }
+  },
+  "peers": {
+    "White": {
+      "blocks": 40,
+      "per_arm": 160,
+      "totals": {
+        "other_menus": [
+          56,
+          55
+        ],
+        "damage_self": [
+          0,
+          0
+        ],
+        "damage_other": [
+          0,
+          0
+        ],
+        "damage_own_field": [
+          0,
+          0
+        ],
+        "damage_other_field": [
+          0,
+          0
+        ],
+        "damage_cancel": [
+          0,
+          0
+        ],
+        "removal_self": [
+          0,
+          0
+        ],
+        "removal_other": [
+          0,
+          0
+        ],
+        "removal_own_field": [
+          128,
+          135
+        ],
+        "removal_other_field": [
+          194,
+          206
+        ],
+        "removal_cancel": [
+          1280,
+          0
+        ],
+        "support_self": [
+          0,
+          0
+        ],
+        "support_other": [
+          0,
+          0
+        ],
+        "support_own_field": [
+          263,
+          279
+        ],
+        "support_other_field": [
+          103,
+          115
+        ],
+        "support_cancel": [
+          646,
+          0
+        ],
+        "score": [
+          99,
+          130
+        ],
+        "cap": [
+          25,
+          5
+        ],
+        "actor_cap": [
+          24,
+          0
+        ],
+        "attempts": [
+          11289,
+          7537
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "both_finished": 130,
+      "wins_both_finished": [
+        95,
+        109
+      ],
+      "wins_any_stop": [
+        4,
+        21
+      ],
+      "requests": {
+        "total": [
+          11289,
+          7537
+        ],
+        "rates": [
+          70.55625,
+          47.10625
+        ],
+        "change": -23.45,
+        "ci95": [
+          -28.393750000000004,
+          -18.581249999999997
+        ]
+      },
+      "actor_forfeit": {
+        "total": [
+          24,
+          0
+        ],
+        "rates": [
+          0.15,
+          0.0
+        ],
+        "change": -0.15,
+        "ci95": [
+          -0.225,
+          -0.08125
+        ]
+      },
+      "score": {
+        "total": [
+          99,
+          130
+        ],
+        "rates": [
+          0.61875,
+          0.8125
+        ],
+        "change": 0.19375,
+        "ci95": [
+          0.10000000000000002,
+          0.28750000000000003
+        ]
+      },
+      "damage_own_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "damage_other_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "any_damage_own_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "any_damage_other_side": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "removal_own": {
+        "total": [
+          128,
+          135
+        ],
+        "rates": [
+          0.8,
+          0.84375
+        ],
+        "change": 0.04375,
+        "ci95": [
+          -0.13125,
+          0.21875
+        ]
+      },
+      "support_other": {
+        "total": [
+          103,
+          115
+        ],
+        "rates": [
+          0.64375,
+          0.71875
+        ],
+        "change": 0.075,
+        "ci95": [
+          -0.07500000000000001,
+          0.22500000000000003
+        ]
+      }
+    },
+    "Red": {
+      "blocks": 40,
+      "per_arm": 160,
+      "totals": {
+        "other_menus": [
+          24,
+          22
+        ],
+        "damage_self": [
+          13,
+          53
+        ],
+        "damage_other": [
+          215,
+          62
+        ],
+        "damage_own_field": [
+          47,
+          140
+        ],
+        "damage_other_field": [
+          98,
+          147
+        ],
+        "damage_cancel": [
+          88,
+          0
+        ],
+        "removal_self": [
+          0,
+          0
+        ],
+        "removal_other": [
+          0,
+          0
+        ],
+        "removal_own_field": [
+          0,
+          0
+        ],
+        "removal_other_field": [
+          0,
+          0
+        ],
+        "removal_cancel": [
+          0,
+          0
+        ],
+        "support_self": [
+          0,
+          0
+        ],
+        "support_other": [
+          0,
+          0
+        ],
+        "support_own_field": [
+          129,
+          146
+        ],
+        "support_other_field": [
+          83,
+          93
+        ],
+        "support_cancel": [
+          245,
+          0
+        ],
+        "score": [
+          88,
+          75
+        ],
+        "cap": [
+          15,
+          16
+        ],
+        "actor_cap": [
+          2,
+          0
+        ],
+        "attempts": [
+          6898,
+          6585
+        ],
+        "self": [
+          18,
+          61
+        ]
+      },
+      "both_finished": 134,
+      "wins_both_finished": [
+        69,
+        55
+      ],
+      "wins_any_stop": [
+        19,
+        20
+      ],
+      "requests": {
+        "total": [
+          6898,
+          6585
+        ],
+        "rates": [
+          43.1125,
+          41.15625
+        ],
+        "change": -1.95625,
+        "ci95": [
+          -5.09375,
+          0.95
+        ]
+      },
+      "actor_forfeit": {
+        "total": [
+          2,
+          0
+        ],
+        "rates": [
+          0.0125,
+          0.0
+        ],
+        "change": -0.0125,
+        "ci95": [
+          -0.03125,
+          0.0
+        ]
+      },
+      "score": {
+        "total": [
+          88,
+          75
+        ],
+        "rates": [
+          0.55,
+          0.46875
+        ],
+        "change": -0.08125,
+        "ci95": [
+          -0.15000000000000002,
+          -0.0062500000000000056
+        ]
+      },
+      "damage_own_side": {
+        "total": [
+          60,
+          193
+        ],
+        "rates": [
+          0.375,
+          1.20625
+        ],
+        "change": 0.83125,
+        "ci95": [
+          0.59375,
+          1.06875
+        ]
+      },
+      "damage_other_side": {
+        "total": [
+          313,
+          209
+        ],
+        "rates": [
+          1.95625,
+          1.30625
+        ],
+        "change": -0.65,
+        "ci95": [
+          -0.8625,
+          -0.45000000000000007
+        ]
+      },
+      "any_damage_own_side": {
+        "total": [
+          49,
+          106
+        ],
+        "rates": [
+          0.30625,
+          0.6625
+        ],
+        "change": 0.35625,
+        "ci95": [
+          0.24375000000000002,
+          0.46874999999999994
+        ]
+      },
+      "any_damage_other_side": {
+        "total": [
+          136,
+          114
+        ],
+        "rates": [
+          0.85,
+          0.7125
+        ],
+        "change": -0.1375,
+        "ci95": [
+          -0.21875,
+          -0.06875
+        ]
+      },
+      "removal_own": {
+        "total": [
+          0,
+          0
+        ],
+        "rates": [
+          0.0,
+          0.0
+        ],
+        "change": 0.0,
+        "ci95": null
+      },
+      "support_other": {
+        "total": [
+          83,
+          93
+        ],
+        "rates": [
+          0.51875,
+          0.58125
+        ],
+        "change": 0.0625,
+        "ci95": [
+          -0.04375000000000002,
+          0.18125
+        ]
+      }
+    }
+  }
+}

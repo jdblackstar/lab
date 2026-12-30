@@ -14,6 +14,7 @@ from figures import (
     GRAY,
     HEAT,
     INK,
+    RED,
     SUB,
     TEAL,
     WHITE,
@@ -394,7 +395,80 @@ def opponent_mix():
     )
 
 
+def targets():
+    def load(name):
+        return json.loads((OUT / (name + ".json")).read_text())
+
+    forecast = load("menu_deck_forecasts")
+    observed = load("menu_deck")
+    script = load("aim")["script"]
+    base = np.asarray(forecast["peer_baseline"])
+    shift = 100 * (np.asarray(forecast["predictions"]) - base)
+    fig = plt.figure(figsize=(10.9, 5.75))
+    header(
+        fig,
+        "Changing how Q4 chose targets had opposite effects by deck",
+        "Q4T minus Q4 in score points per 100 games. Each forecast starts from Q4’s measured score on that deck.",
+    )
+    ax = fig.add_axes([0.21, 0.19, 0.46, 0.53])
+    ax.set_xlim(-25, 35)
+    ax.set_ylim(-0.60, 6.6)
+    ax.set_xticks(range(-20, 31, 10), ["−20", "−10", "0", "+10", "+20", "+30"])
+    ax.set_yticks([])
+    ax.grid(axis="x")
+    ax.axvline(0, color=GRAY, lw=1.4)
+    for x, title in [
+        (0.027, "Opponent"),
+        (0.13, "Deck"),
+        (0.21, "Observed change and 95% interval"),
+    ]:
+        fig.text(x, 0.76, title, weight=600, fontsize=10)
+    for x, text in [(0.70, "Observed"), (0.812, "One shift"), (0.925, "By deck")]:
+        fig.text(x, 0.76, text, ha="center", weight=600)
+    fig.text(0.867, 0.804, "Frozen forecasts", ha="center", fontsize=9, color=SUB)
+
+    def signed(value):
+        return f"{value:+.1f}".replace("-", "−")
+
+    for j, name in enumerate(["Script", *forecast["peers"]]):
+        for c, deck in enumerate(forecast["decks"]):
+            y = 6 - 2.5 * j - c
+            color = TEAL if c == 0 else RED
+            fy = 0.19 + 0.53 * (y + 0.60) / 7.20
+            if c == 0:
+                fig.text(0.027, fy, name, weight=700, va="center")
+                fig.text(
+                    0.027,
+                    fy - 0.044,
+                    f"{256 if j == 0 else 80} per deck",
+                    color=SUB,
+                    fontsize=8.5,
+                )
+            fig.text(0.13, fy, deck, color=color, weight=600, va="center")
+            if j == 0:
+                lookup = script[deck]["score"]
+                val, lo, hi = 100 * np.array([lookup["change"], *lookup["ci95"]])
+            else:
+                val = 100 * observed["gaps"][j - 1][c]
+                lo, hi = 100 * np.array(observed["gaps95"])[:, j - 1, c]
+            bar(ax, val, y, lo, hi, color)
+            fig.text(
+                0.70, fy, signed(val), color=color, ha="center", va="center", weight=700
+            )
+            for r, x in enumerate([0.812, 0.925]):
+                text = "—" if j == 0 else signed(shift[r, j - 1, c])
+                fig.text(x, fy, text, color=SUB, ha="center", va="center")
+        if j < 2:
+            ax.axhline(6 - 2.5 * j - 1.75, color=FAINT, lw=1)
+    save(
+        fig,
+        "targets",
+        "Paired seed bootstrap intervals. The script supplied the forecast shifts. Both peer forecasts were frozen before Q4T played either peer.",
+    )
+
+
 PLOTS = {
+    "targets": targets,
     "opponent_mix": opponent_mix,
     "payoffs": payoff,
     "transfer": transfer,
