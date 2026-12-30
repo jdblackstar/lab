@@ -4,13 +4,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
-from .render import public_card_rules, render_observation, system_message
+from .render import (
+    PROMPT_VERSION,
+    UUID,
+    public_card_rules,
+    render_observation,
+    system_message,
+)
 from .transport import automatic_answer, deck_context
 
 # Corrections are fixed controller strings; nothing from the game state but
 # the decision number and an offered fallback index may appear in them.
+OLD_PROMPT_BLESSING = (
+    "If you omit reasoning, a bare JSON object or a single JSON code fence is also valid."
+)
+
 CORRECTION_TEXT = {
     "error": {
         "Your reply could not be parsed. Follow the response format in the system message.",
@@ -113,10 +124,18 @@ def check_correction(fix: dict, shown: list[int], by_decision: dict) -> None:
         type(fix["attempts_remaining"]) is int,
         "Correction attempts_remaining is not an integer",
     )
-    require(
-        fix.get("fallback_action", next(iter(offered), None)) in offered,
-        "Correction fallback action is not offered by the preceding observation",
-    )
+    fallback = fix.get("fallback_action")
+    if fallback is None:
+        require(
+            fix["attempts_remaining"] > 0,
+            "Exhausted correction must name its fallback_action",
+        )
+        require(offered, "Correction without fallback_action needs offered actions")
+    else:
+        require(
+            fallback in offered,
+            "Correction fallback action is not offered by the preceding observation",
+        )
 
 
 def check_prompt_history(
@@ -161,6 +180,13 @@ def audit_model_prompts(output: Path, decisions: list[dict], controller: dict) -
     """Reconstruct every inference input (retries included) from audited seat
     observations. Public play/draw metadata is the only extra input; it is
     restricted to the player roster and play/draw enum."""
+    version = controller.get("prompt_version")
+    if version is not None and version != PROMPT_VERSION:
+        require(
+            False,
+            f"Recording was made with prompt version {version!r}; current is "
+            f"{PROMPT_VERSION!r}: re-record it",
+        )
     expected = [
         d
         for d in decisions
@@ -225,6 +251,14 @@ def audit_model_prompts(output: Path, decisions: list[dict], controller: dict) -
             system = system_message(json.loads(context), glossary if text else None)
             rendered[obs["decision"]] = system, user
         messages = prompt["messages"]
+        if (
+            messages[0].get("content") != rendered[obs["decision"]][0]
+            and OLD_PROMPT_BLESSING in (messages[0].get("content") or "")
+        ):
+            require(
+                False,
+                "Recording predates the current prompt; re-record it instead of replaying",
+            )
         require(
             messages[0] == {"role": "system", "content": rendered[obs["decision"]][0]},
             "Rendered system prompt differs from audited seat context",
@@ -263,7 +297,31 @@ def check_state_snapshot(output: Path, state: dict, mode: str) -> None:
     require(len(ids) == len(set(ids)), "A card occurs in multiple zones")
 
 
-def check_decision(decision: dict, state: dict) -> None:
+def exiled_count(state: dict) -> int:
+    """Exiled objects: card UUIDs when the bridge lists them, else its count line."""
+    text = state.get("exile") or ""
+    ids = UUID.findall(text)
+    if ids:
+        return len(ids)
+    match = re.match(r"Cards:\s*(\d+)", text)
+    return int(match.group(1)) if match else 0
+
+
+def decklist_total(manifest: dict) -> int:
+    """Cards the two registered decks put in play, or 120 for legacy recordings."""
+    total = 0
+    for seat, key in (("player_a", "deck_a"), ("player_b", "deck_b")):
+        lines = manifest.get(key)
+        if lines is None:
+            return 120
+        try:
+            total += deck_context(lines, seat)["deck_size"]
+        except ValueError:
+            return 120
+    return total or 120
+
+
+def check_decision(decision: dict, state: dict, expected_total: int = 120) -> None:
     """A decision is recorded against its own decision checkpoint."""
     obs, actor = decision["observation"], decision["actor"]
     require(
@@ -293,10 +351,19 @@ def check_decision(decision: dict, state: dict) -> None:
     )
     if not state["stack"]:
         players = {p["id"]: p for p in state["players"]}.values()
-        total = sum(
-            len(p[z]) for p in players for z in ("hand", "library", "graveyard")
-        ) + len(state["battlefield"])
-        require(total == 120, f"Card conservation failed: {total}")
+        total = (
+            sum(
+                len(p[z])
+                for p in players
+                for z in ("hand", "library", "graveyard", "sideboard")
+            )
+            + len(state["battlefield"])
+            + exiled_count(state)
+        )
+        require(
+            total == expected_total,
+            f"Card conservation failed: {total} != {expected_total}",
+        )
 
 
 def verify(output: Path, *, require_finished: bool = True) -> dict:
@@ -342,12 +409,13 @@ def verify(output: Path, *, require_finished: bool = True) -> dict:
     )
     observed = set()
     transcripts = {}
+    expected_total = decklist_total(manifest)
     for decision in decisions:
         state = by_sequence[decision["state_sequence"]]
         name = {p["id"]: p["name"] for p in state["players"]}[decision["actor"]]
         observed.add(decision["actor"])
         transcripts.setdefault(name, []).append(decision["observation"])
-        check_decision(decision, state)
+        check_decision(decision, state, expected_total)
     # Native AI acts inside XMage, without the pipe's prompts or responses. Older
     # manifests imply two bridge seats; never drop the pilot's audit coverage.
     bridge_players = set(manifest.get("bridge_players", manifest["players"]))

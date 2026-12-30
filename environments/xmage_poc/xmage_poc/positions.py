@@ -137,7 +137,15 @@ def question(
         "candidates": [
             {
                 key: c[key]
-                for key in "candidate label win_rate wins losses draws errors".split()
+                for key in [
+                    "candidate",
+                    "label",
+                    "win_rate",
+                    "wins",
+                    "losses",
+                    "draws",
+                    "errors",
+                ]
             }
             for c in result["candidates"]
         ],
@@ -145,7 +153,14 @@ def question(
         "boundary": boundary,
         "rollout": {
             key: result[key]
-            for key in "policy playouts seed turn_cap determinize checks".split()
+            for key in [
+                "policy",
+                "playouts",
+                "seed",
+                "turn_cap",
+                "determinize",
+                "checks",
+            ]
         },
     }
 
@@ -155,7 +170,15 @@ def main():
     parser.add_argument("--recording", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--decisions", type=int, nargs="*", help="Default: every decision at --boundary"
+        "--decisions",
+        type=int,
+        nargs="*",
+        help="Boundary decisions to mine; default (flag absent): every decision at --boundary",
+    )
+    parser.add_argument(
+        "--append",
+        action="store_true",
+        help="Append to --output instead of truncating it for this run",
     )
     parser.add_argument("--playouts", type=int, default=64)
     parser.add_argument("--seed", type=int, default=1)
@@ -186,8 +209,12 @@ def main():
         .read_text()
         .splitlines()
     ]
+    if args.decisions == []:
+        parser.error(
+            "--decisions needs at least one decision; omit the flag for every boundary decision"
+        )
     wanted = set(args.decisions or [])
-    with args.output.open("a") as out:
+    with args.output.open("a" if args.append else "w") as out:
         for record in records:
             if wanted and record["decision"] not in wanted:
                 continue
@@ -215,7 +242,7 @@ def main():
             item = question(args.recording, record, result, verdict, args.boundary)
             out.write(json.dumps(item) + "\n")
             out.flush()
-            keys = "decision turn step answer best margin margin_se".split()
+            keys = ["decision", "turn", "step", "answer", "best", "margin", "margin_se"]
             print(json.dumps({k: item[k] for k in keys}), flush=True)
 
 

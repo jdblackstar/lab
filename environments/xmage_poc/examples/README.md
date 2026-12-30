@@ -2,7 +2,7 @@
 
 ## `scripted-v1-100-game-results.csv`
 
-One row per game and model for the four published 100-game runs against `scripted_v1` ([Results](../README.md#results-claude-vs-scripted_v1-100-games-each)). Every number in that section can be recomputed from this file.
+One row per game and model for the four published 100-game runs against `scripted_v1` ([Results](../README.md#results-claude-vs-scripted_v1-100-games-each)). Every number in that section except the truncated/errored counts can be recomputed from this file.
 
 | Column | Meaning |
 | --- | --- |
@@ -23,4 +23,4 @@ One row per game and model for the four published 100-game runs against `scripte
 
 ## `pilot-walkthrough.md`
 
-A play-by-play of one recorded game (seed 17) from October 2026, with an agent choosing White's moves interactively against `scripted_v1`. It shows what a recording contains and what a seat sees. It predates the current prompts, registered-deck context, and automatic priority passing, so it is a protocol demonstration, not a benchmark result.
+A play-by-play of one recorded game (seed 17) from October 2026, with an agent choosing White's moves interactively against `scripted_v1`. It shows what a recording contains and what a seat sees. It predates the current prompts, registered-deck context, automatic priority passing, and the fixture decks (commit `a722770` replaced them after this recording), so it is a protocol demonstration, not a benchmark result.

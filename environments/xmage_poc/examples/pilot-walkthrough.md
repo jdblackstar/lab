@@ -12,7 +12,7 @@ Game turns below alternate White and Red. They are distinct from model decision 
 
 ## Source and controller policy
 
-This is the actual seed-17 interactive walkthrough, with White piloted by Codex and Red by `scripted_v1`. It is a protocol demonstration, not an independent API-model benchmark. This run preceded persistent registered-deck context and automatic priority passing in API evaluations. Its interactive `--auto-forced` policy advanced every one-option White prompt, including mana payments.
+This is the actual seed-17 interactive walkthrough, with White piloted by Codex and Red by `scripted_v1`. It is a protocol demonstration, not an independent API-model benchmark. This run preceded persistent registered-deck context, automatic priority passing, and the `a722770` fixture-deck replacement in API evaluations; it played the pre-`a722770` decks. Its interactive `--auto-forced` policy advanced every one-option White prompt, including mana payments.
 
 Raw logs and checkpoints remain locally under `environments/xmage_poc/outputs/pilot-walkthrough-seed17/`, which is Git-ignored. The source files are `internal/decisions.jsonl`, `internal/states.jsonl`, and `players/player_a.jsonl`. Decision and snapshot IDs below refer to those files. The raw recordings were preserved when this portable document was exported.
 
@@ -23,7 +23,7 @@ xmage-poc --interactive --pilot-seat player_a --auto-forced --seed 17 \
   --output environments/xmage_poc/outputs/another-walkthrough
 ```
 
-The seed does not guarantee identical UUIDs or action ordering; checkpoints support inspection rather than exact replay.
+The seed does not guarantee identical UUIDs or action ordering; checkpoints support inspection rather than exact replay. The recording also played the pre-`a722770` fixture decks (Red ran Goblin Piker and Hill Giant, White ran Pillarfield Ox -- none of them in today's decks), and commit `a722770` replaced the decks after it, so this seed-17 command today starts a different game with different cards; the decks as recorded are `a722770~1`'s `environments/xmage_poc/xmage_poc/decks/`.
 
 ## Opening
 

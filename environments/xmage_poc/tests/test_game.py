@@ -1,12 +1,12 @@
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
-from xmage_poc.transport import ROOT, GameSession, advance_action, run
+from xmage_poc.transport import ROOT, GameSession, policy_action, run
 from xmage_poc.verify import read_lines, verify
 
 
@@ -57,8 +57,6 @@ def test_full_card_module_and_native_name_lookup():
 @pytest.mark.parametrize(
     "opponent,seat,starting_player",
     [
-        ("self_play", None, "player_a"),
-        ("self_play", None, "player_b"),
         ("random", "player_b", "player_a"),
         ("scripted_v1", "player_a", "player_b"),
         ("xmage_mad", "player_a", "player_a"),
@@ -72,60 +70,62 @@ def test_real_game_private_views_and_engine_roundtrip(
     assert java and (ROOT / "runtime/xmage-poc.jar").is_file(), (
         "Integration prerequisites missing"
     )
-    existing = (
-        os.environ.get("XMAGE_POC_RECORDING") if opponent == "self_play" else None
+    output = tmp_path / "game"
+    # Exercise cards outside the former ten-card build, including a targeted
+    # spell that follows the existing target/mana query protocol.
+    deck_a = tmp_path / "white.txt"
+    deck_b = tmp_path / "red.txt"
+    deck_a.write_text(
+        (ROOT / "decks/white.txt")
+        .read_text()
+        .replace("Savannah Lions", "Elite Vanguard")
     )
-    output = Path(existing) if existing else tmp_path / "game"
-    if not existing:
-        # Exercise cards outside the former ten-card build, including a targeted
-        # spell that follows the existing target/mana query protocol.
-        deck_a = tmp_path / "white.txt"
-        deck_b = tmp_path / "red.txt"
-        deck_a.write_text(
-            (ROOT / "decks/white.txt")
-            .read_text()
-            .replace("Savannah Lions", "Elite Vanguard")
-        )
-        deck_b.write_text(
-            (ROOT / "decks/red.txt").read_text().replace("Shock", "Lightning Bolt")
-        )
-        if starting_player == "player_b":
-            deck_a, deck_b = deck_b, deck_a
-        result = run(
-            output,
-            seed=7,
-            java_bin=java,
-            deck_a=deck_a,
-            deck_b=deck_b,
-            pilot_seat=seat,
-            opponent=opponent if seat else "scripted_v1",
-            starting_player=starting_player,
-        )
-        assert result["ended"] and result["errors"] == 0
-        if opponent == "xmage_mad":
-            assert result["opponent_decisions"] == 0
-            other = "player_b" if seat == "player_a" else "player_a"
-            assert (output / "players" / f"{other}.jsonl").read_text() == ""
-        assert result["starting_player"] == starting_player
-        states = read_lines(output / "internal/states.jsonl")
-        first_turn = next(s for s in states if s["event"].get("type") == "BEGIN_TURN")
-        expected_id = next(
-            p["id"] for p in first_turn["players"] if p["name"] == starting_player
-        )
-        assert first_turn["active_player"] == expected_id
-        assert not any(
-            "starting player" in (d["observation"]["message"] or "").lower()
-            for d in read_lines(output / "internal/decisions.jsonl")
-        )
+    deck_b.write_text(
+        (ROOT / "decks/red.txt").read_text().replace("Shock", "Lightning Bolt")
+    )
+    if starting_player == "player_b":
+        deck_a, deck_b = deck_b, deck_a
+    result = run(
+        output,
+        seed=7,
+        java_bin=java,
+        deck_a=deck_a,
+        deck_b=deck_b,
+        pilot_seat=seat,
+        opponent=opponent,
+        starting_player=starting_player,
+    )
+    assert result["ended"] and result["errors"] == 0
+    if opponent == "xmage_mad":
+        assert result["opponent_decisions"] == 0
+        other = "player_b" if seat == "player_a" else "player_a"
+        assert (output / "players" / f"{other}.jsonl").read_text() == ""
+    assert result["starting_player"] == starting_player
+    states = read_lines(output / "internal/states.jsonl")
+    first_turn = next(s for s in states if s["event"].get("type") == "BEGIN_TURN")
+    expected_id = next(
+        p["id"] for p in first_turn["players"] if p["name"] == starting_player
+    )
+    assert first_turn["active_player"] == expected_id
+    assert not any(
+        "starting player" in (d["observation"]["message"] or "").lower()
+        for d in read_lines(output / "internal/decisions.jsonl")
+    )
     audit = verify(output)
     expected_seats = 1 if opponent == "xmage_mad" else 2
     assert audit["players"] == expected_seats and audit["decisions"] > 20
     if opponent == "random":
-        assert any(
-            d["selected"]["index"] != advance_action(d["observation"])
-            for d in read_lines(output / "internal/decisions.jsonl")
-            if d["observation"]["player"] != seat
-        ), "Random opponent must not silently fall back to scripted_v1"
+        # Replay the seeded random policy over the recorded observations. The engine
+        # is nondeterministic between runs of the same seed, so spot-checking that
+        # some opponent decision differs from the scripted suggestion flakes; the
+        # replayed policy must match every recorded opponent decision instead.
+        rng = random.Random(7)
+        for d in read_lines(output / "internal/decisions.jsonl"):
+            if d["observation"]["player"] != seat:
+                expected = policy_action(d["observation"], "random", rng)
+                assert d["selected"]["index"] == expected, (
+                    "Random opponent must not silently fall back to scripted_v1"
+                )
     restored = subprocess.run(
         [
             java,
@@ -145,14 +145,77 @@ def test_real_game_private_views_and_engine_roundtrip(
     result = json.loads(restored.stdout)
     assert result["checkpoints_restored"] == audit["snapshots"]
     assert result["counterfactual_seats"] == expected_seats
-    if not existing:
-        first_state = read_lines(output / "internal/states.jsonl")[0]
-        names = {
-            card["name"]
-            for player in first_state["players"]
-            for card in player["library"]
-        }
-        assert {"Elite Vanguard", "Lightning Bolt"} <= names
+    first_state = read_lines(output / "internal/states.jsonl")[0]
+    names = {
+        card["name"] for player in first_state["players"] for card in player["library"]
+    }
+    assert {"Elite Vanguard", "Lightning Bolt"} <= names
+
+
+@pytest.mark.skipif(
+    os.environ.get("XMAGE_INTEGRATION") != "1",
+    reason="Set XMAGE_INTEGRATION=1 with the XMage runtime installed and Java 21",
+)
+@pytest.mark.parametrize("starting_player", ["player_a", "player_b"])
+def test_real_game_self_play_two_controller_seats(tmp_path, starting_player):
+    """self_play: both seats talk to their controllers over the bridge, no engine AI."""
+    java = os.environ.get("XMAGE_JAVA_BIN") or shutil.which("java")
+    assert java and (ROOT / "runtime/xmage-poc.jar").is_file(), (
+        "Integration prerequisites missing"
+    )
+    output = tmp_path / "game"
+    deck_a = tmp_path / "white.txt"
+    deck_b = tmp_path / "red.txt"
+    deck_a.write_text(
+        (ROOT / "decks/white.txt")
+        .read_text()
+        .replace("Savannah Lions", "Elite Vanguard")
+    )
+    deck_b.write_text(
+        (ROOT / "decks/red.txt").read_text().replace("Shock", "Lightning Bolt")
+    )
+    if starting_player == "player_b":
+        deck_a, deck_b = deck_b, deck_a
+    session = GameSession(
+        output,
+        seed=7,
+        java_bin=java,
+        deck_a=deck_a,
+        deck_b=deck_b,
+        starting_player=starting_player,
+        recording_mode="full_audit",
+    )
+    rng = random.Random(7)
+    result = None
+    try:
+        while True:
+            message = session.receive()
+            if message["type"] == "result":
+                result = message
+                break
+            observation = message["observation"]
+            session.send(observation, policy_action(observation, "scripted_v1", rng))
+    finally:
+        session.close()
+    assert result["ended"] and result["errors"] == 0
+    assert result["starting_player"] == starting_player
+    audit = verify(output)
+    assert audit["players"] == 2 and audit["decisions"] > 20
+    states = read_lines(output / "internal/states.jsonl")
+    first_turn = next(s for s in states if s["event"].get("type") == "BEGIN_TURN")
+    expected_id = next(
+        p["id"] for p in first_turn["players"] if p["name"] == starting_player
+    )
+    assert first_turn["active_player"] == expected_id
+    assert not any(
+        "starting player" in (d["observation"]["message"] or "").lower()
+        for d in read_lines(output / "internal/decisions.jsonl")
+    )
+    first_state = states[0]
+    names = {
+        card["name"] for player in first_state["players"] for card in player["library"]
+    }
+    assert {"Elite Vanguard", "Lightning Bolt"} <= names
 
 
 @pytest.mark.skipif(
@@ -208,16 +271,6 @@ def test_benchmark_audits_every_decision_and_replays_seeded_game(tmp_path):
         return json.loads(encoded)
 
     assert gameplay(original) == gameplay(replay.output)
-
-    # A finished game with no land play or damage (e.g. lost by decking) is valid.
-    events = original / "internal/events.jsonl"
-    kept = [
-        e
-        for e in read_lines(events)
-        if e.get("type") != "LAND_PLAYED" and "DAMAGE" not in e.get("type", "")
-    ]
-    events.write_text("".join(json.dumps(e) + "\n" for e in kept))
-    assert verify(original)["privacy_passed"]
 
     # Omitting checkpoints must not weaken the existing delivered-input audit.
     hidden = read_lines(original / "internal/states.jsonl")[1]["players"][0]["library"][

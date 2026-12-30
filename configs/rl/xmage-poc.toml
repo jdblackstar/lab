@@ -1,0 +1,101 @@
+# RL on xmage-poc: train a DeepSeek V4 base variant to pilot one MTG seat against
+# a much smarter fixed rival (self_play pins the rival to its own model, so its
+# tokens are never training data and the pilot's reward is seat_win alone).
+#
+# Schema: prime-rl d61df56 (examples/basic/*/rl.toml). Check without GPUs:
+#   uv run --project ~/.cache/prime-rl/<ref> --no-sync rl @ configs/rl/xmage-poc.toml --dry-run
+#
+# Before dispatching hosted (`prime train configs/rl/xmage-poc.toml`):
+#   1. Push the environment: prime env push --path environments/xmage_poc --visibility <PUBLIC|PRIVATE>
+#      and set both env.taskset.id to "<owner>/xmage-poc".
+#   2. Add `mode = "rl"` at the top. The pinned prime-rl rejects it; hosted runs build
+#      prime-rl main, which accepts it, and Prime's CLI warns without it. Nothing to
+#      delete for hosted parity here: there is no [trainer.model.lora] block, and
+#      lr = 1e-6 is already the hosted every-parameter rate.
+#   3. Hosted training containers must run Java 21 to start the per-game JVM bridge;
+#      confirm with Prime before dispatching (xmage-poc refuses unpatched releases).
+#   4. full_audit checkpoints every engine event: expect disk-heavy rollouts; use
+#      benchmark only if you stop mining losses from training games.
+#   5. The rival's smarter model needs its own endpoint (env.rival.client); the run's
+#      train client serves only the policy. skip_model_check for APIs without /models.
+#   6. Only dispatch games cleared for Prime and both model endpoints. Each prompt
+#      includes that seat's hand. Hosted training processes the pilot's prompts on
+#      Prime, and the rival uses Prime Inference by default. Turning off "Upload runs
+#      to Prime Traces" does not prevent those transfers. For uncleared games, run
+#      locally with approved endpoints for both seats and no trace uploads.
+#   7. Win rate against a much smarter rival starts near zero: binary seat_win gives
+#      GRPO no advantage in groups where every rollout loses. Train against
+#      scripted_v1 or random first (curriculum ladder) or gate zero-advantage groups
+#      (curriculum.gates.zero_advantage) and expect slow starts; the factory's losing
+#      positions are the targeted alternative (see environments/xmage_poc README,
+#      "Resuming checkpoints and labeling positions", and xmage_poc.factory).
+
+max_steps = 50
+seq_len = 16384
+
+[model]
+name = "deepseek-ai/DeepSeek-V4-Flash-Base"
+
+[trainer.optim]
+lr = 1e-6
+weight_decay = 0.0
+
+[orchestrator]
+batch_size = 16
+
+[orchestrator.renderer]
+# deepseek-v4 mirrors the 0731 encoder (MODEL_RENDERER_MAP pins only
+# deepseek-ai/DeepSeek-V4-Flash-0731); Flash-Base's tokenizer special tokens were
+# checked against that mirror, since its repo ships no encoding/ dir.
+name = "deepseek-v4"
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 512
+temperature = 1.0
+
+[[orchestrator.train.source]]
+name = "xmage-mtg-rival"
+curriculum = { gates = { zero_advantage = { type = "advantage_range" } } }
+env.taskset.id = "xmage-poc"
+env.taskset.num_games = 8
+env.taskset.seed = 7
+env.opponent = "self_play"
+env.rival.model = "deepseek/deepseek-v4-pro"
+env.rival.client = { type = "eval", api_key_var = "PRIME_API_KEY" }
+env.pilot.runtime.type = "subprocess"
+env.recording_mode = "full_audit"
+env.history_decisions = 4
+env.auto_pass_priority = true
+env.auto_forced = true
+env.pilot.max_turns = 4000
+env.timeout.episode = 7200
+
+[orchestrator.eval]
+interval = 25
+
+[orchestrator.eval.sampling]
+max_completion_tokens = 512
+temperature = 0.0
+
+[[orchestrator.eval.source]]
+name = "xmage-mtg-heldout-rival"
+env.taskset.id = "xmage-poc"
+env.taskset.num_games = 8
+env.taskset.seed = 107
+env.opponent = "self_play"
+env.rival.model = "deepseek/deepseek-v4-pro"
+env.rival.client = { type = "eval", api_key_var = "PRIME_API_KEY" }
+env.pilot.runtime.type = "subprocess"
+# full_audit checkpoints every engine event: disk-heavy, as in training games (step 4).
+env.recording_mode = "full_audit"
+env.pilot.max_turns = 4000
+env.timeout.episode = 7200
+
+[ckpt]
+
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
