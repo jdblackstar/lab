@@ -568,3 +568,9 @@ In the [eight role and seat tests](results/fixed_roles.csv) all four Trade–Swa
 ### 04:39 · Lock the paired target-menu sample
 
 The final 64 tournament games completed at 04:39:23 UTC with 6,291 valid calls, no errors, no truncations and 1,524 runner seconds. At **04:39:56** the [time decision](data/format_blocks.json) left 53,147 usable seconds to 19:55:44 after subtracting the 1,800-second reserve. Under [TARGET.md](TARGET.md) this admits the maximum 128 blocks (29,440 seconds at the planning rate). Lock 8101–8228, four roles, Q4T then Q4 in A against the script, 512 games each. The first 64 blocks alone determine the adoption choice using [CHANGE.md](CHANGE.md). No new script games or Q1K–Q1 winner labels viewed at this lock.
+
+### 04:40–04:44 · Last direct result and a one-sided pattern
+
+At 04:40:12 launched `./local.sh formats.py run` in the fixed order. Q4T is running. No individual score released. At 04:40:55 [Q1K–Q1](data/directk1.csv) extraction gave 158/192 for Q1K including one Q1 stop. All six direct pairings are now complete, 1,216 games on 64 primary and 48 secondary blocks. Started the expanded prefix checks. The first full offline analysis finished at 04:41:17, including the six frozen predictions and their registered controls.
+
+All six observed scores fell below the forecast for A. On the common 48 seeds, .6354 observed versus .7056 predicted. This pattern appeared in both the initial 32 and final 16 blocks on every pairing. A paired bootstrap including calibration puts the average residual below zero. A also had the higher rating on five of the six pairings. Added a [seat-swap check](ORIENTATION.md) at 04:44 using the new Q4 baselines and only time left **after** the entire pilot, with zero paid inference. This post hoc response to the tournament will freeze its own predictions before any baseline game and leave the original design untouched.
