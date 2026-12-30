@@ -221,11 +221,19 @@ def main():
         results(spec)
         return
     from arena import run
-    from policies import STYLES
+    from policies import SCRIPT, STYLES
 
     key = "rematch_" + opts.action
     start, n, pairs = spec["panels"][key]
-    run(key, start, n, [tuple(p) for p in pairs], "player_a", STYLES, opts.workers)
+    run(
+        key,
+        start,
+        n,
+        [tuple(p) for p in pairs],
+        "player_a",
+        {**STYLES, SCRIPT: None},
+        opts.workers,
+    )
 
 
 if __name__ == "__main__":

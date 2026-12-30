@@ -8,6 +8,24 @@ import pytest
 import rematch
 
 
+@pytest.mark.parametrize("name", ["script", "peers"])
+def test_launch_contract_has_policy_for_each_player(monkeypatch, name):
+    import sys
+    import arena
+    from policies import SCRIPT, STYLES
+
+    captured = []
+    monkeypatch.setattr(arena, "run", lambda *x: captured.append(x))
+    monkeypatch.setattr(sys, "argv", ["rematch.py", name, "--workers", "4"])
+    rematch.main()
+    ((stage, start, blocks, pairs, seat, policies, workers),) = captured
+    assert (stage, seat, workers) == ("rematch_" + name, "player_a", 4)
+    assert (start, blocks) == ((9001, 256) if name == "script" else (9129, 128))
+    assert all((b == SCRIPT) == (name == "script") for _, b in pairs)
+    for policy in {p for pair in pairs for p in pair}:
+        assert policies[policy] == (None if policy == SCRIPT else STYLES[policy])
+
+
 def test_full_fit_forecasts_reproduce_and_schedules_disjoint():
     d = rematch.forecast()
     assert json.loads(rematch.LOCK.read_text()) == d

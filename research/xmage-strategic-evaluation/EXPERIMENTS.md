@@ -528,3 +528,9 @@ The script-only inputs give .73042 White and .82859 Red for a single logit shift
 ### 02:42–02:43 · Q4 against Phi
 
 The 64 further games took 3,161 seconds and 8,494 calls, nine truncations. The complete [192 games](data/direct4p.csv) used 25,406 successful requests with no invalid answers. Q4 won 144 including 22 Phi forfeits. Q4 forfeited 11 times. All 33 stops were from input limits, to be checked in the prefix audit. The .750 score and .767 conditional on 159 finishes compare with .821 forecast. Allowing any stop to change yields .635–.807 over the measured games. This is a sensitivity to latent winners holding the sample fixed. Calibration has its own sampling error and stops. The two direct Phi pairings with Q1 and Q1K remain unopened.
+
+### 03:24–03:31 · Second seat completed, rematches started
+
+At 03:25 extracted all 192 Phi–Q1 rows without opening scores. Its last 64 games took 2,738 seconds and 8,999 successful calls. The Phi–Q1K extension is underway. No new application of the duration rule.
+
+At 03:30:38 the second physical seat completed all 8,192 trials on eight pairs with no failures. At 03:31:19 the first launch of `./local.sh rematch.py script --workers 8` failed with `KeyError: scripted_v1` constructing the manifest. No game was started or file written. My launcher registered the six variants but omitted the environment script key. Added it with the same built-in handler as the confirmation runner and restarted at 03:31:35 on all 4,096 planned games. The first 50 passed. Added a regression test for both schedule constructors. No change to policies, predictions or enrollment.
