@@ -815,3 +815,7 @@ Checked the same named controller, current actor, turn, prompt and choice on ext
 ### 20:15–20:49 · Preserve enrollment and prepare a second recording audit
 
 The available time extended again. The seat and rival deadlines, the 06:54 limit for the fixed-menu probe and every sample size remain as written. No further GPU enrollment. After the model work I will rerun the environment's verifier on every finished game with local models and re-extract game and attempt ledgers in temporary storage. [The read-only mode](trace_data.py) requires agreement on the audit and the full CSV bytes. Five coverage tests passed, including deliberate corruption of a ledger in a private test directory. The prefix checks continue to cover stops and interruptions separately.
+
+### 21:21–21:24 · Repeated Phi with Q4 in B
+
+[`seatB2P`](data/seatB2P.csv) completed at 21:21:36 after 6,585 seconds elapsed, 6,580 runner seconds. All 160 cells valid with 20,043 replies, no invalid or technical errors, 134 finished and 26 input forfeits (16 Phi, ten Q4). Phi scored 35, Q4 125. SHA-256 `b47ecaee6cdcc1087b4508c9cbd9ad5acc5e524a79d4959b699c85c43edf42e9`, 13,943,717,849 logical bytes of recordings and logs. The next phase started in the registered order. I am extracting each remaining ledger when available to meet the rival timing check, leaving the complete recording audit for the end of inference.
