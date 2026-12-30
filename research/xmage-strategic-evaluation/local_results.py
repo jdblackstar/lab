@@ -17,6 +17,7 @@ from common import (
     ci,
     csv_rows,
     holm,
+    losses,
     skill,
     write_csv,
     write_json,
@@ -370,6 +371,51 @@ def common_rivals(anchor, raw):
     ]
 
 
+def restricted(y, f, p, trial, refits):
+    """Post hoc change to the roster, preserving all scores and frozen forecasts."""
+    rosters = {
+        "all": set(NAMES),
+        "without_Q1": set(NAMES) - {"Q1"},
+        "without_Phi": set(NAMES) - {"Phi"},
+        "Q4_Q1K": {"Q4", "Q1K"},
+    }
+    rows = []
+    for group, roster in rosters.items():
+        keep = [j for j, pair in enumerate(PAIRS) if set(pair) <= roster]
+        obs, cap = y[:, keep], f[:, keep].astype(bool)
+        for name in ("star", "role_star", "common_star", "mirror"):
+            q = p[name][keep]
+            score = losses(obs, q)[0]
+            best = np.minimum(q, 1 - q) ** 2
+            worst = np.maximum(q, 1 - q) ** 2
+            gap = []
+            for pred in (q, refits[name][:, keep]):
+                brier = losses(trial[:, keep], pred)[0]
+                gap.extend(ci(0.25 - brier.mean((1, 2))))
+            rows.append(
+                dict(
+                    roster=group,
+                    forecast=name,
+                    edges=len(keep),
+                    blocks=len(obs),
+                    games=obs.size,
+                    stops=int(cap.sum()),
+                    brier=score.mean(),
+                    gain=0.25 - score.mean(),
+                    fixed_low=gap[0],
+                    fixed_high=gap[1],
+                    joint_low=gap[2],
+                    joint_high=gap[3],
+                    finished=score[~cap].mean(),
+                    cap_best=np.where(cap, best, score).mean(),
+                    cap_worst=np.where(cap, worst, score).mean(),
+                    # Empirical lower limit on loss using one constant per matchup.
+                    hindsight=np.mean(obs.mean((0, 2)) * (1 - obs.mean((0, 2)))),
+                )
+            )
+    return rows
+
+
 def main():
     phase_stats(PILOTS, "pilots")
     phase_stats(CAL + DIRECT, "local")
@@ -394,6 +440,8 @@ def main():
     dist = draws(a, m)
     w = block_weights(len(y), 50000, RNG + 32)
     direct = blocks(w, y)
+    stops = np.concatenate([field(r, "forfeit")[:n] for r in raw], axis=1)
+    write_csv(OUT / "local_rosters.csv", restricted(y, stops, p, direct, dist))
     observed = direct.mean(-1)
     c = games(CAL, keep=True)
     tr = []

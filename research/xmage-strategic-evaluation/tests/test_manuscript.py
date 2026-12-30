@@ -612,3 +612,55 @@ def test_cycle_limits_after_order_test():
         )
         == 41
     )
+
+
+def test_performance_after_removing_two_failure_modes():
+    from common import DATA
+
+    d = json.loads((OUT / "local_forecasts.json").read_text())
+    direct = [
+        csv_rows(DATA / f"direct{k}.csv") for k in ("41", "4k", "4p", "p1", "pk", "k1")
+    ]
+    assert [[r[0]["left"], r[0]["right"]] for r in direct] == d["direct_order"]
+    subsets = {
+        "all": range(6),
+        "without_Q1": [1, 2, 4],
+        "without_Phi": [0, 1, 5],
+        "Q4_Q1K": [1],
+    }
+    frozen = d["probabilities"]
+    for r in csv_rows(OUT / "local_rosters.csv"):
+        entries = subsets[r["roster"]]
+        scores = np.array(
+            [[float(row["score"]) for row in direct[j][:192]] for j in entries]
+        )
+        cap = np.array(
+            [[int(row["forfeit"]) for row in direct[j][:192]] for j in entries], bool
+        )
+        p = np.tile(np.array([frozen[r["forecast"]][j] for j in entries]), (1, 48))
+        assert scores.size == int(r["games"]) and cap.sum() == int(r["stops"])
+        lo, hi = (
+            np.where(cap, f(p**2, (1 - p) ** 2), (scores - p) ** 2)
+            for f in [np.minimum, np.maximum]
+        )
+        optimum = ((scores - scores.mean(1, keepdims=True)) ** 2).mean()
+        np.testing.assert_allclose(
+            [
+                float(r[k])
+                for k in ("brier", "finished", "cap_best", "cap_worst", "hindsight")
+            ],
+            [
+                ((scores - p) ** 2).mean(),
+                ((scores - p)[~cap] ** 2).mean(),
+                lo.mean(),
+                hi.mean(),
+                optimum,
+            ],
+            atol=1e-13,
+            rtol=0,
+        )
+    assert abs(95 * 97 / 192**2 - 0.24997) < 0.000005
+    assert [
+        sum(int(g["score"]) for g in direct[1] if int(g["role"]) // 2 == side)
+        for side in (0, 1)
+    ] == [64, 31]

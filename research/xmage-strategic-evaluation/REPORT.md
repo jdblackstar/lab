@@ -309,6 +309,23 @@ The simple scalar captured considerable information. Its .0678 Brier gain over a
 
 In the [top marginal bin](results/local_calibration.csv) the mean forecast was .892 and the score .821 [.779, .864]. The three lower occupied bins also fell short. That top bin contains just three pairings, and each lower one a single pairing. A same-seed script mirror, which costs extra games, gained .0010 Brier over the role forecast [−.0103, .0124], Holm p = .854. Moving each mirror by a seed worsened Brier from .1787 to .1963. The [mirror control](results/difficulty.json) is suggestive of shuffle-specific information but provides little precision on the value of the specified correction.
 
+### How much signal comes from elementary failures?
+
+After seeing the opening failure and the stop counts, I [recomputed the original comparison](results/local_rosters.csv) with smaller groups. This is a post hoc sensitivity. It uses the same 48 common shuffles, the same frozen forecasts and every game in each retained pairing. Lower Brier loss is better. A constant .50 costs .250. Intervals on the gain refit all script scores jointly, with separate resampling of the direct games by shuffle.
+
+| Group | Games | Stops | Script BT loss | Gain over .50 [joint 95%] | Best constant per pair in hindsight |
+|---|---:|---:|---:|---:|---:|
+| All six pairs | 1,152 | 113 | .1822 | +.0678 [.0426, .0886] | .1767 |
+| Omit Q1, which always went to zero | 576 | 80 | .2016 | +.0484 [.0296, .0644] | .1977 |
+| Omit Phi, which often stalled | 576 | 16 | .1700 | +.0800 [.0459, .1092] | .1644 |
+| Omit both, leaving Q4–Q1K | 192 | 8 | .2558 | −.0058 [−.0235, .0014] | .2500 |
+
+The opening failure alone cannot explain the operational signal. After removing Q1, the remaining three pairs include two large advantages over Phi. Their combined Brier loss could range from .185 to .261 if every stop could finish either way, holding the forecasts fixed. The gain over .50 can disappear in that stress test.
+
+**A close contest is a poor way to measure forecasting skill against a coin.** Q4–Q1K split 95–97 overall and 95–89 in the 184 finishes. Even giving a forecaster the final win rate $p=95/192$ would yield $p(1-p)=.24997$ for the best single probability. Knowing the deck and initiative makes more ambitious predictions possible. Q4 won 64/96 on White and 31/96 on Red. Using script mirrors alone, with no model identity at all, gave .2245 Brier. Using the two players’ separate role profiles gave .2257. Joint intervals for both gains over a coin include zero. Competent and incompetent players alike can tie. Predictability depends on who enters the contest, and the contest gives no gold standard for the quality of a move.
+
+<!-- tactic_result -->
+
 ### More shared opponents or direct games?
 
 In the [preplanned acquisition comparison](ALLOCATION.md) we had 20 blocks to fit each target in isolation and 28 common blocks to score it. Two players each facing the script for 20 blocks cost 160 model seat-games. At the same cost, each can face the script for four blocks and the two other models for four blocks each, because each model pairing consumes two seats. A third option is to play the desired pair directly for 20 blocks and forecast a rematch. All table entries average over six targets. Costs count seats in the fit for one target, including both sides. The same physical games serve multiple hypothetical jobs.
