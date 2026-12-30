@@ -175,17 +175,29 @@ def check(name, x, first, pairs, order, forecast=None):
 
 def results(plan):
     import localfit as loc
-    from common import holm, write_csv, write_json
+    from common import holm, losses, write_csv, write_json
+    from evaluate import summary
 
     assert forecast() == plan
+    x = sample(plan)
     bots, rows, deleted = check(
         "heuristic",
-        sample(plan),
+        x,
         confirm.FIRST,
         plan["pairs"],
         plan["bots"],
         plan["predictions"],
     )
+    # After inspecting the mean losses, quantify their uncertainty conditional
+    # on the frozen fits. Pair every forecast comparison within each shuffle.
+    loss = {tag: losses(x, np.asarray(p)) for tag, p in plan["predictions"].items()}
+    bots["descriptive_gains"] = {
+        f"{b}_over_{a}": {
+            metric: summary((loss[a][i] - loss[b][i]).mean(axis=1))
+            for i, metric in enumerate(("brier", "log_loss"))
+        }
+        for a, b in (("star", "dense"), ("dense", "frequency"))
+    }
     write_csv(OUT / "rematch_edges.csv", rows)
     write_csv(OUT / "rematch_loo.csv", deleted)
     y = loc.games(loc.DIRECT).mean(-1)
