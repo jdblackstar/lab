@@ -641,3 +641,16 @@ The intervention, sample, seed split, strict comparison, analysis and choice pro
 
 Extracted Q4T with the [audited join](trace_data.py) and redirected its output. The original 20 and then 261 indexed successes had identical trace IDs, rewards, stops, truncation, token totals and turn counts after resume. Verified 512 distinct scheduled cells with 21,090 replies and [eight interrupted attempts](data/formatT_interrupted.csv) with 182 extra replies and seven unanswered questions. The [prefix checks](data/prefix_audits.csv) reconciled all eight. Whole-arm SHA-256 `70df109bcfcc9a4a66c6f12d437e6e220469d4427f43e922a24725c63b1671d7`. No inspection of split outcomes. The two decision files `change.py` and `model_choice.py` still match f20f4ee. Wall time 04:40:12 to 07:16:43 = 9,391 seconds including the two restarts. Logical size of the private run directory 39,567,228,818 bytes at 07:19:21.
 
+
+### 07:59 · Session renewal and frozen timing rules
+
+At 07:59:45 UTC the session deadline moved to 2026-12-31 07:59:45 UTC. No enrollment changes to the 512 games per menu arm or [pilot](CHANGE.md). Its sizing cutoff remains 2026-12-30 18:55:44 UTC. Only the [seat experiment](ORIENTATION.md) uses the added window. Its existing code caps the deadline used for sizing at 2026-12-31 07:55:44 UTC before subtracting its 45-minute verification reserve. Use the actual current deadline as input when the pilot ends. Later renewals cannot enlarge this sample.
+
+
+### 10:15–10:17 · Matched script collection complete
+
+Q4 launched at 07:16:44, ended at 10:15:00. Runner duration 10,693 seconds, elapsed about 10,695 seconds from directory creation. Logical recording size 37,288,966,557 bytes. All 512 indexed trials completed without a runner error. Twenty-three had truncation flags. The score ledger was extracted with output redirected. At 10:16 I also launched `./local.sh keep_probe.py run --retest`, the additional 512 paired opening presentations. This satisfies the 36-minute availability rule. The two tasks use different seeds and do not share gameplay.
+
+
+At 10:17:26 `git diff --exit-code --quiet f20f4ee -- change.py model_choice.py` passed. `.venv/bin/python change.py decide` with redirected output wrote the selection on 8101–8164 only. Committing it unread. Choice hash `0eec7da5f54a520c8813351e7800b6305fdfc09bf0baf47994ea39758a1ab63c`. Baseline hash `84c790c4a93d42de2a60607f53ec5b7a815e3842f6beeb4265ecc8e335523d5d`. The Q4T file still matches the recorded hash.
+
