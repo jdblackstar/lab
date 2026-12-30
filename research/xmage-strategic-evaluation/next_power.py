@@ -100,6 +100,38 @@ def scenario(rng, n, m, rho, independent, shift, reps=20000):
     )
 
 
+def covariance_check(rng, n, m, rho, shift, reps=20000):
+    """Independent simulated peers with estimated vs known zero covariance.
+
+    The planning grid uses the dependence in the data generator. The analysis
+    estimates cross-peer covariance. Here both use exactly the same draws.
+    """
+    from common import skill
+
+    change, variance, ok = cal_sample(rng, reps, n, 0.60, 0.50, rho)
+    idx = rng.choice(len(INDEX), (reps, m, 2), p=joint(0.50, 0.60 + shift, rho))
+    x, y = (v[idx] for v in INDEX.T)
+    base = skill(x.mean(1), 4 * m)
+    prob = expit(base)
+    q = expit(base + change[:, None])
+    slope = q * (1 - q)
+    derivative = (4 * m / (4 * m + 1)) / (prob * (1 - prob))
+    residual = y - (slope * derivative)[:, None, :] * x
+    gap = (y.mean(1) - q).mean(1)
+    ok &= ((np.ptp(x, 1) > 0) & (np.ptp(y, 1) > 0)).all(1)
+    row = dict(calibration=n, direct=m, rho=rho, shift=shift, reps=reps)
+    for label, v in (
+        ("independent", residual.var(1, ddof=1).sum(1) / 4),
+        ("estimated", residual.mean(2).var(1, ddof=1)),
+    ):
+        se = np.sqrt(slope.mean(1) ** 2 * variance + v / m)
+        radius = t.ppf(0.975, min(n, m) - 1) * se
+        valid = ok & (se > 1e-12)
+        row[label + "_reject"] = np.mean(valid & (abs(gap) > radius))
+        row[label + "_agree"] = np.mean(valid & (abs(gap) + radius < 0.10))
+    return row
+
+
 def main():
     rng = np.random.default_rng(RNG + 903)
     write_csv(
@@ -110,6 +142,16 @@ def main():
             for r in (0.2, 0.5)
             for independent in (True, False)
             for shift in (0.0, -0.1, 0.1)
+        ),
+    )
+    check = np.random.default_rng(RNG + 907)
+    write_csv(
+        OUT / "next_power_covariance.csv",
+        (
+            covariance_check(check, n, m, rho, shift)
+            for n, m in [(128, 40), (384, 192)]
+            for rho in (0.2, 0.5)
+            for shift in (0, -0.10, 0.10)
         ),
     )
 

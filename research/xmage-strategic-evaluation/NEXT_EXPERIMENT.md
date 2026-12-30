@@ -49,6 +49,8 @@ These are **planning simulations** ([code](next_power.py), [all scenarios](resul
 
 Power here means excluding zero. A result must also reach the practical point threshold to be called important. With 256 script and 128 peer blocks, at $\rho=.2$ and duplicated peers, detection of −10 pp would drop to .670 and support for agreement to .313. The script effect is shared by both forecasts. Its estimation deserves more blocks, and it costs fewer model seats per block.
 
+The planning grid uses the assumed dependence between peers in its standard error. A [second simulation](results/next_power_covariance.csv) checks how much that matters when independent peers are simulated but their covariance is estimated on each trial, as in the proposed analysis. On identical draws at 384 and 192 blocks, the largest change in rejection across the six independent scenarios was .0006 and in agreement .0011. With perfectly duplicated peers the formulas coincide. Partial dependence and the actual distribution of roles can matter much more.
+
 **6,144 games, 9,216 model seat-games, $0 incremental inference** on already available local hardware. No remote requests during play. Electricity and machine time have real opportunity cost.
 
 <!-- pairing -->

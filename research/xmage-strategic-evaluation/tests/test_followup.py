@@ -63,6 +63,32 @@ def test_design_counts_and_power():
     assert miss["rejection"] > 0.78
 
 
+def test_power_check_matches_actual_delta_analysis_for_each_synthetic_trial(
+    monkeypatch,
+):
+    from next_power import covariance_check
+    from power import joint, INDEX
+
+    n, m, reps = 40, 16, 64
+    rng = np.random.default_rng(125)
+    observed = covariance_check(rng, n, m, 0.2, -0.1, reps)
+    rng = np.random.default_rng(125)
+    hist = rng.multinomial(n, joint(0.60, 0.50, 0.2), size=reps)
+    index = rng.choice(len(INDEX), (reps, m, 2), p=joint(0.50, 0.50, 0.2))
+    # The comparison is the delta decision. Bootstrap intervals play no role.
+    monkeypatch.setattr(common, "block_weights", lambda k, *_: np.full((1, k), 1 / k))
+    outcomes = []
+    for counts, peer in zip(hist, index, strict=True):
+        a = np.repeat(INDEX[:, ::-1], counts, axis=0)
+        b, y = (v[peer] for v in INDEX.T)
+        result = f.analyze(a, b, y, f.forecast(a, b))
+        outcomes.append([result["p"] < 0.05, max(map(abs, result["t95"])) < 0.10])
+    np.testing.assert_allclose(
+        np.mean(outcomes, 0),
+        [observed["estimated_reject"], observed["estimated_agree"]],
+    )
+
+
 def test_freeze_and_paired_influence_against_finite_differences():
     rng = np.random.default_rng(342)
     a = rng.binomial(4, [0.5, 0.6], (17, 2)) / 4
