@@ -105,18 +105,29 @@ def measure(keys):
 
 
 def run_analysis(action):
-    from common import OUT, write_json
+    from common import OUT, write_csv, write_json
+    from menu_deck import assess, by_deck, extreme, flags, frozen
 
     a, b = measure(ANCHOR), measure(BASE)
+    script, base = by_deck(a[2]), by_deck(b[2])
     if action == "freeze":
         if LOCK.exists() or any(
             (PRIVATE / k).exists() or (STUDY / "data" / (k + ".csv")).exists()
             for k in TEST
         ):
             raise FileExistsError("Lock forecasts once and before any validation games")
-        write_json(LOCK, forecast(a[0], b[0]))
+        write_json(LOCK, dict(forecast(a[0], b[0]), deck=frozen(script, base)))
         return
-    result = score_panels(a, b, measure(TEST), json.loads(LOCK.read_text()))
+    saved = json.loads(LOCK.read_text())
+    y = measure(TEST)
+    result = score_panels(a, b, y, saved)
+    result["deck"], loo = assess(
+        script, base, by_deck(y[2]), saved["deck"]["predictions"], starts=(15001, 20001)
+    )
+    result["deck"]["adverse"] = extreme(
+        b[2], y[2], flags(BASE, b[1]), flags(TEST, y[1])
+    )
+    write_csv(OUT / "change_deck_loo.csv", loo)
     write_json(OUT / "change_results.json", result)
 
 

@@ -6,7 +6,9 @@
 
 Q4 spent 24.4% of its scripted calibration requests casting and canceling. A [counterbalanced probe](CANCEL.md) found zero cancellations with an integer grammar on 240 visited menus, versus 94 when producing labels. But reordering changed the chosen target in 116 of 157 larger menus. [Q4T](TARGET.md) uses that integer grammar **only** on target-or-cancel menus. The change could save turns, improve completions and still make targeting worse against a particular style. Neither a perfect replay score nor a win against the script can answer that question.
 
-<!-- outcomes -->
+The [pilot result](results/target_transfer.json) makes this the most informative open question I would fund on the available machine. Q4T used 21% fewer calls on the script but scored 1.17 percentage points (pp) lower. The forecast transferred a decline of about one point to each peer. Q4T actually gained 6.25 and 5.00 points. The mean surprise of **+6.76 pp** has a 95% interval of **−0.52 to +14.04**. It admits zero and a miss large enough to matter. The [deck breakdown](results/menu_deck.json) was more striking. Against the two peers White gained 19.4 pp and Red lost 8.1 pp. A near-zero pooled change can conceal a costly choice on one deck.
+
+This one replication can resolve the aggregate ambiguity and challenge an explanation for it in the very same games. It has more decision value here than another script leaderboard or a hunt for a large cycle in the already well-separated groups. It also avoids relying on access to a hosted endpoint or on a new model being compatible with the action interface.
 
 Use Q1K and Phi with equal weight. One shares Q4's family and has a forced opening keep. The other is a different model family. Q4T has no role in choosing either opponent. The intervention, controllers and main result use fixed settings and weights. This is a forecast about **two** specified rivals. Extending it to a new model family is a further assumption. The [smaller pilot](CHANGE.md) uses the same forecast rule and different seed ranges. Treat this larger measurement as an independent replication. Do not pool in the pilot or change the direction or threshold in response to it.
 
@@ -30,11 +32,14 @@ The sole primary endpoint is the equal-weight mean of $y_j-q_j$. This is the err
 
 Compute a two-sided 95% delta interval, t critical value with 191 degrees of freedom. The script influence is the paired logit difference times the mean derivative $q_j(1-q_j)$. The peer influence on each seed is the average of the new score minus the baseline logit influence times the corresponding derivative. Add the two independently estimated variances of the means. This keeps the covariance between interventions, between peers and between all four roles. Use 20,000 cluster bootstrap refits as a check. Resample one common set of indices for **all** peer games, including Q4 baselines, and draw a separate set for both script arms. Do not claim precision from a constant block sample. Show the extreme range allowing either winner on every cap in any panel.
 
+**Preplanned secondary check, added after the pilot.** Use the same games to [repeat the deck analysis](MENU_DECK.md). Freeze the common and separate logit changes with the same starting probabilities by opponent and deck, with both methods calibrated to the same average smoothed Q4T script score. Score both on Q4T against the peers. I expect a larger gain on White by at least 10 pp, and a Brier improvement of at least .005 from separate changes. Report the paired interval on the deck contrast, 20,000 paired refits of the Brier gain, individual deletions and extremes over stops and replays. Treat this as a secondary diagnostic of the aggregate forecast. It cannot change the primary decision.
+
 ## What would change my mind?
 
 * A mean error of at least 10 percentage points with a 95% interval excluding zero would contradict decision-relevant transfer of this logit shift. A negative miss means the benchmark oversold the change. To call it harmful, also require credible evidence of an actual script gain and an actual peer decline. A smaller peer gain can be useful.
 * An interval entirely inside ±10 points would support this narrow use case. Check the size of the intervention and both peers. A negligible change is an easy transfer test. Large, opposite peer errors would constrain any deployment claim to this specific mixture.
 * A wide interval reaching important errors and zero leaves the question open. If the result depends on assigning cap outcomes, describe the change in completion behavior and separate it from any strategic interpretation.
+* If aggregate transfer looks good while opposite deck changes recur, report the deployment deck mixture with the score. If the richer predictor also improves probability loss, preserve those separate forecasts. If only the interaction repeats, the pilots could have detected real heterogeneity without learning a better predictor.
 
 ## Power and budget
 
@@ -53,9 +58,9 @@ The planning grid uses the assumed dependence between peers in its standard erro
 
 **6,144 games, 9,216 model seat-games, $0 incremental inference** on already available local hardware. No remote requests during play. Electricity and machine time have real opportunity cost.
 
-<!-- pairing -->
+A separate [calculation using empirical pilot covariances](results/target_transfer.json) projects a 95% half-width of **3.47 pp** for this paired design. With fresh shuffles per arm throughout, the same game count gives 4.20 pp. Matching the arms within each opponent but drawing different shuffles for the two peers gives 3.23 pp. The last difference depends on a covariance estimated from just 40 shuffles. Keep the originally planned common panel to compare behavior on identical deals. Actual variability could differ. At the pilot point estimate a 3.47 pp half-width would exclude zero and still reach just beyond +10 pp.
 
-<!-- runtime -->
+The [wall times](EXPERIMENTS.md), including observed recovery delays, sum to 20,086 seconds for 128 paired script blocks and 21,739 seconds for 40 paired peer blocks. Scaling by 3 and 4.8 gives **45.7 hours** of play on the study GPU. The same multipliers on 76.86 GB and 53.55 GB of private records give about **454 GiB** of logical data. Plan for about 55 hours and 550 GiB with 20% slack, plus the runtime, weights and analysis space. This estimate assumes similar game lengths. Engine stalls can exceed it. The study machine had less than that much free space during the pilot. Check actual capacity and compression before launching and retain original recordings.
 
 ## Execute in a fresh checkout of this research branch
 
@@ -92,6 +97,7 @@ do
 done
 .venv/bin/python followup.py score
 cat results/change_results.json
+head results/change_deck_loo.csv
 ```
 
 Extraction checks completed games and runs the [prefix audit](prefix_audit.py) on each unfinished recording. Each new phase gets a separate `data/<phase>_prefixes.json`, keeping the original study ledgers intact. A new kind of technical interruption can need a separate manual audit. Preserve and document any such case.

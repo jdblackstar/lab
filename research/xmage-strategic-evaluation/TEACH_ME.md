@@ -118,6 +118,14 @@ print(law[:22].sum())  # P(21 or fewer points out of 50) ≈ 0.02455
 
 The threshold .42 comes from running the script mirror on the **historical** 25 seeds. We noticed it after seeing those outcomes. This quantifies sensitivity to the sampled deals, with no preregistered test of whether the original sample was unusual.
 
+### Can simulation noise change a conclusion?
+
+Our [Q4T pilot](results/target_transfer.json) compared a forecasted change in score with the actual change across two peers. The paired t interval for the difference contained zero. The first 20,000 bootstrap refits gave a lower endpoint of +0.03 percentage points. Only 489/20,000, or 2.445%, landed at or below zero. A percentile interval cuts off 2.5% in each tail. That is close enough to check the computation.
+
+Each independent bootstrap draw gives a binary indicator for whether the estimate is nonpositive. If its probability is $r$, the standard error of the measured fraction over $B$ draws is $\sqrt{r(1-r)/B}$. At $r=.027$ and $B=20{,}000$ this is .00115. Our observed distance below the cutoff, .00055, was smaller than that. With [500,000 more draws](results/menu_deck.json) the fraction was 2.687%, with standard error .023 percentage points. The interval now started at −0.10 percentage points.
+
+Both calculations used exactly the same games. More draws improve the numerical resolution of an estimate based on the same data. They do nothing for the 40 independent peer shuffles or for a bad sampling model. Retain both runs, trust the decision rule you specified in advance and treat a result so close to zero as fragile.
+
 ## 4. Separate fit uncertainty from forecast performance
 
 Once a forecast has been frozen there are two legitimate questions.

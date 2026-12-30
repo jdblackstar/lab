@@ -83,7 +83,7 @@ def extreme(b, y, stop_b, stop_y):
     ]
 
 
-def assess(a, b, y, q):
+def assess(a, b, y, q, *, starts=(8101, change.START)):
     n, m = len(a), len(b)
     np.testing.assert_allclose(q, frozen(a, b)["predictions"], atol=1e-12, rtol=0)
     d = interaction(b, y)
@@ -106,8 +106,8 @@ def assess(a, b, y, q):
             interaction=omit(d)[i] if label == "peer" else d.mean(),
         )
         for label, start, series in (
-            ("script", 8101, gain(omit(a), b.mean(0), y.mean(0), n - 1, m)),
-            ("peer", change.START, gain(a.mean(0), omit(b), omit(y), n, m - 1)),
+            ("script", starts[0], gain(omit(a), b.mean(0), y.mean(0), n - 1, m)),
+            ("peer", starts[1], gain(a.mean(0), omit(b), omit(y), n, m - 1)),
         )
         for i, value in enumerate(series)
     ]
@@ -171,6 +171,27 @@ def replay_check(script, base, test, mask):
     )
 
 
+def bootstrap_precision(script, base, test):
+    """Monte Carlo check of the pilot's borderline percentile. No new games."""
+    from followup import project
+
+    n, m = len(script), len(base)
+    a, b, y = [x.mean(-1) for x in (script, base, test)]
+    sampling = []
+    for i in range(50):
+        wa = block_weights(n, 10000, RNG + 2100 + 2 * i)
+        wb = block_weights(m, 10000, RNG + 2101 + 2 * i)
+        sampling.append((wb @ y - project(wa @ a, wb @ b, n, m)).mean(-1))
+    z = np.concatenate(sampling)
+    fraction = np.mean(z <= 0)
+    return dict(
+        draws=len(z),
+        interval=ci(z),
+        nonpositive=fraction,
+        mcse=np.sqrt(fraction * (1 - fraction) / len(z)),
+    )
+
+
 def main(action):
     if not change.register():
         return
@@ -208,6 +229,7 @@ def main(action):
         )
     ]
     result["scalar_replay_check"] = replay_check(script, base, variant, mask)
+    result["scalar_bootstrap_precision"] = bootstrap_precision(script, base, variant)
     write_json(OUT / "menu_deck.json", result)
     write_csv(OUT / "menu_deck_loo.csv", loo)
 

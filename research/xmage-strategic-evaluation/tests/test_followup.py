@@ -155,6 +155,19 @@ def test_holdout_gate_and_cap_extremes(monkeypatch, tmp_path):
         "uncapped_range"
     ]
     np.testing.assert_allclose(bounds, [min(expected), max(expected)])
+    result = json.loads((tmp_path / "change_results.json").read_text())
+    diff = (data[f.TEST][2] - data[f.BASE][2]).mean((0, 1))
+    assert result["deck"]["interaction"]["mean"] == pytest.approx(
+        diff[:2].mean() - diff[2:].mean()
+    )
+    assert [
+        int(r["omitted"]) for r in common.csv_rows(tmp_path / "change_deck_loo.csv")
+    ] == [*range(15001, 15009), *range(20001, 20009)]
+    altered = json.loads(f.LOCK.read_text())
+    altered["deck"]["predictions"][0][0][0] += 0.01
+    f.LOCK.write_text(json.dumps(altered))
+    with pytest.raises(AssertionError):
+        f.run_analysis("score")
 
 
 def test_future_panels_require_their_own_complete_prefix_audit(tmp_path, monkeypatch):
