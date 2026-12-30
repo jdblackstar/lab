@@ -2,6 +2,7 @@
 
 from collections import Counter, deque
 from contextlib import ExitStack
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -20,13 +21,34 @@ from xmage_poc.verify import (  # noqa: E402
 )
 
 
-def check(path, loop=None):
+TORN = "ea6535d710870f5f58fd30bae7326f8457470bc681f301cd1b0ed9271d61dd4c"
+
+
+def check_partial(raw, view, obs):
+    """The VM was terminated while writing the view within an action record."""
+    assert len(raw) == 8192 and sha256(raw).hexdigest() == TORN
+    assert obs["decision"] == 255 and obs["player"] == SEATS[0]
+    assert [a["kind"] for a in obs["actions"]] == ["pass"]
+    assert json.loads(view) == obs
+    fields = dict(decision=255, state_sequence=256, actor=obs["player_id"])
+    header = (
+        json.dumps(fields, separators=(",", ":")).encode()[:-1] + b',"observation":'
+    )
+    assert len(header) < len(raw) < len(header) + len(view)
+    assert (header + view).startswith(raw)
+
+
+def check(path, loop=None, *, partial=False):
     internal = path / "internal"
     assert not (internal / "result.json").exists()
     manifest = json.loads((internal / "manifest.json").read_text())
     mode = manifest["recording_mode"]
     assert mode == "benchmark"
     ctl = json.loads((path / "model-controller.json").read_text())
+    torn = None
+    if partial:
+        assert loop is None and ctl["opponent"] == "self_play" and ctl["auto_forced"]
+        assert (manifest["seed"], manifest_role(manifest)) == (12006, 2)
     if loop is not None:
         assert manifest["seed"] == 5058 and manifest_role(manifest) == 2
         assert ctl["opponent"] == "scripted_v1" and ctl["pilot_seat"] == SEATS[0]
@@ -68,7 +90,13 @@ def check(path, loop=None):
             if state["turn"] == 1 and state["active_player"]:
                 assert who[state["active_player"]] == manifest["starting_player"]
             seat = who[event["actor"]]
-            act = next(decisions, None)
+            try:
+                act = next(decisions, None)
+            except json.JSONDecodeError as e:
+                if not partial or n != 255:
+                    raise
+                torn = e.doc.encode()
+                act = None
             if act is None and loop is not None:
                 # Manually stopped in an automatic opponent turn. The last
                 # script transcript is torn. No action or model reply is missing
@@ -84,6 +112,9 @@ def check(path, loop=None):
             )
             if act is None:
                 audit_observation(obs, state)
+                if partial:
+                    with (path / "players/player_a.jsonl").open("rb") as f:
+                        check_partial(torn, deque(f, maxlen=1).pop().rstrip(b"\n"), obs)
                 pending = True
             else:
                 assert act["state_sequence"] == n + 1 and act["observation"] == obs
@@ -103,7 +134,9 @@ def check(path, loop=None):
     count = audit_model_prompts(path, items, ctl)
     with (path / "model-prompts.jsonl").open() as f:
         last = json.loads(deque(f, maxlen=1).pop())
-    if loop is None:
+    if partial:
+        assert torn and n == 255 and last["decision"] == 249 and count == 39
+    elif loop is None:
         assert last["decision"] == len(items) == n
     else:
         assert count == 44 and last["decision"] == 428
@@ -113,7 +146,7 @@ def check(path, loop=None):
         actions=n - 1,
         states=n + 1,
         prompts=count,
-        unanswered=int(loop is None),
+        unanswered=int(loop is None and not partial),
     )
 
 
@@ -150,6 +183,14 @@ def reconcile(rows, phases):
                     actions = len(spec["indices"]) + 2 * spec["script_pairs"]
                     expected[key(phase, "script_loop", r) + (44, actions)] += 1
                     continue
+                if (phase, int(r["seed"]), int(r["role"])) == (
+                    "seatBK",
+                    12006,
+                    2,
+                ) and not int(r["unmatched"]):
+                    assert int(r["attempts"]) == 39 and not int(r["engine_result"])
+                    expected[key(phase, "partial_action", r) + (39, 254)] += 1
+                    continue
                 assert int(r["unmatched"]) == 1 and not int(r["engine_result"])
                 expected[
                     key(phase, "interrupted", r) + (int(r["attempts"]) + 1, None)
@@ -170,7 +211,7 @@ def audit_phases(phases):
     """Audit only the named, already extracted ledgers and their recordings."""
     result = []
     for phase in phases:
-        for folder, _ in segments(phase):
+        for folder, plan in segments(phase):
             top = PRIVATE / folder
             paths = [
                 p
@@ -189,7 +230,11 @@ def audit_phases(phases):
                     assert kind == "interrupted"
                     kind = "prestart"
                     row = dict(
-                        **prestart(path), actions=0, states=0, prompts=0, unanswered=0
+                        **prestart(path, "self_play" if plan[1] else "scripted_v1"),
+                        actions=0,
+                        states=0,
+                        prompts=0,
+                        unanswered=0,
                     )
                 elif phase == "calk" and kind == "interrupted":
                     from script_loop import Loop, FILE
@@ -203,6 +248,12 @@ def audit_phases(phases):
                         with FILE.open("x") as f:
                             f.write(json.dumps(info) + "\n")
                     kind = "script_loop"
+                elif phase == "seatBK" and kind == "interrupted":
+                    manifest = json.loads((path / "internal/manifest.json").read_text())
+                    partial = (manifest["seed"], manifest_role(manifest)) == (12006, 2)
+                    row = check(path, partial=partial)
+                    if partial:
+                        kind = "partial_action"
                 else:
                     row = check(path)
                 result.append(dict(phase=phase, kind=kind, **row))

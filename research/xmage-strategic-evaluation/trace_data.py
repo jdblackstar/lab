@@ -105,11 +105,12 @@ def manifest_role(info):
     return 2 * int(color == "Red") + int(info["starting_player"] == SEATS[1])
 
 
-def prestart(path):
+def prestart(path, opponent="scripted_v1"):
     """Verify the launch metadata if the JVM never wrote a first state."""
     assert not (path / "internal").exists() and not list(path.rglob("*.jsonl"))
     ctl = json.loads((path / "model-controller.json").read_text())
-    assert ctl["pilot_seat"] == SEATS[0] and ctl["opponent"] == "scripted_v1"
+    assert opponent in ("scripted_v1", "self_play")
+    assert ctl["pilot_seat"] == SEATS[0] and ctl["opponent"] == opponent
     order = (ctl["pilot_deck"], ctl["opponent_deck"])
     assert set(order) == {"deck_a", "deck_b"}
     files = {"deck_a": "white.txt", "deck_b": "red.txt"}
@@ -122,7 +123,7 @@ def prestart(path):
     return dict(seed=ctl["seed"], role=2 * int(order[0] == "deck_b") + draw)
 
 
-def interrupted(top, retained, sent):
+def interrupted(top, retained, sent, opponent="scripted_v1"):
     """Account for every duplicate attempt separately after a native resume."""
     extra = set((top / "games").iterdir()) - retained
     if extra and not any((top / "eval/monitors").glob("file.attempt_*")):
@@ -133,7 +134,7 @@ def interrupted(top, retained, sent):
             info = json.loads((path / "internal/manifest.json").read_text())
             cell = dict(seed=info["seed"], role=manifest_role(info))
         else:
-            cell = prestart(path)
+            cell = prestart(path, opponent)
         used, unused = (
             prompts(path, sent) if (path / "model-prompts.jsonl").exists() else ({}, {})
         )
@@ -364,7 +365,7 @@ def batch(phase, plan):
         retained.add(Path(record["traces"][0]["info"]["recording_path"]))
         rows.append(extract(record, plan, top, sent))
     assert not index and len(retained) == 4 * n
-    extras = interrupted(top, retained, sent)
+    extras = interrupted(top, retained, sent, "self_play" if plan[1] else "scripted_v1")
 
     def key(r):
         return (r["seed"], r["role"])

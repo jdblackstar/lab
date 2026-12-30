@@ -168,3 +168,58 @@ def test_startup_loss_has_decks_and_no_recorded_decisions(tmp_path, monkeypatch)
     (players / "player_a.jsonl").touch()
     with pytest.raises(AssertionError):
         interrupted(tmp_path, set(), {})
+
+
+def test_partial_automatic_action_checks_raw_prefix_and_no_pending_reply(
+    tmp_path, monkeypatch
+):
+    import prefix_audit as audit
+    from common import write_csv
+
+    view = dict(
+        decision=255,
+        player="player_a",
+        player_id="synthetic",
+        actions=[dict(kind="pass")],
+        board="a" * 9000,
+    )
+    encoded = json.dumps(view).encode()
+    header = (
+        json.dumps(
+            dict(decision=255, state_sequence=256, actor="synthetic"),
+            separators=(",", ":"),
+        ).encode()[:-1]
+        + b',"observation":'
+    )
+    part = (header + encoded)[:8192]
+    monkeypatch.setattr(audit, "TORN", sha256(part).hexdigest())
+    audit.check_partial(part, encoded, view)
+    wrong = dict(view, board="b" * 9000)
+    with pytest.raises(AssertionError):
+        audit.check_partial(part, json.dumps(wrong).encode(), wrong)
+    with pytest.raises(AssertionError):
+        audit.check_partial(part[:-1], encoded, view)
+
+    monkeypatch.setattr(audit, "DATA", tmp_path)
+    write_csv(tmp_path / "seatBK.csv", [dict(forfeit=0)])
+    extra = dict(seed=12006, role=2, unmatched=0, attempts=39, engine_result=0)
+    write_csv(tmp_path / "seatBK_interrupted.csv", [extra])
+    row = dict(
+        phase="seatBK",
+        kind="partial_action",
+        seed=12006,
+        role=2,
+        unanswered=0,
+        states=256,
+        actions=254,
+        prompts=39,
+    )
+    audit.reconcile([row], ["seatBK"])
+    for change in [
+        dict(actions=255, states=257),
+        dict(unanswered=1),
+        dict(kind="interrupted", unanswered=1),
+        dict(prompts=40),
+    ]:
+        with pytest.raises(AssertionError):
+            audit.reconcile([row | change], ["seatBK"])
