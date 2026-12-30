@@ -25,10 +25,13 @@ def contrasts(a1, b1, a2, b2):
 
 def summarize(d):
     weights = block_weights(len(d["gap"]), 50000, RNG + 601)
+    # The support is fixed by the contrast, including when all sampled gaps
+    # happen to be nonnegative. Disagreement rates alone have lower bound 0.
+    signed = {"gap", "square", "excess", "first_gap", "repeat_gap", "repeat_change"}
     rows = []
     for k, x in d.items():
         omit = (x.sum() - x) / (len(x) - 1)
-        low = -1 if k in ("gap", "square", "excess") else 0
+        low = -1 if k in signed else 0
         region = low + (1 - low) * np.array(bounded((x - low) / (1 - low)))
         lo, hi = ci(weights @ x) if np.ptp(x) > 1e-14 else ("", "")
         rows.append(

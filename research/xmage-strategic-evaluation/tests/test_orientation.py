@@ -71,6 +71,28 @@ def test_paired_gap_and_cap_extremes():
     assert report["cross"] == 0 and report["cross_distinct_shuffles"] > 0.3
 
 
+def test_signed_repeat_differences_use_both_endpoints_even_if_positive():
+    from payoffs import bounded
+
+    a, b, c, d = np.random.default_rng(441).binomial(1, 0.5, (4, 40, 2, 4))
+    for arms in [(a, b, c, d), (a, a * 0, np.ones_like(c), d)]:
+        rows, _ = study.repeated(*arms)
+        record = {r["statistic"]: r for r in rows}
+        x, y, z, q = arms
+        for key, difference in [
+            ("first_gap", x - y),
+            ("repeat_gap", z - q),
+            ("repeat_change", (z + q - x - y) / 2),
+        ]:
+            r = record[key]
+            assert r["estimate"] == pytest.approx(difference.mean())
+            values = difference.mean((1, 2))
+            np.testing.assert_allclose(
+                [r["bounded_lo"], r["bounded_hi"]],
+                2 * np.array(bounded((values + 1) / 2)) - 1,
+            )
+
+
 def test_reversed_orientation_repeats_and_omissions(monkeypatch, tmp_path):
     import model_choice
     import integrity
