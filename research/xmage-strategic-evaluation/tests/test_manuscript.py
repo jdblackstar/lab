@@ -511,3 +511,18 @@ def test_common_block_losses_and_equal_seat_costs():
             rtol=0,
         )
         assert abs(float(mae.split()[0]) - 100 * float(row["mae"])) <= 0.05001
+
+
+def test_historical_row_dominance_does_not_identify_direct_score():
+    """Sharp endpoints for the illustrative *exact* script rates in the tutorial."""
+    from historical import load
+
+    p = load()[2].mean((0, 2))[::-1]
+    np.testing.assert_allclose(p, [0.96, 0.90, 0.80, 0.73])
+    for q in (0.499, 0.50, 0.96, 0.961):
+        mat = np.full((5, 5), 0.5)
+        mat[0, 1:4], mat[1:4, 0] = q, 1 - q
+        mat[:4, 4], mat[4, :4] = p, 1 - p
+        np.testing.assert_allclose(mat + mat.T, 1)
+        assert bool((np.diff(mat, axis=0) <= 0).all()) == (0.5 <= q <= p[0])
+    assert np.isclose((p[0] - 0.5) / 2, 0.23)

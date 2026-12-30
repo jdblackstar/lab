@@ -590,3 +590,8 @@ At 04:50:41 I restarted `./local.sh formats.py run --resume formatT`. At 04:51:0
 
 Recomputed each row of the full-data [direct transfer table](results/local_transfer.csv) from its own 48 or 64 blocks. The primary uniquely meets the ±10 pp agreement rule, no outright misses after the paired and practical tests. For the six-edge aggregate I recomputed game Brier, log loss and balanced absolute errors from the pregame files and the 48 shared direct blocks. The scalar Brier was .18222, individual roles .17866, matched strength .19033. The script pool was competitive on the [equal-budget split](results/allocation.csv). Multiple shared rivals at the same seat count made Brier worse by .00721 [joint −.00390, .02213] on that split. No majority cycle or fixed-role four-cycle was observed. The top local model pair differed by two wins in 192 games. All 114 operational stops are in the results. Added tests checking these tables and the 144,051 retained direct calls. The wording “remaining 64” in the report refers to the last 16 primary blocks outside the common 48.
 
+
+### 04:55 · What a perfect measurement could resolve
+
+Added a deterministic [construction](TEACH_ME.md#how-much-does-a-ranking-buy) and checked its endpoint matrices directly against the published scores. If the script rates are taken as exact, the sharp S55–H55 range under row dominance is .50–.96. Under mere majority ordering it is 0–1. These are assumption checks on hypothetical tables, without any extra model observations.
+

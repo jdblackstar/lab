@@ -60,6 +60,17 @@ $$
 
 The strengths cancel. This is an overidentifying constraint, a measurable claim the data can contradict. In a connected graph with v players and e observed pairings, there are $e-v+1$ independent log-odds constraints. A spanning tree uses v−1 edges to fit differences. Every extra edge closes a loop. Adding a thousand more games along existing spokes affects the noise of their estimates and leaves the number of checks at zero.
 
+### How much does a ranking buy?
+
+Imagine the four observed Claude scores are exact and will never drift. Make a five-by-five table, with S55, H55, S45, H45 and the script in that order. Write .96, .90, .80 and .73 down the last column. Put .5 on the diagonal and fill each reverse entry by subtracting from one. Six entries are still free.
+
+* If all you require is an acyclic majority, either of the two top models can win their meeting with **any** probability. Put the winner first, put the remaining models in any order above the script, and give each earlier model a majority on the remaining free pairs.
+* If each earlier row must be at least as good as every later row against **every** opponent, the last column forces the displayed order. Write $q$ for S55 over H55. In the H55 column S55 must do at least as well as H55 against itself, so $q\ge .5$. In the S55 column H55 must do at least as well as the script, so $1-q\ge .04$.
+
+To see why this is the entire range, make S55 score the same $q$ against each other Claude and let the three others tie each other. Inspect the columns. For every $q$ from .5 to .96 they decrease or stay level from top to bottom. The [test](tests/test_manuscript.py) checks both endpoints. Every intermediate table is a weighted average of them. Mixing two tables satisfying the same linear inequalities preserves those inequalities.
+
+Even a forecaster who always predicts the midpoint .73 can miss by .23. Any other forecast does worse at one endpoint. This is an **identification** problem. No amount of extra precision on the measured rates can distinguish those two tables. Buying a direct matchup, or supplying a defensible quantitative relationship such as BT, changes the information available.
+
 ## 3. Decide what can fail together
 
 An infrastructure engineer would hesitate to count requests that all saw the same regional outage as independent evidence about availability. Here the common event is a shuffle. Pairing is valuable because opposing controllers encounter the same difficult deals. It is dangerous if the error bars count those repeated deals as independent draws from the deck.
