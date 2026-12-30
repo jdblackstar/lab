@@ -219,6 +219,19 @@ The [cancellation experiment](results/cancel.json) is like replaying the same HT
 
 There is also a denominator trap. Some shuffles supplied three eligible decisions and others four. A mean of the per-shuffle rates gives every shuffle equal influence. We specified equal influence per eligible decision. For a bootstrap replicate, sample the shuffle IDs together with all their decisions, sum the paired differences and divide by that replicate's number of decisions. Dividing by the original 240 in every draw would treat a variable denominator as a constant.
 
+### When should a faster controller win the comparison?
+
+In [actual game play](results/format_extension.json) the new target format stopped the cast/cancel repetitions. Across 512 trials it used 21,090 replies to win 219 games. Its predecessor used 26,813 to win 225. Imagine valuing a model call at $\lambda$ expected wins. For example, saving a thousand calls might let the system deliver one more win elsewhere. The estimated change in utility per game is
+
+$$
+\frac{219-225-\lambda(21{,}090-26{,}813)}{512}
+=\frac{-6+5{,}723\lambda}{512}.
+$$
+
+At zero call cost the point estimate favors the old controller. Above $6/5{,}723$ wins per call, about 1.05 wins per thousand, it favors the new one. These are the same observations. We changed the decision. Our adoption rule considered only score on the first half, and we kept that decision fixed.
+
+This crossover is an illustration. The interval for the score change crosses zero. Calls differ in cost, and a service should include failed attempts, retries and latency in its accounting. To evaluate a real deployment rule, fix the conversion beforehand, use actual measured resource costs, and resample the complete paired **utility difference** per seed. Comparing two separate confidence intervals for wins and cost would discard how those quantities vary together.
+
 ## 6. Inspect the whole graph before saying “cycle”
 
 Consider three **illustrative** sets of balanced win probabilities. Assume P(B,A) = 1−P(A,B). All entries are exact in this thought experiment.
@@ -358,7 +371,7 @@ Try these before reading the answer key.
 2. How can deleting any one seed leave an ordering unchanged while a bootstrap interval crosses .5?
 3. When is it correct to condition on a frozen forecast? When do you have to resample the calibration panel too?
 4. Give a one-dimensional explanation for a 15 pp marginal BT miss. What additional evidence would challenge even this explanation?
-5. What exactly did the 3,528 local decision calls establish? What additional randomization would be needed to estimate their effect on winning?
+5. What exactly did the 3,528 replies in the [first action probe](PROBE.md) establish? What additional randomization would be needed to estimate their effect on winning?
 6. Suppose a new policy gains 12 pp against the script and 2 pp against the population, with intervals [6, 18] and [−2, 6]. Which claims are defensible?
 7. Why could a measured maximin mixture change after one new opponent is added, even with infinitely many games among the original players?
 8. What data do you need to distinguish a model that loses too often from a controller that exhausts its budget too often?
