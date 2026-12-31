@@ -397,7 +397,21 @@ Both Red pilots won more often from B. Each also faced a different White **seat*
 
 <!-- seat_name_result -->
 
-<!-- rival_results -->
+### Would the script have picked the right player against Phi?
+
+The script favored Q4 over Q1K by seven points against itself. It implied a **+4.59 pp** advantage for Q4 against Phi. The first tournament instead gave −5.73 pp. This was the only adverse comparison of twelve and it put Q4 in A but Q1K in B. The [retest](RIVAL.md) used the first 32 new shuffles in both seats for all three pairs, including only the first pass for each. We added 256 games and reused 512 already scheduled, with no extra independent shuffles from the reuse.
+
+| Pair | First named in A / 128 | First named in B / 128 | Balanced score | Stops / 256 |
+|---|---:|---:|---:|---:|
+| Q4–Q1K | 57 | 71 | .500 | 14 |
+| Q4–Phi | 88 | 95 | .715 | 49 |
+| Q1K–Phi | 94 | 98 | .750 | 40 |
+
+The script favorite trailed by 6 wins in A and 3 in B. That is **−3.52 pp** [paired t −10.95, +3.92], p = .343, bootstrap [−10.55, +3.52]. The direction repeated. Neither an important cost nor safety within 5 pp is established. Every [single deletion](results/rival_loo.csv) left a deficit, 1.61–5.24 pp, and removing the one shuffle with a technical replay against Phi gives −3.63. The original unmatched seat comparison gives −7.81 here, reversing both seats gives +.78. Stops exceed 10% on both comparisons against Phi. Even the sample gap could range from −16.41 to +18.36 pp if they could go either way, or up to +18.75 allowing the technical replacement to change as well.
+
+**Two references, opposite forecasts, exact tie.** The original head-to-head rate smoothed to .495 for Q4 against Q1K. The script implied .571. Using the old Phi results alone implied .418. Neither indirect route was especially close to the fresh 128–128 result. The [frozen rematch forecast](results/rival_forecasts.json) scored .2500 Brier and .6932 log loss, versus .2550 and .7033 via the script, .2567 and .7067 via Phi. Its Brier gains were .0050 [−.0037, +.0137] and .0067 [−.0021, +.0155] by paired t. The direction agreed with the forecast, with neither advantage clearly resolved.
+
+If we estimate both players’ odds against Phi from the **new** shuffles, the same BT calculation implies .455 for Q4 over Q1K. The resulting discrepancy is +4.45 pp [joint bootstrap −6.37, +14.58]. This last check refits on shared shuffles. It tests consistency of the three edges within a sample. These are rematches of known pairs. [Results](results/rival.json)
 
 ### What changes when only the interface changes?
 

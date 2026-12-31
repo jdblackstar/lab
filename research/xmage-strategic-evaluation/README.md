@@ -33,7 +33,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
 | Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md), [frozen forecasts](results/seat_forecasts.json), [swaps](results/seat_results.json), [repeats](results/seat_repeats.csv) and [player choices](results/seat_targets.csv) |
 | Can the actor's displayed name affect a target choice? | [Factorial design](SEAT_NAMES.md), [eligible Red games](data/name_cases.csv), [checks](name_probe.py) |
-| Does the script's top model lose to a rival on the same schedule? | [Seat-balanced choice against Phi](RIVAL.md) and [predictions from the first tournament](results/rival_forecasts.json) |
+| Does the script's top model lose to a rival on the same schedule? | [Seat-balanced choice against Phi](RIVAL.md), [predictions from the first tournament](results/rival_forecasts.json), [retest](results/rival.json) and [omissions](results/rival_loo.csv) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
 | What score range could the fitted scalar predict? | [Hypothetical future samples](results/local_future.csv) and [power scenarios using the local calibration](results/local_power.csv) |
 | Is the rating just identifying simple failures? | [Roster sensitivity](results/local_rosters.csv), [paired combat design](TACTIC.md) and [engine checks](tactic_sources.py) |

@@ -881,3 +881,11 @@ Recomputed [the first swaps](results/seat_results.json) and [the planned repeats
 ### 02:46–02:47 · First Q1K–Phi orientation
 
 [Q1K in A](data/rivalA.csv) finished at 02:46:50, 128 indexed games, 19 token stops, 15,349 replies, zero invalid or failed calls. The phase took 4,379 runner seconds and 4,385 elapsed, 12,163,360,787 logical bytes. Extraction passed. SHA-256 `0adbebf03a3d995ffee429e4ddceffb9cffb8d1f78f3ac8bc34b0559122a683a`. The reverse pass started immediately. No matchup analysis on the partial sample.
+
+### 04:04–04:05 · The shared reference changes the favorite
+
+The [reverse pass](data/rivalB.csv) completed at 04:04:29 after 4,654 runner seconds and 4,659 elapsed. Used 13,024,647,348 logical bytes and 15,994 responses. No technical or invalid replies. Phi in A won 30, Q1K in B 98. All 21 stops were Phi's. Scored SHA-256 `6f2171273c41edde0b298a70b896f6441bdd0e8a3fc843f5c0afdb9b1bfa6580`. In the first pass Q1K won 94, Phi 34, with three Q1K and 16 Phi input stops.
+
+With both orientations available, [the locked 32-shuffle comparison](results/rival.json) gave 128/256 Q4–Q1K, 183/256 Q4–Phi and 192/256 Q1K–Phi. The choice of Q4 based on script play cost 3.52 pp in the sample vs the predicted 4.59 pp benefit. Paired t 95% [−10.95, +3.92], p = .343. Fixed choice **inconclusive**. The average omitting any one shuffle stays negative but caps permit either direction. Old direct, script, and Phi forecasts scored .25003, .25503 and .25671 Brier respectively on Q4–Q1K, as ordered by the point prediction for direct vs either alternative. Both paired gain intervals span zero. Refitting the Phi route gives a +4.45 pp gap [−6.37, +14.58] with joint seed resampling. No new pair or extra ranking test implied.
+
+Checked all 87 fixed menus and 696 requests per controller. Started the player-name probe at 04:04:36, before its cutoff and after the scheduled games.
