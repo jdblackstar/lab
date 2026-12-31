@@ -141,6 +141,9 @@ def rebuild(tmp, *, baseline=False):
         if (work / "data/layout_test.csv").is_file():
             run("layout_scores.py")
             run("schedule.py")
+        elif (work / "data/layout_fit.csv").is_file():
+            # The choice file is committed before test games begin.
+            run("layout.py", "freeze")
         run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")
