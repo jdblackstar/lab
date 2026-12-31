@@ -42,7 +42,7 @@ def repeats(steps):
     return start + 1, (stop - start) // 2
 
 
-def check(job, path):
+def check(job, path, make_match=Match):
     internal = path / "internal"
     assert not (internal / "result.json").exists()
     m = json.loads((internal / "manifest.json").read_text())
@@ -50,7 +50,7 @@ def check(job, path):
     assert m["recording_mode"] == "benchmark" and set(m["players"]) == set(
         m["bridge_players"]
     )
-    trial = Match(job)
+    trial = make_match(job)
     first_stop = None
     steps = []
     digest = sha256()
@@ -123,6 +123,8 @@ def check(job, path):
     for side, policy in trial.players.items():
         result[side + "_calls"] = policy.calls if policy else 0
         result[side + "_fallback"] = policy.fallbacks if policy else 0
+    if hasattr(trial, "decisions"):
+        result["choices"] = trial.decisions()
     return result
 
 
