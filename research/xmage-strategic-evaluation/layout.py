@@ -1,19 +1,15 @@
 """Run LAYOUT.md with the frozen Q1K frequencies. No model responses."""
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
-import csv
 from hashlib import sha256
 import json
-from multiprocessing import get_context
 from pathlib import Path
 from random import Random
-from time import monotonic
 
-from common import DATA, HERE, OUT, RNG, csv_rows, write_csv, write_json
+from common import DATA, HERE, OUT, RNG, csv_rows, write_json
 from menu_matches import key, source
 from menu_policy import PRIVATE, SEATS, Policy, first, signature
-from menu_stalls import check
+from control_batch import run
 from arena import FIELDS, play
 from policies import REFERENCES, SCRIPT, STYLES, Controller
 
@@ -175,7 +171,7 @@ def path_for(stage, smoke=False):
 
 def spec(stage, live=False):
     m = source(live=live)
-    files = [Path(__file__), HERE / "menu_stalls.py"]
+    files = [Path(__file__), HERE / "menu_stalls.py", HERE / "control_batch.py"]
     if stage == "test":
         files.append(CHOICE)
     m["control"].update({p.name: sha256(p.read_bytes()).hexdigest() for p in files})
@@ -248,64 +244,9 @@ def collect(stage, workers, smoke=False):
     rows = read(stage, smoke, partial=True)
     cases = {key(r) for r in rows}
     jobs = [j for j in plan(stage, smoke) if j not in cases]
-    pending = {}
-    if log.exists():
-        for line in log.read_text().splitlines():
-            record = json.loads(line)
-            job = tuple(record["job"])
-            if record["error"][1].endswith("RuntimeError: Too many prompts\n"):
-                assert job not in pending
-                pending[job] = record["error"]
-        jobs = [j for j in jobs if j not in pending]
-    start = monotonic()
-    if jobs:
-        with (
-            f.open("a", newline="") as stream,
-            ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool,
-        ):
-            writer = None
-            for i, (r, error) in enumerate(pool.map(fixture, jobs), 1):
-                if error:
-                    with log.open("a") as record:
-                        print(json.dumps(dict(job=r, error=error)), file=record)
-                    if not error[1].endswith("RuntimeError: Too many prompts\n"):
-                        raise RuntimeError(f"technical failure on {r}, inspect {log}")
-                    pending[r] = error
-                else:
-                    if writer is None:
-                        writer = csv.DictWriter(
-                            stream, fieldnames=list(r), lineterminator="\n"
-                        )
-                        if not stream.tell():
-                            writer.writeheader()
-                    writer.writerow(r)
-                    stream.flush()
-                if i in (1, workers, len(jobs)) or i % 100 == 0:
-                    print(
-                        stage,
-                        i,
-                        "of",
-                        len(jobs),
-                        "pending stalls",
-                        len(pending),
-                        "s/game",
-                        round((monotonic() - start) / i, 3),
-                        flush=True,
-                    )
-    if pending:
-        stops = []
-        for job, (folder, _) in sorted(pending.items()):
-            folder = Path(folder)
-            assert folder.resolve().parent == (PRIVATE / "errors").resolve()
-            stops.append(check(job, folder, Trial))
-        if stalled.exists():
-            assert csv_rows(stalled) == [
-                {k: str(v) for k, v in r.items()} for r in stops
-            ]
-        else:
-            write_csv(stalled, stops)
+    pending = run(f, jobs, workers, fixture, Trial)
     rows = read(stage, smoke)
-    assert {key(r) for r in rows if "score" not in r} == pending.keys()
+    assert {key(r) for r in rows if "score" not in r} == pending
     print(
         "verified",
         len(rows) - len(pending),

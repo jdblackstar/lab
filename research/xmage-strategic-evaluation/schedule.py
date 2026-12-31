@@ -1,6 +1,6 @@
 """One census across the original tournaments and all frequency-table controls."""
 
-from common import OUT, csv_rows, write_csv
+from common import DATA, OUT, csv_rows, write_csv
 
 
 def original(records):
@@ -91,6 +91,10 @@ def main():
         series[stage] = control(games + stalled)
     for phase in ("fit", "test"):
         series["layout_" + phase] = control(layouts(phase))
+    if (DATA / "timing_games.csv").is_file():
+        from timing_games import read as timing
+
+        series["timing"] = control(timing())
     write_csv(OUT / "schedule.csv", census(series))
 
 
