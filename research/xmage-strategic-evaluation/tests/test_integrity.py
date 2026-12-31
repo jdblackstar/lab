@@ -201,3 +201,26 @@ def test_final_budgets_and_coverage_join():
     tail = csv_rows(DATA / "menu_tail.csv")
     assert len(tail) == 28
     assert all(int(r["allocations"]) for r in tail if r["kind"] == "reply")
+
+
+def test_live_fit_manifest_works_without_the_offline_statistics_environment():
+    """Collection can finish in the XMage project's NumPy-only environment."""
+    import subprocess
+    import sys
+    from common import HERE
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+sys.modules['scipy'] = None
+from imitation import freeze, TRAINING
+assert TRAINING.is_file()
+freeze()
+""",
+        ],
+        cwd=HERE,
+        check=True,
+    )
