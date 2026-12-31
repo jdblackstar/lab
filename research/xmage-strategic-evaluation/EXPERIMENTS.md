@@ -1315,3 +1315,11 @@ Four practice Raid games and their replays matched at 14:34:40. The 768 recorded
 ### 14:36 · Game counts before the casting comparison
 
 Regenerated [the schedule](results/schedule.csv) and independently [counted the raw rows](tests/test_schedule.py), including every nonterminal game on each schedule exactly once. At this checkpoint, before timing, 115,272 scheduled and 114,846 terminal audits. Of those audits, six followed a limit. A further 410 limit losses had only a verified prefix. Sixteen histories had neither a limit nor a terminal score. Across schedules there were 1,250 distinct shuffle seeds. The 5,156 local games used 296 nonpilot seeds and one pilot seed. The creation of 768 replay records must not add to these totals.
+
+### 14:49:12–14:49:24 · Recover Raid's timing flag
+
+All 256 training replays and 512 test replays reproduced every field of their retained Raid rows, including the prior action counts and outcomes. New [training counts](data/casting_Raid_fit.csv) SHA-256 `0878404fb1012b1f605f9eb80ebfd8cf794cf33779ca0008e17f35869c51d6d4`, [test counts](data/casting_Raid_test.csv) `fafb185b3c21e0fc4b39a9c861430ac6f44f33fbf14a89f61a937ef21d147292`. At 14:49:23, summing out the extra bit reproduced all 41 training and 50 test entries, 7,807 and 16,057 decisions respectively. Repeated the same checks for Q4, 52 and 64 entries, 4,972 and 9,920 decisions. A decision needs at least two available actions, at least one of them a cast. The tables for play use only the training entries. Began 24 new practice games on seed 99302 at 14:49:24.
+
+### 14:49:57–14:50:00 · Freeze the timing comparison
+
+All 24 practice games had terminal audits and no other errors. The [manifest](data/timing_games.json) for 6,144 new games was frozen at 14:50:00. SHA-256 `9375c9a22ffed3866ed2054b5c78670d53de29a55146d029d52d10853d613841`. No games under these rules on the main sample yet. This is a check on previously measured deals with a feature selected after inspecting earlier results. The [fixed decision](TIMING.md) compares the sampled Raid imitation with and without the bit. The separate modal arms check whether picking a most frequent action helps.
