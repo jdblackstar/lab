@@ -210,3 +210,36 @@ def test_first_loss_replays():
         "Shock",
         "2",
     )
+
+
+def test_complete_recheck_of_all_single_hit_changes():
+    raw, _ = recount("redirect")
+    revised, gains = recount("redirect_normalized")
+    assert len(gains) == 7 and len({game(r) for r in gains}) == 4
+    assert {int(r["decision"]) for r in gains if game(r) == ("seatBK", 12030, 2)} == {
+        9,
+        230,
+    }
+    before = {decision(r): r for r in raw}
+    assert all(r["phase"] == "seatBK" for r in gains)
+    assert all(r["status"] == "terminal" for r in revised if int(r["decision"]) == 0)
+    assert sum(r["status"] == "terminal" for r in raw) == 188
+    assert all(
+        before[decision(r)] == r
+        for r in revised
+        if before[decision(r)]["status"] == "terminal"
+    )
+    assert Counter(
+        (before[decision(r)]["status"], r["status"])
+        for r in revised
+        if r != before[decision(r)]
+    ) == {
+        ("control", "terminal"): 6,
+        ("projection", "terminal"): 13,
+        ("control", "exhausted"): 14,
+    }
+    assert Counter(r["status"] for r in revised if int(r["decision"])) == {
+        "terminal": 101,
+        "projection": 1,
+        "exhausted": 72,
+    }

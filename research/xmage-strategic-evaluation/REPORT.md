@@ -474,7 +474,16 @@ Both Red pilots won more often from B. Each also faced a different White **seat*
 
 That [check](results/damage.csv) confirmed **190 of 202** self-targets, costing **398 life in 117 games**. There were 111 Pyromancer hits, 61 Shocks and 18 Lightning Strikes. Three ended the game immediately in defeat, at one or two life before the hit, on 12007, 12030 and 12036. All three were in the second A pass. The other 12 choices failed at least one check. We leave them unattributed. We also confirmed 283 of the 297 hits aimed at Q4.
 
-<!-- fixed_moves -->
+**Could one choice change the winner?** Among audited finishes there were 174 confirmed self-hits in 106 games, of which 74 were losses. For each hit we [restarted XMage](REDIRECT.md), changed that single target to the opposing player and sent the other recorded actions at the same indices. We checked the ordered choices, cards and public conditions, including the expected differences in both life totals. Each game also needed an unmodified replay matching the winner and length.
+
+| Pass | Controls matched / 106 | Changes yielding a result / 174 | Same winner | Loss to win | Games with a flip | Unresolved changes |
+|---|---:|---:|---:|---:|---:|---:|
+| [Original comparison](results/redirect.json) | 93 | 95 | 90 | 5 | 3 | 79 |
+| [Ignore verified temporary IDs in allocation labels](results/redirect_normalized.json) | 106 | 101 | 94 | 7 | 4 | 73 |
+
+I had compared raw allocation labels, which can embed temporary object IDs. All [13 failed controls](data/redirect_labels.csv) stopped on those menus. I kept the first results and reran **every** game and change, normalizing only verified public references and retaining order, amounts, card characteristics and ownership. All 188 previously completed controls and changed games reproduced exactly. No flip went the other way. Of the 73 unresolved changes, 72 used up all recorded moves in games that had originally been losses. One encountered a different observation. Restricting attention to completed replays would select heavily by outcome.
+
+All seven wins came later. On **12027**, Q1K as Red on the play aimed three Pyromancer triggers at itself. Changing **any one** of decisions 49, 103 or 300 in a separate replay turned its loss at 474 into a win at 443. On **12030**, even redirecting a turn-one Shock at decision 9 changed the winner in the second check. These are demonstrations on four selected histories, all in seat A on the first draw. A live model would see changed life totals and could make different later choices. The replays cannot estimate the win rate of a repaired policy. [Every changed decision](data/redirect_normalized.csv)
 
 **Test on fixed observations.** Before inspecting any repeated games, I [locked a probe](SEAT_NAMES.md) on earlier Q1K games against the script and Q4. Among 224 Red games there were 217 audited finishes. In 147 we found a menu whose only choices were the two players. I verified the same-turn Viashino Pyromancer cast and the ability to deal two damage. I chose the first eligible position per game, then one per shuffle, preferring Red on the play. On the [87 selected positions](data/name_cases.csv) Q1K had chosen itself 41/55 times in A and 0/32 in B. The two samples differ in both opponent and shuffle.
 

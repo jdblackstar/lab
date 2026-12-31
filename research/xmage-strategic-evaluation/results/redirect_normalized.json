@@ -1,0 +1,42 @@
+{
+  "cohort": {
+    "self": 202,
+    "confirmed": 190,
+    "legal": 190,
+    "audited": 174,
+    "games": 106
+  },
+  "controls": {
+    "terminal": 106
+  },
+  "redirected": {
+    "exhausted": 72,
+    "terminal": 101,
+    "projection": 1
+  },
+  "original_losses": 74,
+  "outcomes": {
+    "unresolved": {
+      "decisions": 73,
+      "games": 44
+    },
+    "unchanged": {
+      "decisions": 94,
+      "games": 61
+    },
+    "gain": {
+      "decisions": 7,
+      "games": 4
+    }
+  },
+  "previous_mismatches": {
+    "MULTI_AMOUNT": 13,
+    "SELECT": 1
+  },
+  "agreement": {
+    "terminal": 188,
+    "terminal_reproduced": 188,
+    "same_row": 247,
+    "new_terminal": 19
+  }
+}
