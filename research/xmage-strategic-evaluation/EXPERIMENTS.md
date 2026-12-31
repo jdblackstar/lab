@@ -921,3 +921,11 @@ Started full CPU verification at 04:35:23. This includes re-running the engine v
 In all 320 games where Q1K was Red opposite Q4 on 12001–12040 there were 499 choices targeting a player, all offering both players. The [resolution check](results/damage.csv) confirmed 190/202 self-hits and 283/297 opposing hits. Confirmed self-damage totaled 398 in 117 games, from 111 Pyromancers, 61 Shocks and 18 Lightning Strikes. Three ended the game immediately as losses on 12007, 12030 and 12036. The strict rule left 12 self-targets unresolved. SHA-256 `abfeb7c05bcbe13b779b1575a2472c19189b792dc7083b70b8a670d772169ff4`. Restricting to audited finishes left 174 self-hits across 106 games. Controlled replays started at 04:36:30.
 
 The new [control policies](menu_policy.py) in `2193610` recovered all 57,080 model actions in the four calibration phases. Table sizes 88, 50, 142 and 91 distinct lists plus mulligan indicator for Q4, Q1, Phi and Q1K respectively. SHA-256 `996e4058039a62c36de5a892558ea9a8a4a0740b78bdfb2467312952ececc277`. Four tests passed. At 04:37:56 started the 32-game smoke on 99081–99082.
+
+### 04:39 · Menu control launched
+
+The separate engineering run completed at 04:39:44, 32 audits and 20,280 actions, no stops or errors. The live and offline manifest checks agree. At 04:39:52 after `87687ab`, launched `./local.sh menu_matches.py --workers 8` with [frozen frequencies](data/action_counts.csv). A reproducible shuffle interleaves the two comparison samples. The outcome analysis will follow collection. I will not tune the policy or sample to early results.
+
+### 04:42 · Check actual opportunities to finish
+
+An artificial, matched position identifies whether the model reacts to a board change. It cannot say whether a real game presents an equally clear decision. I added the [finishing check](FINISH.md) after reviewing those tactical results and the two-seat Q1K life totals. All model scores were already known. I will check the first Red decision with an apparently winning player target in every regular game and ask XMage to verify opportunities in audited losses that took a different first action. No extra model responses or scored games.
