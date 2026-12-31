@@ -17,6 +17,7 @@ from common import (
 )
 from imitation import COPY, SCRIPT, TEACHER, TRAINING, counts, frequencies, key, read
 from menu_agreement import scores
+from menu_policy import tables
 from menu_stalls import FILE as FAILURES, ledger
 
 
@@ -164,6 +165,43 @@ def coverage(x, stops):
     )
 
 
+def common_menus(tests, training):
+    """Descriptive agreement holding the distribution of menu types fixed."""
+    output = []
+    for group in ("all", "multiple_targets"):
+        totals = {
+            name: {
+                k: sum(v.values())
+                for k, v in table.items()
+                if group == "all" or k[1].count("target") >= 2
+            }
+            for name, table in tests.items()
+        }
+        shared = sorted(set.intersection(*(set(d) for d in totals.values())))
+        mass = {a: sum(t[k] for k in shared) for a, t in totals.items()}
+        assert shared and all(mass.values())
+        weights = np.mean(
+            [[t[k] / mass[a] for k in shared] for a, t in totals.items()], axis=0
+        )
+        assert np.isclose(weights.sum(), 1)
+        for a, t in totals.items():
+            own = scores({k: tests[a][k] for k in t}, training[a], a, False)
+            local = [scores({k: tests[a][k]}, training[a], a, False) for k in shared]
+            entry = dict(
+                group=group,
+                actor=a,
+                signatures=len(t),
+                common=len(shared),
+                calls=sum(t.values()),
+                included=mass[a],
+            )
+            for metric in ("mode", "draw"):
+                entry[metric] = own[metric]
+                entry["common_" + metric] = np.dot(weights, [r[metric] for r in local])
+            output.append(entry)
+    return output
+
+
 def main():
     fit, fit_stalls = read("raid_fit")
     training = counts(fit + fit_stalls)
@@ -204,6 +242,16 @@ def main():
     write_csv(OUT / "raid_comparisons.csv", rows)
     write_csv(OUT / "raid_omissions.csv", omit)
     write_csv(OUT / "raid_choices.csv", test)
+    held_out = frequencies(
+        r
+        for r in csv_rows(DATA / "action_counts_test.csv")
+        if r["group"] == "script" and r["actor"] == "Q4"
+    )
+    comparison = common_menus(
+        {TEACHER: measured, "Q4": held_out},
+        {TEACHER: taught, "Q4": tables()["Q4"]},
+    )
+    write_csv(OUT / "raid_agreement.csv", comparison)
 
 
 if __name__ == "__main__":

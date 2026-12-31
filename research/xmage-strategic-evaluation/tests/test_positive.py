@@ -108,3 +108,24 @@ def test_script_and_imitation_deletion_contrasts_are_paired():
         )["gap"]
         == 0
     )
+
+
+def test_common_questions_weight_each_policy_equally_and_preserve_fallback():
+    # At these menus both training modes are at index zero.
+    a = (0, ("target", "target", "cancel"))
+    b = (0, ("cast", "pass"))
+    rare = (1, ("no", "yes"))
+    train = {"Raid": {a: {0: 3, 1: 1}, b: {0: 6}}, "Q4": {a: {0: 3, 1: 1}}}
+    test = {"Raid": {a: {0: 9}, b: {1: 1}, rare: {0: 10}}, "Q4": {a: {0: 1}, b: {1: 3}}}
+    rows = p.common_menus(test, train)
+    group = {(r["group"], r["actor"]): r for r in rows}
+    # In each shared stratum the policy accuracy is the same. Only the weights differ.
+    for name in train:
+        r = group["all", name]
+        assert r["common_mode"] == pytest.approx((0.9 + 0.25) / 2)
+        assert r["common_draw"] == pytest.approx(0.75 * (0.9 + 0.25) / 2)
+        assert group["multiple_targets", name]["common_draw"] == 0.75
+        assert group["multiple_targets", name]["mode"] == 1.0
+        assert r["included"] == (10 if name == "Raid" else 4)
+        assert r["mode"] == (0.95 if name == "Raid" else 0.25)
+    assert group["all", "Raid"]["calls"] == 20
