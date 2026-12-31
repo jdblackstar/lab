@@ -361,6 +361,19 @@ Look at the options. In the second sample, 501 menus were just the two players a
 
 To go further, take one in-range case at a time. Match the spell, seat, menu types and player positions on other shuffles. Give each case equal weight, even if it has hundreds of possible matches. [On the 64 cases](results/reach.csv) with both nearby and distant comparisons the rates are 39.1% in range, 46.3% just outside and 23.6% farther away. Choosing the comparison changes the story. We adjusted for the options but still have different turns, labels and opponents. To isolate a response to life itself we would need to vary life in otherwise matched positions.
 
+### What a perfect outcome can hide
+
+On shuffle 8200, Red has chosen to cast Lightning Strike. It can deal three damage to White, which has three life. Red aims at a White permanent and wins later. Would a better choice have made the score better?
+
+The [engine replay](data/finish_wins.csv) isolated the decision. It matched every earlier action, then sent the target index for White at step 384, paid twice and passed. White could only pass. Red won at step 388. In the original recording Red won at step 806. Both return exactly 1. The second path exposed Red to another 418 engine decisions, including automatic ones. That gives an opportunity for mistakes. It does not tell us how much extra risk Red actually took.
+
+In our [screen](data/finish_cases.csv), 189 opportunities for model players had audited finishes. They chose White 66 times and won those 66. Of the other 123 they won 108. That gives two measurements on exactly the same games.
+
+* **Choice frequency** is $66/189 = 34.9\%$.
+* **Win rate** is $(66+108)/189 = 92.1\%$.
+
+The difference is large because we selected positions where Red already had a promising finish. The easy inference error is to look at 92% and conclude that the player can find that finish. Even in a game with a single winner, many different sequences can give that result. To evaluate this decision, we need to know which alternatives the rules actually permit and what replies are available. A rule that always targets White can ace this check and lose every [defensive example](#a-positive-control-for-skill).
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
@@ -452,6 +465,7 @@ Try these before reading the answer key.
 11. Q4T gained 31 wins in 160 White games and lost 13 in 160 Red games against peers. Suppose you expect one White game for every three Red games, with the same opponents and initiative mix. What change do you expect? Would you switch on this evidence alone?
 12. Two controllers identify the attacker on 64 of 128 positions. One tracks it on none of the 64 deals and the other on 32. How could both records arise? What would you want to see next?
 13. If a cheap table can guess 80% of the model's actions, can you conclude that the other 20% require strategy? If two players tie in wins, what might an action-level audit still reveal?
+14. Suppose taking the verified immediate win at each opportunity makes no other change to any game. Why would the gain be 15 wins, even though the engine demonstrated 122 better finishes? Can we use this count to predict the gain from teaching the controller to cast damage spells earlier?
 
 <details>
 <summary>Answer key</summary>
@@ -469,5 +483,6 @@ Try these before reading the answer key.
 11. $(31-3\times13)/(4\times160)=-.0125$, a loss of 1.25 pp. With 50% White the same data give a gain of 5.63 pp. The [paired band](results/aim.json) for 25% White runs from −9.3 to +6.8 pp, allowing a consequential difference in either direction. Before switching, specify the value of saved calls and whether you expect the deck mix and cap policy to persist.
 12. The first could repeat one creature on every pair. The second could select the correct attacker on both branches half the time and the wrong creature on both otherwise. Inspect reverse switches as well as successes. Test unseen situations with distinct causal features, such as attacks that leave creatures untapped. The present comparison cannot distinguish reading the combat group from reading which creature tapped.
 13. The residual includes random sampling, label preferences, history and unobserved features of the game. A deterministic table trained on the test sample gives a useful ceiling for that particular input. It has no strategic answer key. With tied win rates, look for missed immediate finishes, earlier wins under a controlled replay, response to a genuine change in the board and effects of changing only the displayed order.
+14. Red already won 107 of the 122 games. Earlier play changes which positions the controller will reach, including which spells it has available. We would need to evaluate that new controller starting from the beginning on fresh shuffles. We could still use the old decisions as a diagnostic.
 
 </details>

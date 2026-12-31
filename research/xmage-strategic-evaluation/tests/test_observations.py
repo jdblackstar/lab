@@ -275,3 +275,126 @@ def test_same_winner_earlier_finish():
     assert (
         long["actions"] == "388" and exp[decision(long)]["spell"] == "Lightning Strike"
     )
+
+
+def test_supplemental_checks_cover_all_and_only_resolution_stops():
+    from statistics import median
+
+    expected = {
+        decision(row): row
+        for row in csv_rows(DATA / "finish_cases.csv")
+        if row["decision"]
+    }
+    strict = {
+        decision(r): r
+        for name in ("finish_replays", "finish_wins")
+        for r in csv_rows(DATA / (name + ".csv"))
+    }
+    extra = csv_rows(DATA / "finish_triggers.csv")
+    assert len(extra) == 73 and len(strict) == 123
+    assert {decision(r) for r in extra} == {
+        k for k, v in strict.items() if v["status"] == "resolution"
+    }
+    assert Counter(r["triggers"] for r in extra) == {"1": 55, "2": 16, "3": 2}
+    assert [game(r) for r in extra if r["status"] != "forced"] == [
+        ("directp1", 6030, 2)
+    ]
+    for r in extra:
+        k = decision(r)
+        assert all(
+            r[t] == strict[k][t]
+            for t in ("control", "control_score", "control_actions", "control_audit")
+        )
+        assert r["audit"] == "1" and int(r["forced"]) == (r["status"] == "forced")
+        assert int(r["actions"]) == int(r["decision"]) + int(r["mana"]) + 2 + 2 * int(
+            r["triggers"]
+        )
+        damage = {"Lightning Strike": 3, "Shock": 2}[expected[k]["spell"]]
+        assert int(r["after"]) == int(expected[k]["life"]) - damage <= 0
+        strict[k] = r
+    loss, win = [
+        [
+            r
+            for r in strict.values()
+            if r["control_score"] == score and r["status"] == "forced"
+        ]
+        for score in ("0", "1")
+    ]
+    assert (len(loss), len(win)) == (15, 107)
+    assert (len({r["seed"] for r in loss}), len({r["seed"] for r in win})) == (14, 68)
+    saved = [int(r["control_actions"]) - int(r["actions"]) for r in win]
+    assert (sum(saved), min(saved), median(saved), max(saved)) == (4643, 2, 15, 418)
+
+
+def test_hindsight_forecasts_from_win_counts():
+    import math
+
+    primary = csv_rows(DATA / "finish_replays.csv")
+    forecast = csv_rows(OUT / "finish_effect_pairs.csv")
+    summary = csv_rows(OUT / "finish_effect.csv")
+    assert len(forecast) == 18 and len(summary) == 3
+    for stage, how_many in zip(summary, (0, 9, 15), strict=True):
+        flips = {
+            game(r)
+            for r in primary
+            if how_many == 15 or (how_many == 9 and r["status"] == "forced")
+        }
+        assert len(flips) == int(stage["loss_flips"]) == how_many
+        odds, total = {}, Counter()
+        for phase in ("cal4", "cal1", "calp", "calk"):
+            rows = csv_rows(DATA / f"{phase}.csv")
+            assert len(rows) == 256
+            for row in rows:
+                row["phase"] = phase
+                if game(row) in flips:
+                    total["cal"] += 1
+                    assert row["score"] == "0" and int(row["role"]) >= 2
+                    row["score"] = "1"
+            wins = sum(int(r["score"]) for r in rows)
+            odds[rows[0]["left"]] = (wins + 0.5) / (256.5 - wins)
+        assert total["cal"] == int(stage["cal_changes"])
+        sq, log_loss, miss = [], [], []
+        for phase in (
+            "direct41",
+            "direct4k",
+            "direct4p",
+            "directp1",
+            "directpk",
+            "directk1",
+        ):
+            rows = [
+                r for r in csv_rows(DATA / f"{phase}.csv") if int(r["seed"]) <= 6048
+            ]
+            assert len(rows) == 192
+            a, b = rows[0]["left"], rows[0]["right"]
+            p = odds[a] / (odds[a] + odds[b])
+            w = 0
+            for row in rows:
+                row["phase"] = phase
+                y = int(row["score"])
+                if game(row) in flips:
+                    assert y == int(int(row["role"]) < 2)
+                    y = 1 - y
+                    total["direct"] += 1
+                w += y
+                sq.append((y - p) ** 2)
+                log_loss.append(-math.log(p if y else 1 - p))
+            obs = w / 192
+            miss.append(abs(obs - p))
+            total["direction"] += int((p - 0.5) * (obs - 0.5) > 0)
+            (result,) = [
+                r
+                for r in forecast
+                if (r["sample"], r["first"], r["second"]) == (stage["sample"], a, b)
+            ]
+            assert math.isclose(float(result["forecast"]), p, abs_tol=1e-14, rel_tol=0)
+            assert float(result["score"]) == obs
+        assert total["direct"] == int(stage["direct_changes"])
+        assert total["direction"] == int(stage["correct"]) == 5
+        for name, values in [("brier", sq), ("log_loss", log_loss), ("mae", miss)]:
+            assert math.isclose(
+                float(stage[name]),
+                math.fsum(values) / len(values),
+                abs_tol=1e-14,
+                rel_tol=0,
+            )
