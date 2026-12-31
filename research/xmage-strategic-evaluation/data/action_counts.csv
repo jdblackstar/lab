@@ -1,0 +1,854 @@
+actor,opening,kinds,index,count
+Q4,0,allocation allocation,0,11
+Q4,0,allocation allocation allocation,0,22
+Q4,0,allocation allocation allocation allocation,0,4
+Q4,0,allocation allocation allocation allocation allocation,0,7
+Q4,0,allocation allocation allocation allocation allocation allocation,0,6
+Q4,0,allocation allocation allocation allocation allocation allocation,3,1
+Q4,0,allocation allocation allocation allocation allocation allocation allocation,0,3
+Q4,0,allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+Q4,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+Q4,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+Q4,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,1,1
+Q4,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+Q4,0,attack attack attack attack attack attack attack_all pass,0,2
+Q4,0,attack attack attack attack attack attack_all pass,0,4
+Q4,0,attack attack attack attack attack attack_all pass,2,1
+Q4,0,attack attack attack attack attack attack_all pass,3,1
+Q4,0,attack attack attack attack attack attack_all pass,4,2
+Q4,0,attack attack attack attack attack attack_all remove_attacker pass,3,1
+Q4,0,attack attack attack attack attack attack_all remove_attacker pass,4,1
+Q4,0,attack attack attack attack attack_all pass,0,23
+Q4,0,attack attack attack attack attack_all pass,1,4
+Q4,0,attack attack attack attack attack_all pass,2,11
+Q4,0,attack attack attack attack attack_all pass,3,13
+Q4,0,attack attack attack attack attack_all pass,4,2
+Q4,0,attack attack attack attack attack_all remove_attacker pass,0,3
+Q4,0,attack attack attack attack attack_all remove_attacker pass,2,2
+Q4,0,attack attack attack attack attack_all remove_attacker pass,3,1
+Q4,0,attack attack attack attack attack_all remove_attacker pass,4,2
+Q4,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+Q4,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,2,1
+Q4,0,attack attack attack attack_all pass,0,98
+Q4,0,attack attack attack attack_all pass,1,26
+Q4,0,attack attack attack attack_all pass,2,38
+Q4,0,attack attack attack attack_all pass,3,23
+Q4,0,attack attack attack attack_all remove_attacker pass,0,21
+Q4,0,attack attack attack attack_all remove_attacker pass,1,12
+Q4,0,attack attack attack attack_all remove_attacker pass,2,7
+Q4,0,attack attack attack attack_all remove_attacker pass,3,11
+Q4,0,attack attack attack attack_all remove_attacker remove_attacker pass,0,2
+Q4,0,attack attack attack attack_all remove_attacker remove_attacker pass,2,1
+Q4,0,attack attack attack attack_all remove_attacker remove_attacker pass,3,3
+Q4,0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,3,2
+Q4,0,attack attack attack_all pass,0,249
+Q4,0,attack attack attack_all pass,1,76
+Q4,0,attack attack attack_all pass,2,5
+Q4,0,attack attack attack_all remove_attacker pass,0,91
+Q4,0,attack attack attack_all remove_attacker pass,1,63
+Q4,0,attack attack attack_all remove_attacker pass,2,8
+Q4,0,attack attack attack_all remove_attacker remove_attacker pass,0,21
+Q4,0,attack attack attack_all remove_attacker remove_attacker pass,1,14
+Q4,0,attack attack attack_all remove_attacker remove_attacker pass,2,5
+Q4,0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,0,1
+Q4,0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,2,2
+Q4,0,attack attack_all pass,0,727
+Q4,0,attack attack_all pass,1,11
+Q4,0,attack attack_all remove_attacker pass,0,310
+Q4,0,attack attack_all remove_attacker pass,1,14
+Q4,0,attack attack_all remove_attacker remove_attacker pass,0,108
+Q4,0,attack attack_all remove_attacker remove_attacker pass,1,46
+Q4,0,attack attack_all remove_attacker remove_attacker remove_attacker pass,0,8
+Q4,0,attack attack_all remove_attacker remove_attacker remove_attacker pass,1,27
+Q4,0,attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,0,1
+Q4,0,block block block pass,0,1
+Q4,0,block block block pass,1,1
+Q4,0,block block block pass,2,1
+Q4,0,block block block pass,3,4
+Q4,0,block block pass,0,8
+Q4,0,block block pass,1,10
+Q4,0,block block pass,2,30
+Q4,0,block block remove_blocker pass,1,3
+Q4,0,block block remove_blocker pass,3,1
+Q4,0,block pass,0,202
+Q4,0,block pass,1,216
+Q4,0,block remove_blocker pass,0,4
+Q4,0,block remove_blocker pass,2,12
+Q4,0,block remove_blocker remove_blocker pass,3,2
+Q4,0,cast cast cast cast cast land pass,5,2
+Q4,0,cast cast cast cast cast pass,0,1
+Q4,0,cast cast cast cast cast pass,1,8
+Q4,0,cast cast cast cast cast pass,2,4
+Q4,0,cast cast cast cast cast pass,3,2
+Q4,0,cast cast cast cast cast pass,4,2
+Q4,0,cast cast cast cast cast pass,5,3
+Q4,0,cast cast cast cast land land land pass,4,1
+Q4,0,cast cast cast cast land land pass,5,1
+Q4,0,cast cast cast cast land pass,4,9
+Q4,0,cast cast cast cast pass,0,30
+Q4,0,cast cast cast cast pass,1,12
+Q4,0,cast cast cast cast pass,2,50
+Q4,0,cast cast cast cast pass,3,20
+Q4,0,cast cast cast cast pass,4,19
+Q4,0,cast cast cast land land land land pass,3,1
+Q4,0,cast cast cast land land land pass,3,7
+Q4,0,cast cast cast land land pass,0,1
+Q4,0,cast cast cast land land pass,3,8
+Q4,0,cast cast cast land pass,0,1
+Q4,0,cast cast cast land pass,3,36
+Q4,0,cast cast cast pass,0,132
+Q4,0,cast cast cast pass,1,53
+Q4,0,cast cast cast pass,2,116
+Q4,0,cast cast cast pass,3,46
+Q4,0,cast cast land land land land land pass,2,1
+Q4,0,cast cast land land land land pass,2,5
+Q4,0,cast cast land land land pass,2,20
+Q4,0,cast cast land land land pass,3,1
+Q4,0,cast cast land land pass,0,2
+Q4,0,cast cast land land pass,2,44
+Q4,0,cast cast land land pass,3,1
+Q4,0,cast cast land pass,0,2
+Q4,0,cast cast land pass,2,62
+Q4,0,cast cast pass,0,396
+Q4,0,cast cast pass,1,194
+Q4,0,cast cast pass,2,158
+Q4,0,cast land land land land land pass,1,6
+Q4,0,cast land land land land pass,0,1
+Q4,0,cast land land land land pass,1,23
+Q4,0,cast land land land land pass,3,1
+Q4,0,cast land land land pass,0,2
+Q4,0,cast land land land pass,1,48
+Q4,0,cast land land land pass,2,1
+Q4,0,cast land land land pass,3,6
+Q4,0,cast land land pass,0,8
+Q4,0,cast land land pass,1,73
+Q4,0,cast land land pass,2,9
+Q4,0,cast land pass,0,25
+Q4,0,cast land pass,1,168
+Q4,0,cast pass,0,2759
+Q4,0,cast pass,1,391
+Q4,0,choice choice choice choice choice,0,105
+Q4,0,choice choice choice choice choice,3,9
+Q4,0,land land land land land land pass,0,7
+Q4,0,land land land land land land pass,3,1
+Q4,0,land land land land land pass,0,48
+Q4,0,land land land land pass,0,111
+Q4,0,land land land land pass,3,4
+Q4,0,land land land pass,0,193
+Q4,0,land land land pass,2,3
+Q4,0,land land pass,0,275
+Q4,0,land pass,0,525
+Q4,0,no yes,1,61
+Q4,0,remove_attacker pass,1,738
+Q4,0,remove_attacker remove_attacker pass,2,329
+Q4,0,remove_attacker remove_attacker remove_attacker pass,3,185
+Q4,0,remove_attacker remove_attacker remove_attacker remove_attacker pass,4,53
+Q4,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,5,8
+Q4,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,6,2
+Q4,0,remove_blocker pass,1,174
+Q4,0,remove_blocker remove_blocker pass,2,4
+Q4,0,target cancel,0,255
+Q4,0,target cancel,1,1439
+Q4,0,target target,0,25
+Q4,0,target target,1,138
+Q4,0,target target cancel,0,137
+Q4,0,target target cancel,1,93
+Q4,0,target target cancel,2,113
+Q4,0,target target target,0,16
+Q4,0,target target target,1,4
+Q4,0,target target target,2,1
+Q4,0,target target target cancel,0,129
+Q4,0,target target target cancel,1,32
+Q4,0,target target target cancel,2,56
+Q4,0,target target target cancel,3,103
+Q4,0,target target target target,0,1
+Q4,0,target target target target,1,1
+Q4,0,target target target target cancel,0,47
+Q4,0,target target target target cancel,1,33
+Q4,0,target target target target cancel,2,7
+Q4,0,target target target target cancel,3,30
+Q4,0,target target target target cancel,4,21
+Q4,0,target target target target target,3,1
+Q4,0,target target target target target cancel,0,30
+Q4,0,target target target target target cancel,1,11
+Q4,0,target target target target target cancel,2,8
+Q4,0,target target target target target cancel,3,4
+Q4,0,target target target target target cancel,4,15
+Q4,0,target target target target target cancel,5,4
+Q4,0,target target target target target target cancel,0,12
+Q4,0,target target target target target target cancel,1,1
+Q4,0,target target target target target target cancel,2,5
+Q4,0,target target target target target target cancel,3,3
+Q4,0,target target target target target target cancel,4,1
+Q4,0,target target target target target target cancel,5,4
+Q4,0,target target target target target target cancel,6,2
+Q4,0,target target target target target target target cancel,0,8
+Q4,0,target target target target target target target cancel,1,2
+Q4,0,target target target target target target target cancel,2,1
+Q4,0,target target target target target target target cancel,3,1
+Q4,0,target target target target target target target cancel,4,4
+Q4,0,target target target target target target target cancel,5,3
+Q4,0,target target target target target target target cancel,6,1
+Q4,0,target target target target target target target cancel,7,1
+Q4,0,target target target target target target target target,0,2
+Q4,0,target target target target target target target target,1,1
+Q4,0,target target target target target target target target,2,2
+Q4,0,target target target target target target target target,3,4
+Q4,0,target target target target target target target target,4,5
+Q4,0,target target target target target target target target,5,3
+Q4,0,target target target target target target target target,7,4
+Q4,0,target target target target target target target target cancel,0,1
+Q4,0,target target target target target target target target cancel,2,2
+Q4,1,no yes,0,256
+Q1,0,allocation allocation,0,8
+Q1,0,allocation allocation allocation,0,8
+Q1,0,allocation allocation allocation allocation allocation,0,4
+Q1,0,allocation allocation allocation allocation allocation allocation,0,3
+Q1,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+Q1,0,attack attack attack attack attack_all pass,0,6
+Q1,0,attack attack attack attack_all pass,0,3
+Q1,0,attack attack attack attack_all pass,3,5
+Q1,0,attack attack attack attack_all remove_attacker pass,0,6
+Q1,0,attack attack attack_all pass,0,30
+Q1,0,attack attack attack_all pass,2,33
+Q1,0,attack attack attack_all remove_attacker pass,0,2
+Q1,0,attack attack attack_all remove_attacker pass,2,1
+Q1,0,attack attack attack_all remove_attacker remove_attacker pass,2,6
+Q1,0,attack attack_all pass,0,178
+Q1,0,attack attack_all pass,1,63
+Q1,0,attack attack_all remove_attacker pass,0,5
+Q1,0,attack attack_all remove_attacker pass,1,25
+Q1,0,attack attack_all remove_attacker remove_attacker pass,1,2
+Q1,0,block block pass,0,7
+Q1,0,block pass,0,185
+Q1,0,block remove_blocker pass,0,7
+Q1,0,cast cast cast cast pass,0,1
+Q1,0,cast cast cast cast pass,3,1
+Q1,0,cast cast cast pass,0,4
+Q1,0,cast cast cast pass,1,4
+Q1,0,cast cast cast pass,2,11
+Q1,0,cast cast land pass,0,1
+Q1,0,cast cast land pass,1,1
+Q1,0,cast cast land pass,2,5
+Q1,0,cast cast pass,0,122
+Q1,0,cast cast pass,1,26
+Q1,0,cast cast pass,2,23
+Q1,0,cast land land pass,0,2
+Q1,0,cast land land pass,1,3
+Q1,0,cast land pass,0,18
+Q1,0,cast land pass,1,92
+Q1,0,cast land pass,2,7
+Q1,0,cast pass,0,545
+Q1,0,cast pass,1,693
+Q1,0,choice choice choice choice choice,0,10
+Q1,0,land land pass,0,21
+Q1,0,land pass,0,745
+Q1,0,land pass,1,38
+Q1,0,no yes,1,16
+Q1,0,remove_attacker pass,1,240
+Q1,0,remove_attacker remove_attacker pass,2,63
+Q1,0,remove_attacker remove_attacker remove_attacker pass,3,8
+Q1,0,remove_attacker remove_attacker remove_attacker remove_attacker pass,4,6
+Q1,0,remove_blocker pass,1,185
+Q1,0,remove_blocker remove_blocker pass,2,7
+Q1,0,target cancel,0,80
+Q1,0,target cancel,1,7
+Q1,0,target target,0,501
+Q1,0,target target,1,60
+Q1,0,target target cancel,0,116
+Q1,0,target target cancel,1,2
+Q1,0,target target target,0,705
+Q1,0,target target target,1,49
+Q1,0,target target target,2,15
+Q1,0,target target target cancel,0,91
+Q1,0,target target target cancel,1,4
+Q1,0,target target target target,0,923
+Q1,0,target target target target,1,42
+Q1,0,target target target target,2,36
+Q1,0,target target target target,3,23
+Q1,0,target target target target cancel,0,54
+Q1,0,target target target target cancel,1,2
+Q1,0,target target target target cancel,2,4
+Q1,0,target target target target cancel,3,1
+Q1,0,target target target target cancel,4,1
+Q1,0,target target target target target,0,1115
+Q1,0,target target target target target,1,48
+Q1,0,target target target target target,2,39
+Q1,0,target target target target target,3,69
+Q1,0,target target target target target,4,9
+Q1,0,target target target target target cancel,0,32
+Q1,0,target target target target target cancel,1,1
+Q1,0,target target target target target cancel,3,1
+Q1,0,target target target target target target,0,1322
+Q1,0,target target target target target target,1,36
+Q1,0,target target target target target target,2,49
+Q1,0,target target target target target target,3,49
+Q1,0,target target target target target target,4,57
+Q1,0,target target target target target target,5,23
+Q1,0,target target target target target target cancel,0,16
+Q1,0,target target target target target target cancel,1,1
+Q1,0,target target target target target target cancel,6,1
+Q1,0,target target target target target target target,0,1541
+Q1,0,target target target target target target target,1,14
+Q1,0,target target target target target target target,2,52
+Q1,0,target target target target target target target,3,34
+Q1,0,target target target target target target target,4,37
+Q1,0,target target target target target target target,5,66
+Q1,0,target target target target target target target,6,48
+Q1,0,target target target target target target target cancel,0,13
+Q1,0,target target target target target target target target,0,2
+Q1,0,target target target target target target target target cancel,0,2
+Q1,1,no yes,1,1792
+Phi,0,allocation allocation,0,5
+Phi,0,allocation allocation,1,1
+Phi,0,allocation allocation allocation,0,13
+Phi,0,allocation allocation allocation,1,1
+Phi,0,allocation allocation allocation,2,2
+Phi,0,allocation allocation allocation allocation,1,1
+Phi,0,allocation allocation allocation allocation allocation,0,9
+Phi,0,allocation allocation allocation allocation allocation,1,2
+Phi,0,allocation allocation allocation allocation allocation,3,1
+Phi,0,allocation allocation allocation allocation allocation allocation,0,4
+Phi,0,allocation allocation allocation allocation allocation allocation,3,1
+Phi,0,allocation allocation allocation allocation allocation allocation allocation,0,1
+Phi,0,allocation allocation allocation allocation allocation allocation allocation,6,1
+Phi,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,13,1
+Phi,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+Phi,0,attack attack attack attack attack attack attack attack attack_all pass,0,2
+Phi,0,attack attack attack attack attack attack attack attack attack_all pass,6,1
+Phi,0,attack attack attack attack attack attack attack attack attack_all pass,9,2
+Phi,0,attack attack attack attack attack attack attack attack_all pass,0,11
+Phi,0,attack attack attack attack attack attack attack attack_all pass,8,10
+Phi,0,attack attack attack attack attack attack attack attack_all remove_attacker pass,9,3
+Phi,0,attack attack attack attack attack attack attack_all pass,0,5
+Phi,0,attack attack attack attack attack attack attack_all pass,2,1
+Phi,0,attack attack attack attack attack attack attack_all pass,7,22
+Phi,0,attack attack attack attack attack attack attack_all remove_attacker pass,0,5
+Phi,0,attack attack attack attack attack attack attack_all remove_attacker pass,6,1
+Phi,0,attack attack attack attack attack attack attack_all remove_attacker pass,8,5
+Phi,0,attack attack attack attack attack attack_all pass,0,6
+Phi,0,attack attack attack attack attack attack_all pass,1,2
+Phi,0,attack attack attack attack attack attack_all pass,3,3
+Phi,0,attack attack attack attack attack attack_all pass,4,1
+Phi,0,attack attack attack attack attack attack_all pass,6,40
+Phi,0,attack attack attack attack attack attack_all remove_attacker pass,0,3
+Phi,0,attack attack attack attack attack attack_all remove_attacker pass,7,3
+Phi,0,attack attack attack attack attack attack_all remove_attacker remove_attacker pass,0,2
+Phi,0,attack attack attack attack attack attack_all remove_attacker remove_attacker pass,8,3
+Phi,0,attack attack attack attack attack_all pass,0,12
+Phi,0,attack attack attack attack attack_all pass,1,1
+Phi,0,attack attack attack attack attack_all pass,2,2
+Phi,0,attack attack attack attack attack_all pass,5,59
+Phi,0,attack attack attack attack attack_all remove_attacker pass,0,2
+Phi,0,attack attack attack attack attack_all remove_attacker pass,3,1
+Phi,0,attack attack attack attack attack_all remove_attacker pass,4,1
+Phi,0,attack attack attack attack attack_all remove_attacker pass,6,8
+Phi,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+Phi,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,7,2
+Phi,0,attack attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,1,1
+Phi,0,attack attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,8,1
+Phi,0,attack attack attack attack_all pass,0,64
+Phi,0,attack attack attack attack_all pass,1,9
+Phi,0,attack attack attack attack_all pass,2,12
+Phi,0,attack attack attack attack_all pass,4,74
+Phi,0,attack attack attack attack_all remove_attacker pass,0,1
+Phi,0,attack attack attack attack_all remove_attacker pass,2,1
+Phi,0,attack attack attack attack_all remove_attacker pass,3,1
+Phi,0,attack attack attack attack_all remove_attacker pass,5,12
+Phi,0,attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+Phi,0,attack attack attack attack_all remove_attacker remove_attacker pass,1,1
+Phi,0,attack attack attack attack_all remove_attacker remove_attacker pass,6,1
+Phi,0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,0,1
+Phi,0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,1,1
+Phi,0,attack attack attack_all pass,0,175
+Phi,0,attack attack attack_all pass,1,32
+Phi,0,attack attack attack_all pass,2,1
+Phi,0,attack attack attack_all pass,3,89
+Phi,0,attack attack attack_all remove_attacker pass,0,44
+Phi,0,attack attack attack_all remove_attacker pass,1,10
+Phi,0,attack attack attack_all remove_attacker pass,2,2
+Phi,0,attack attack attack_all remove_attacker pass,4,29
+Phi,0,attack attack attack_all remove_attacker remove_attacker pass,0,1
+Phi,0,attack attack attack_all remove_attacker remove_attacker pass,5,1
+Phi,0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,1,1
+Phi,0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,6,1
+Phi,0,attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,2,1
+Phi,0,attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,8,1
+Phi,0,attack attack_all pass,0,567
+Phi,0,attack attack_all pass,1,9
+Phi,0,attack attack_all pass,2,174
+Phi,0,attack attack_all remove_attacker pass,0,103
+Phi,0,attack attack_all remove_attacker pass,1,66
+Phi,0,attack attack_all remove_attacker pass,3,38
+Phi,0,attack attack_all remove_attacker remove_attacker pass,0,40
+Phi,0,attack attack_all remove_attacker remove_attacker pass,1,6
+Phi,0,attack attack_all remove_attacker remove_attacker pass,4,7
+Phi,0,attack attack_all remove_attacker remove_attacker remove_attacker pass,0,1
+Phi,0,attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,1,1
+Phi,0,block block block block block block block block block pass,3,1
+Phi,0,block block block block block block block block pass,1,1
+Phi,0,block block block block block block block block pass,8,1
+Phi,0,block block block block block block block block remove_blocker pass,1,1
+Phi,0,block block block block block block block pass,0,1
+Phi,0,block block block block block block block pass,1,2
+Phi,0,block block block block block block block pass,2,1
+Phi,0,block block block block block block block pass,5,1
+Phi,0,block block block block block block block pass,7,1
+Phi,0,block block block block block block block remove_blocker pass,1,1
+Phi,0,block block block block block block block remove_blocker remove_blocker pass,1,1
+Phi,0,block block block block block block pass,0,1
+Phi,0,block block block block block block pass,1,2
+Phi,0,block block block block block block pass,5,2
+Phi,0,block block block block block block pass,6,4
+Phi,0,block block block block block block remove_blocker pass,0,1
+Phi,0,block block block block block block remove_blocker pass,1,2
+Phi,0,block block block block block block remove_blocker pass,7,2
+Phi,0,block block block block block block remove_blocker remove_blocker pass,1,2
+Phi,0,block block block block block block remove_blocker remove_blocker remove_blocker pass,4,1
+Phi,0,block block block block block pass,0,8
+Phi,0,block block block block block pass,1,7
+Phi,0,block block block block block pass,2,4
+Phi,0,block block block block block pass,4,1
+Phi,0,block block block block block pass,5,4
+Phi,0,block block block block block remove_blocker pass,1,2
+Phi,0,block block block block block remove_blocker pass,2,1
+Phi,0,block block block block block remove_blocker pass,6,1
+Phi,0,block block block block block remove_blocker remove_blocker pass,0,2
+Phi,0,block block block block block remove_blocker remove_blocker pass,7,1
+Phi,0,block block block block block remove_blocker remove_blocker remove_blocker pass,1,2
+Phi,0,block block block block block remove_blocker remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block block block block pass,0,12
+Phi,0,block block block block pass,1,4
+Phi,0,block block block block pass,2,7
+Phi,0,block block block block pass,4,8
+Phi,0,block block block block remove_blocker pass,0,6
+Phi,0,block block block block remove_blocker pass,1,3
+Phi,0,block block block block remove_blocker pass,2,4
+Phi,0,block block block block remove_blocker pass,3,1
+Phi,0,block block block block remove_blocker pass,5,6
+Phi,0,block block block block remove_blocker remove_blocker pass,0,1
+Phi,0,block block block block remove_blocker remove_blocker pass,1,1
+Phi,0,block block block block remove_blocker remove_blocker pass,3,1
+Phi,0,block block block block remove_blocker remove_blocker remove_blocker pass,0,1
+Phi,0,block block block block remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block block block block remove_blocker remove_blocker remove_blocker remove_blocker pass,1,4
+Phi,0,block block block block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,9,1
+Phi,0,block block block pass,0,13
+Phi,0,block block block pass,1,15
+Phi,0,block block block pass,2,7
+Phi,0,block block block pass,3,6
+Phi,0,block block block remove_blocker pass,0,12
+Phi,0,block block block remove_blocker pass,1,8
+Phi,0,block block block remove_blocker pass,2,1
+Phi,0,block block block remove_blocker pass,4,1
+Phi,0,block block block remove_blocker remove_blocker pass,0,4
+Phi,0,block block block remove_blocker remove_blocker pass,1,5
+Phi,0,block block block remove_blocker remove_blocker pass,2,1
+Phi,0,block block block remove_blocker remove_blocker pass,5,4
+Phi,0,block block block remove_blocker remove_blocker remove_blocker pass,1,4
+Phi,0,block block block remove_blocker remove_blocker remove_blocker remove_blocker pass,0,1
+Phi,0,block block block remove_blocker remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block block block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block block block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,8,1
+Phi,0,block block pass,0,50
+Phi,0,block block pass,1,37
+Phi,0,block block pass,2,11
+Phi,0,block block remove_blocker pass,0,17
+Phi,0,block block remove_blocker pass,1,25
+Phi,0,block block remove_blocker pass,3,3
+Phi,0,block block remove_blocker remove_blocker pass,0,10
+Phi,0,block block remove_blocker remove_blocker pass,1,11
+Phi,0,block block remove_blocker remove_blocker pass,4,1
+Phi,0,block block remove_blocker remove_blocker remove_blocker pass,0,7
+Phi,0,block block remove_blocker remove_blocker remove_blocker pass,1,2
+Phi,0,block block remove_blocker remove_blocker remove_blocker pass,5,1
+Phi,0,block block remove_blocker remove_blocker remove_blocker remove_blocker pass,0,2
+Phi,0,block block remove_blocker remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,0,2
+Phi,0,block block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,1,1
+Phi,0,block pass,0,483
+Phi,0,block pass,1,1
+Phi,0,block remove_blocker pass,0,100
+Phi,0,block remove_blocker pass,2,2
+Phi,0,block remove_blocker remove_blocker pass,0,35
+Phi,0,block remove_blocker remove_blocker pass,3,1
+Phi,0,block remove_blocker remove_blocker remove_blocker pass,0,15
+Phi,0,block remove_blocker remove_blocker remove_blocker pass,4,5
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker pass,0,7
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker pass,5,2
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,0,4
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,6,1
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,0,3
+Phi,0,block remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,7,1
+Phi,0,cast cast cast cast cast pass,0,4
+Phi,0,cast cast cast cast cast pass,1,1
+Phi,0,cast cast cast cast cast pass,3,1
+Phi,0,cast cast cast cast land land land pass,0,1
+Phi,0,cast cast cast cast land land pass,0,2
+Phi,0,cast cast cast cast land land pass,2,1
+Phi,0,cast cast cast cast land land pass,6,1
+Phi,0,cast cast cast cast land pass,0,1
+Phi,0,cast cast cast cast land pass,2,2
+Phi,0,cast cast cast cast land pass,3,1
+Phi,0,cast cast cast cast land pass,4,1
+Phi,0,cast cast cast cast land pass,5,1
+Phi,0,cast cast cast cast pass,0,19
+Phi,0,cast cast cast cast pass,1,21
+Phi,0,cast cast cast cast pass,2,6
+Phi,0,cast cast cast cast pass,3,9
+Phi,0,cast cast cast cast pass,4,12
+Phi,0,cast cast cast land land land pass,1,1
+Phi,0,cast cast cast land land pass,0,27
+Phi,0,cast cast cast land land pass,1,2
+Phi,0,cast cast cast land land pass,2,1
+Phi,0,cast cast cast land pass,0,7
+Phi,0,cast cast cast land pass,1,5
+Phi,0,cast cast cast land pass,2,3
+Phi,0,cast cast cast land pass,3,2
+Phi,0,cast cast cast pass,0,90
+Phi,0,cast cast cast pass,1,32
+Phi,0,cast cast cast pass,2,17
+Phi,0,cast cast cast pass,3,18
+Phi,0,cast cast land land land land land pass,2,1
+Phi,0,cast cast land land land land pass,1,2
+Phi,0,cast cast land land land pass,0,13
+Phi,0,cast cast land land land pass,1,6
+Phi,0,cast cast land land land pass,2,3
+Phi,0,cast cast land land land pass,5,1
+Phi,0,cast cast land land pass,0,25
+Phi,0,cast cast land land pass,1,5
+Phi,0,cast cast land land pass,2,9
+Phi,0,cast cast land land pass,3,1
+Phi,0,cast cast land land pass,4,1
+Phi,0,cast cast land pass,0,58
+Phi,0,cast cast land pass,1,19
+Phi,0,cast cast land pass,2,8
+Phi,0,cast cast land pass,3,7
+Phi,0,cast cast pass,0,592
+Phi,0,cast cast pass,1,120
+Phi,0,cast cast pass,2,46
+Phi,0,cast land land land land land land pass,0,1
+Phi,0,cast land land land land land pass,0,2
+Phi,0,cast land land land land pass,0,16
+Phi,0,cast land land land land pass,3,2
+Phi,0,cast land land land pass,0,42
+Phi,0,cast land land land pass,1,12
+Phi,0,cast land land land pass,3,2
+Phi,0,cast land land land pass,4,2
+Phi,0,cast land land pass,0,132
+Phi,0,cast land land pass,1,8
+Phi,0,cast land land pass,3,5
+Phi,0,cast land pass,0,212
+Phi,0,cast land pass,1,33
+Phi,0,cast land pass,2,21
+Phi,0,cast pass,0,4432
+Phi,0,cast pass,1,103
+Phi,0,choice choice choice choice choice,0,79
+Phi,0,choice choice choice choice choice,2,2
+Phi,0,choice choice choice choice choice,3,17
+Phi,0,choice choice choice choice choice,4,32
+Phi,0,land land land land land land land pass,7,1
+Phi,0,land land land land land land pass,5,3
+Phi,0,land land land land land land pass,6,3
+Phi,0,land land land land land pass,0,21
+Phi,0,land land land land land pass,1,5
+Phi,0,land land land land land pass,2,1
+Phi,0,land land land land land pass,3,4
+Phi,0,land land land land land pass,4,6
+Phi,0,land land land land land pass,5,17
+Phi,0,land land land land pass,0,63
+Phi,0,land land land land pass,1,6
+Phi,0,land land land land pass,2,8
+Phi,0,land land land land pass,3,31
+Phi,0,land land land land pass,4,31
+Phi,0,land land land pass,0,164
+Phi,0,land land land pass,1,24
+Phi,0,land land land pass,2,26
+Phi,0,land land land pass,3,43
+Phi,0,land land pass,0,357
+Phi,0,land land pass,1,61
+Phi,0,land land pass,2,78
+Phi,0,land pass,0,988
+Phi,0,land pass,1,52
+Phi,0,no yes,0,2
+Phi,0,no yes,1,63
+Phi,0,remove_attacker pass,1,573
+Phi,0,remove_attacker remove_attacker pass,2,170
+Phi,0,remove_attacker remove_attacker remove_attacker pass,3,48
+Phi,0,remove_attacker remove_attacker remove_attacker remove_attacker pass,4,2
+Phi,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,5,2
+Phi,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,6,1
+Phi,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,7,1
+Phi,0,remove_blocker pass,1,439
+Phi,0,remove_blocker remove_blocker pass,2,81
+Phi,0,remove_blocker remove_blocker remove_blocker pass,3,30
+Phi,0,remove_blocker remove_blocker remove_blocker remove_blocker pass,4,15
+Phi,0,remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,5,7
+Phi,0,remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,6,2
+Phi,0,remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker remove_blocker pass,7,1
+Phi,0,target cancel,0,334
+Phi,0,target cancel,1,861
+Phi,0,target target,0,57
+Phi,0,target target,1,108
+Phi,0,target target cancel,0,208
+Phi,0,target target cancel,1,174
+Phi,0,target target cancel,2,395
+Phi,0,target target target,0,26
+Phi,0,target target target,1,9
+Phi,0,target target target,2,4
+Phi,0,target target target cancel,0,79
+Phi,0,target target target cancel,1,56
+Phi,0,target target target cancel,2,103
+Phi,0,target target target cancel,3,1097
+Phi,0,target target target target,0,37
+Phi,0,target target target target,1,9
+Phi,0,target target target target,2,6
+Phi,0,target target target target,3,6
+Phi,0,target target target target cancel,0,46
+Phi,0,target target target target cancel,1,18
+Phi,0,target target target target cancel,2,28
+Phi,0,target target target target cancel,3,57
+Phi,0,target target target target cancel,4,717
+Phi,0,target target target target target,0,61
+Phi,0,target target target target target,1,8
+Phi,0,target target target target target,2,11
+Phi,0,target target target target target,3,8
+Phi,0,target target target target target,4,8
+Phi,0,target target target target target cancel,0,24
+Phi,0,target target target target target cancel,1,10
+Phi,0,target target target target target cancel,2,6
+Phi,0,target target target target target cancel,3,7
+Phi,0,target target target target target cancel,4,35
+Phi,0,target target target target target cancel,5,297
+Phi,0,target target target target target target,0,86
+Phi,0,target target target target target target,1,28
+Phi,0,target target target target target target,2,17
+Phi,0,target target target target target target,3,6
+Phi,0,target target target target target target,4,6
+Phi,0,target target target target target target,5,25
+Phi,0,target target target target target target cancel,0,15
+Phi,0,target target target target target target cancel,1,5
+Phi,0,target target target target target target cancel,2,3
+Phi,0,target target target target target target cancel,3,1
+Phi,0,target target target target target target cancel,4,4
+Phi,0,target target target target target target cancel,5,9
+Phi,0,target target target target target target cancel,6,92
+Phi,0,target target target target target target target,0,137
+Phi,0,target target target target target target target,1,52
+Phi,0,target target target target target target target,2,28
+Phi,0,target target target target target target target,3,32
+Phi,0,target target target target target target target,4,17
+Phi,0,target target target target target target target,5,19
+Phi,0,target target target target target target target,6,21
+Phi,0,target target target target target target target cancel,0,8
+Phi,0,target target target target target target target cancel,1,1
+Phi,0,target target target target target target target cancel,2,3
+Phi,0,target target target target target target target cancel,3,4
+Phi,0,target target target target target target target cancel,4,3
+Phi,0,target target target target target target target cancel,6,3
+Phi,0,target target target target target target target cancel,7,60
+Phi,0,target target target target target target target target,0,5
+Phi,0,target target target target target target target target,1,2
+Phi,0,target target target target target target target target,2,1
+Phi,0,target target target target target target target target,4,2
+Phi,0,target target target target target target target target,5,1
+Phi,0,target target target target target target target target,6,1
+Phi,0,target target target target target target target target,7,3
+Phi,0,target target target target target target target target cancel,0,5
+Phi,0,target target target target target target target target cancel,2,1
+Phi,0,target target target target target target target target cancel,3,1
+Phi,0,target target target target target target target target cancel,4,2
+Phi,0,target target target target target target target target cancel,6,1
+Phi,0,target target target target target target target target cancel,8,6
+Phi,0,target target target target target target target target target cancel,0,3
+Phi,0,target target target target target target target target target cancel,1,2
+Phi,0,target target target target target target target target target cancel,3,1
+Phi,0,target target target target target target target target target cancel,8,1
+Phi,0,target target target target target target target target target cancel,9,5
+Phi,0,target target target target target target target target target target cancel,0,2
+Phi,0,target target target target target target target target target target cancel,2,1
+Phi,0,target target target target target target target target target target cancel,8,1
+Phi,0,target target target target target target target target target target target cancel,4,1
+Phi,0,target target target target target target target target target target target target cancel,2,1
+Phi,0,target target target target target target target target target target target target cancel,6,1
+Phi,0,target target target target target target target target target target target target cancel,12,1
+Phi,0,target target target target target target target target target target target target target cancel,1,1
+Phi,0,target target target target target target target target target target target target target cancel,13,4
+Phi,1,no yes,0,254
+Phi,1,no yes,1,306
+Q1K,0,allocation allocation,0,6
+Q1K,0,allocation allocation allocation,0,25
+Q1K,0,allocation allocation allocation allocation,0,3
+Q1K,0,allocation allocation allocation allocation allocation,0,15
+Q1K,0,allocation allocation allocation allocation allocation allocation,0,11
+Q1K,0,allocation allocation allocation allocation allocation allocation allocation,0,3
+Q1K,0,allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+Q1K,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,3
+Q1K,0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+Q1K,0,attack attack attack attack attack attack attack_all pass,0,2
+Q1K,0,attack attack attack attack attack attack_all pass,0,4
+Q1K,0,attack attack attack attack attack attack_all remove_attacker pass,0,2
+Q1K,0,attack attack attack attack attack_all pass,0,25
+Q1K,0,attack attack attack attack attack_all remove_attacker pass,0,2
+Q1K,0,attack attack attack attack attack_all remove_attacker pass,4,2
+Q1K,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+Q1K,0,attack attack attack attack attack_all remove_attacker remove_attacker pass,4,1
+Q1K,0,attack attack attack attack_all pass,0,63
+Q1K,0,attack attack attack attack_all pass,3,72
+Q1K,0,attack attack attack attack_all remove_attacker pass,0,7
+Q1K,0,attack attack attack attack_all remove_attacker pass,3,18
+Q1K,0,attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+Q1K,0,attack attack attack attack_all remove_attacker remove_attacker pass,3,1
+Q1K,0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,3,1
+Q1K,0,attack attack attack_all pass,0,130
+Q1K,0,attack attack attack_all pass,2,230
+Q1K,0,attack attack attack_all pass,3,2
+Q1K,0,attack attack attack_all remove_attacker pass,0,28
+Q1K,0,attack attack attack_all remove_attacker pass,2,34
+Q1K,0,attack attack attack_all remove_attacker pass,4,1
+Q1K,0,attack attack attack_all remove_attacker remove_attacker pass,2,7
+Q1K,0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,2,1
+Q1K,0,attack attack_all pass,0,472
+Q1K,0,attack attack_all pass,1,313
+Q1K,0,attack attack_all remove_attacker pass,0,36
+Q1K,0,attack attack_all remove_attacker pass,1,94
+Q1K,0,attack attack_all remove_attacker remove_attacker pass,0,2
+Q1K,0,attack attack_all remove_attacker remove_attacker pass,1,25
+Q1K,0,attack attack_all remove_attacker remove_attacker pass,4,1
+Q1K,0,block block block block pass,0,1
+Q1K,0,block block block pass,0,3
+Q1K,0,block block block remove_blocker pass,0,1
+Q1K,0,block block pass,0,54
+Q1K,0,block block remove_blocker pass,0,3
+Q1K,0,block block remove_blocker remove_blocker pass,0,1
+Q1K,0,block pass,0,437
+Q1K,0,block remove_blocker pass,0,54
+Q1K,0,block remove_blocker remove_blocker pass,0,3
+Q1K,0,block remove_blocker remove_blocker remove_blocker pass,0,1
+Q1K,0,cast cast cast cast cast cast pass,0,1
+Q1K,0,cast cast cast cast cast cast pass,3,1
+Q1K,0,cast cast cast cast cast cast pass,5,2
+Q1K,0,cast cast cast cast cast land pass,0,1
+Q1K,0,cast cast cast cast cast land pass,5,1
+Q1K,0,cast cast cast cast cast pass,0,1
+Q1K,0,cast cast cast cast cast pass,2,2
+Q1K,0,cast cast cast cast cast pass,3,5
+Q1K,0,cast cast cast cast cast pass,4,4
+Q1K,0,cast cast cast cast land land land pass,6,1
+Q1K,0,cast cast cast cast land land pass,0,1
+Q1K,0,cast cast cast cast land pass,0,1
+Q1K,0,cast cast cast cast land pass,2,1
+Q1K,0,cast cast cast cast land pass,3,1
+Q1K,0,cast cast cast cast land pass,4,5
+Q1K,0,cast cast cast cast pass,0,10
+Q1K,0,cast cast cast cast pass,1,2
+Q1K,0,cast cast cast cast pass,2,22
+Q1K,0,cast cast cast cast pass,3,32
+Q1K,0,cast cast cast land land land pass,0,2
+Q1K,0,cast cast cast land land land pass,2,1
+Q1K,0,cast cast cast land land pass,0,2
+Q1K,0,cast cast cast land land pass,2,1
+Q1K,0,cast cast cast land land pass,3,1
+Q1K,0,cast cast cast land land pass,4,1
+Q1K,0,cast cast cast land pass,0,7
+Q1K,0,cast cast cast land pass,2,5
+Q1K,0,cast cast cast land pass,3,17
+Q1K,0,cast cast cast pass,0,67
+Q1K,0,cast cast cast pass,1,13
+Q1K,0,cast cast cast pass,2,104
+Q1K,0,cast cast cast pass,3,2
+Q1K,0,cast cast land land land land land pass,2,1
+Q1K,0,cast cast land land land land pass,0,3
+Q1K,0,cast cast land land land land pass,1,1
+Q1K,0,cast cast land land land land pass,2,4
+Q1K,0,cast cast land land land land pass,4,1
+Q1K,0,cast cast land land land pass,0,6
+Q1K,0,cast cast land land land pass,1,2
+Q1K,0,cast cast land land land pass,2,12
+Q1K,0,cast cast land land land pass,3,1
+Q1K,0,cast cast land land land pass,4,3
+Q1K,0,cast cast land land pass,0,23
+Q1K,0,cast cast land land pass,1,2
+Q1K,0,cast cast land land pass,2,18
+Q1K,0,cast cast land land pass,3,19
+Q1K,0,cast cast land pass,0,36
+Q1K,0,cast cast land pass,1,5
+Q1K,0,cast cast land pass,2,71
+Q1K,0,cast cast pass,0,501
+Q1K,0,cast cast pass,1,84
+Q1K,0,cast cast pass,2,80
+Q1K,0,cast land land land land land pass,0,5
+Q1K,0,cast land land land land land pass,1,1
+Q1K,0,cast land land land land pass,0,15
+Q1K,0,cast land land land land pass,1,14
+Q1K,0,cast land land land land pass,3,1
+Q1K,0,cast land land land pass,0,22
+Q1K,0,cast land land land pass,1,38
+Q1K,0,cast land land land pass,3,6
+Q1K,0,cast land land land pass,4,3
+Q1K,0,cast land land pass,0,37
+Q1K,0,cast land land pass,1,67
+Q1K,0,cast land land pass,2,3
+Q1K,0,cast land land pass,3,7
+Q1K,0,cast land pass,0,73
+Q1K,0,cast land pass,1,222
+Q1K,0,cast land pass,2,24
+Q1K,0,cast pass,0,1397
+Q1K,0,cast pass,1,1539
+Q1K,0,choice choice choice choice choice,0,123
+Q1K,0,land land land land land land pass,0,8
+Q1K,0,land land land land land pass,0,52
+Q1K,0,land land land land land pass,5,1
+Q1K,0,land land land land pass,0,119
+Q1K,0,land land land land pass,4,4
+Q1K,0,land land land pass,0,207
+Q1K,0,land land land pass,3,7
+Q1K,0,land land pass,0,345
+Q1K,0,land land pass,2,1
+Q1K,0,land pass,0,643
+Q1K,0,land pass,1,9
+Q1K,0,no yes,1,78
+Q1K,0,remove_attacker pass,1,785
+Q1K,0,remove_attacker remove_attacker pass,2,360
+Q1K,0,remove_attacker remove_attacker remove_attacker pass,3,133
+Q1K,0,remove_attacker remove_attacker remove_attacker remove_attacker pass,4,25
+Q1K,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,5,4
+Q1K,0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,6,2
+Q1K,0,remove_blocker pass,1,437
+Q1K,0,remove_blocker remove_blocker pass,2,54
+Q1K,0,remove_blocker remove_blocker remove_blocker pass,3,3
+Q1K,0,remove_blocker remove_blocker remove_blocker remove_blocker pass,4,1
+Q1K,0,target cancel,0,356
+Q1K,0,target cancel,1,17
+Q1K,0,target target,0,106
+Q1K,0,target target,1,52
+Q1K,0,target target cancel,0,342
+Q1K,0,target target cancel,1,7
+Q1K,0,target target cancel,2,9
+Q1K,0,target target target,0,17
+Q1K,0,target target target,1,4
+Q1K,0,target target target cancel,0,235
+Q1K,0,target target target cancel,1,12
+Q1K,0,target target target cancel,3,1
+Q1K,0,target target target target,0,2
+Q1K,0,target target target target cancel,0,115
+Q1K,0,target target target target cancel,1,4
+Q1K,0,target target target target cancel,2,3
+Q1K,0,target target target target cancel,3,1
+Q1K,0,target target target target cancel,4,5
+Q1K,0,target target target target target,0,1
+Q1K,0,target target target target target cancel,0,71
+Q1K,0,target target target target target cancel,1,4
+Q1K,0,target target target target target cancel,3,2
+Q1K,0,target target target target target cancel,4,1
+Q1K,0,target target target target target cancel,5,2
+Q1K,0,target target target target target target cancel,0,31
+Q1K,0,target target target target target target cancel,1,1
+Q1K,0,target target target target target target cancel,2,1
+Q1K,0,target target target target target target target cancel,0,8
+Q1K,0,target target target target target target target target,0,15
+Q1K,0,target target target target target target target target,3,2
+Q1K,0,target target target target target target target target,5,2
+Q1K,0,target target target target target target target target,6,2
+Q1K,0,target target target target target target target target cancel,0,2
+Q1K,1,no yes,0,256

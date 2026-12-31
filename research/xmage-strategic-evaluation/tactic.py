@@ -209,12 +209,44 @@ def summarize(actor, x, selected, draws=50000):
 
 
 def results():
+    from scipy.stats import binomtest
+    from common import holm
+
     selected = sample()
+    # All eight branches must lack a voluntary response to this committed hit.
+    # This subset was fixed after engine checks, before the first model reply.
+    optional = {
+        int(r["seed"])
+        for r in csv_rows(DATA / "tactic_branches.csv")
+        if int(r["red_reply"]) or int(r["white_reply"])
+    }
+    forced = np.array([s not in optional for s in sorted(selected)])
+    own = np.array([2 + int(selected[s]["cell"]) // 2 for s in sorted(selected)])
     total, loo = [], []
     for actor, path in OUTPUT.items():
-        rows, leave = summarize(actor, codes(selected, csv_rows(path)), selected)
+        y = codes(selected, csv_rows(path))
+        rows, leave = summarize(actor, y, selected)
+        for j, row in enumerate(rows):
+            hits = y[forced, j] == [0, 1]
+            row.update(
+                self_hits=int((y[:, j] == own[:, None]).sum()),
+                repeat_first=int((y[:, j] == 0).all(axis=1).sum()),
+                forced_pairs=int(forced.sum()),
+                forced_track=int(hits.all(axis=1).sum()),
+                forced_correct=int(hits.sum()),
+                switch_p="",
+                switch_holm="",
+            )
         total += rows
         loo += leave
+    # Post hoc. Among switches between creature choices, does the direction
+    # depend on the attacker? Under branch exchangeability either way is fair.
+    unassisted = [r for r in total if r["cue"] == "ordinary"]
+    for r in unassisted:
+        m = r["track"] + r["reverse"]
+        r["switch_p"] = binomtest(r["track"], m).pvalue if m else 1.0
+    for r, p in zip(unassisted, holm([r["switch_p"] for r in unassisted]), strict=True):
+        r["switch_holm"] = p
     write_csv(OUT / "tactic.csv", total)
     write_csv(OUT / "tactic_loo.csv", loo)
 
