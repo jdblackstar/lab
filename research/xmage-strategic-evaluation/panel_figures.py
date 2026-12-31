@@ -630,6 +630,91 @@ def tactic():
     )
 
 
+def imitations():
+    """Show how a matchup mean can hide different errors by deck."""
+    rows = [
+        r
+        for r in read("menu_comparisons")
+        if r["group"] == "pairs" and r["scenario"] != "control_loss"
+    ]
+    assert len(rows) == 6 and all(int(r["deals"]) == 48 for r in rows)
+    fig = plt.figure(figsize=(12.6, 6.25))
+    header(
+        fig,
+        "Matching an overall score can hide large differences by deck",
+        "Both players replaced by tables of action frequencies. All gaps are the first player's model score minus its imitation score.",
+    )
+    for x, txt in [(0.027, "Matchup"), (0.217, "Models"), (0.298, "Tables")]:
+        fig.text(
+            x, 0.731, txt, ha="left" if x == 0.027 else "right", weight=700, fontsize=11
+        )
+    axes = [
+        fig.add_axes([0.345, 0.199, 0.246, 0.482]),
+        fig.add_axes([0.688, 0.199, 0.273, 0.482]),
+    ]
+    for ax, title in zip(axes, ("Balanced gap", "Gap by deck"), strict=True):
+        ax.set_title(title, loc="left", fontsize=12, pad=23)
+        ax.set_yticks([])
+        ax.set_xlim(-26, 26)
+        ax.set_ylim(-0.54, 5.54)
+        ax.set_xticks([-20, -10, 0, 10, 20], ["−20", "−10", "0", "+10", "+20"])
+        ax.axvline(0, color=GRAY, lw=1.2)
+        ax.grid(axis="x", zorder=-1)
+        ax.set_xlabel("Percentage points", fontsize=9.4)
+    for name, c, symbol, x in [("White", BLUE, "o", 0.835), ("Red", RED, "^", 0.915)]:
+        fig.add_artist(plt.Line2D([x], [0.742], marker=symbol, color=c, markersize=7))
+        fig.text(x + 0.012, 0.742, name, va="center", fontsize=10, color=c, weight=600)
+    for i, r in enumerate(rows):
+        y = 5 - i
+        fy = 0.199 + 0.482 * (y + 0.54) / 6.08
+        if i % 2 == 0:
+            fig.add_artist(
+                plt.Rectangle(
+                    (0.02, fy - 0.035), 0.286, 0.070, fc="#eef4f7", ec="none", zorder=-2
+                )
+            )
+        m = r["left"] + " vs " + r["right"] + (" *" if int(r["unresolved"]) else "")
+        fig.text(0.027, fy, m, ha="left", va="center", weight=600, fontsize=10.4)
+        for x, col in [(0.217, "real"), (0.298, "control")]:
+            fig.text(
+                x, fy, f"{float(r[col]):.1%}", ha="right", va="center", fontsize=10.5
+            )
+        gap, lo, hi, w, red = [
+            float(r[k]) * 100
+            for k in ("difference", "t_low", "t_high", "gap_white", "gap_red")
+        ]
+        bar(axes[0], gap, y, lo, hi, TEAL)
+        fig.text(
+            0.643,
+            fy,
+            f"{gap:+.1f}".replace("-", "−"),
+            ha="right",
+            va="center",
+            color=TEAL,
+            weight=600,
+        )
+        axes[1].plot([w, red], [y + 0.116, y - 0.116], color=GRAY, alpha=0.85, lw=1.6)
+        for value, offset, c, marker in [
+            (w, 0.116, BLUE, "o"),
+            (red, -0.116, RED, "^"),
+        ]:
+            axes[1].scatter(
+                value,
+                y + offset,
+                marker=marker,
+                color=c,
+                s=58,
+                zorder=4,
+                edgecolors=WHITE,
+                linewidths=0.9,
+            )
+    save(
+        fig,
+        "menu_match",
+        "Balanced intervals use 48 shuffles and adjust for six comparisons. * One audit stalled after a forfeit. Deck gaps are descriptive.",
+    )
+
+
 PLOTS = {
     "targets": targets,
     "opponent_mix": opponent_mix,
@@ -643,6 +728,8 @@ if (OUT / "name_cells.csv").exists():
     PLOTS["player_targets"] = player_targets
 if (OUT / "tactic_choices.csv").exists():
     PLOTS["attacker"] = tactic
+if (OUT / "menu_comparisons.csv").exists():
+    PLOTS["menu_match"] = imitations
 
 
 if __name__ == "__main__":

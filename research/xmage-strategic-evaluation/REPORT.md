@@ -431,6 +431,11 @@ Five script opponents got stuck alternating a block and cancel for thousands of 
 
 **Replacing both players.** We also ran the four tables against each other on the original 48 common shuffles. For each matchup the models played 192 games and the imitations had 768 scheduled. Three audit continuations stalled *after* the table in B exhausted its 256 choices. The table below uses the already determined operational loss in those three games. Intervals are paired by shuffle with Bonferroni across six comparisons. Gaps everywhere are model score minus imitation score for the first actor, in percentage points.
 
+![Imitations and models agree on each favorite. Against Phi the Q4 gap changes from −12.2 points on White to +20.8 on Red.](figures/menu_match.png)
+
+<details>
+<summary>Scores and simultaneous 95% intervals in numbers</summary>
+
 | First actor vs rival | Models | Tables | Gap [simultaneous 95%] | White gap | Red gap |
 |---|---:|---:|---:|---:|---:|
 | Q4 vs Q1 | .891 | .884 | +0.7 [−5.3, +6.6] | −4.4 | +5.7 |
@@ -439,6 +444,8 @@ Five script opponents got stuck alternating a block and cancel for thousands of 
 | Phi vs Q1 | .661 | .652 | +0.9 [−10.7, +12.5] | −6.8 | +8.6 |
 | Phi vs Q1K* | .193 | .301 | −10.8 [−19.5, −2.1] | −18.0 | −3.6 |
 | Q1K vs Q1* | .823 | .866 | −4.3 [−10.2, +1.6] | −3.9 | −4.7 |
+
+</details>
 
 \* Each starred comparison is descriptive, with one incomplete audit. Assigning the opposite result moves its gap by 0.13 pp. [All scenarios and stop bounds](results/menu_comparisons.csv) · [All omissions](results/menu_loo.csv)
 

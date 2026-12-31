@@ -1158,3 +1158,29 @@ Two new controls justified by the small average score gaps and large deck effect
 [The repeated-game analysis](deal_match.py) uses Q4's two historical passes in both seats. Reconciled 145 stops among 1,280 original games, with technical retries on six distinct shuffles. In an [exact synthetic check](tests/test_deal_match.py) I enumerated every assignment of two binary model outcomes and eight binary table outcomes for each of five pairs of underlying probabilities. The corrected formula recovered the intended squared gap in expectation. At true probabilities .5 and .5 the naive sample square instead has expectation .15625. The within-system and cross-system differences also reproduce the correction. With only two model draws this still leaves meaningful uncertainty.
 
 [The Raid comparison](positive.py) recomputes its teaching counts from actions on every portable rebuild. The [test on Q4](tests/test_positive.py) independently reconstructed the prior comparisons and all 32 corner assignments of the five missing games. Nine tests for the repeated controls and four for Raid passed, including the unknown-score bounds, role alignment, lack of precision with a constant sample and the cross-validation split. No new game outcomes inspected.
+
+### 07:55–07:57 · Inspecting sampling assumptions
+
+The 1,280 comparison games have two model plays per assignment. Their [server](local_models.py) draws a fresh integer in $[0,2^{31})$ per request. In the eight phase logs there were 141,942 receipts including interruptions and 141,938 distinct sample seeds. No triple of model, message digest and sample seed recurred. This rules out some ways of accidentally duplicating a draw. It cannot establish independent sampling or absence of a time trend. The intentional seed reuse in the [one-digit test](ONE_LIFE.md) is a separate design. The check needs private receipts and displays totals only.
+
+```bash
+.venv/bin/python - <<'PY'
+from collections import Counter
+import json
+from orientation import GROUPS,change,register
+from trace_data import PRIVATE
+register()
+total=Counter()
+pairs=Counter()
+for group in (change.BASE,*GROUPS):
+    for name in group:
+        with (PRIVATE/name/"local-requests.jsonl").open() as stream:
+            for r in map(json.loads,stream):
+                total[r["seed"]]+=1
+                pairs[r["model"],r["prompt_sha"],r["seed"]]+=1
+assert all(0<=seed<2**31 for seed in total)
+print(total.total(),len(total),len(pairs))
+PY
+```
+
+The repeated-cell statistic also has a [two-sample interpretation](RELATED_WORK.md#checking-a-simplified-player) with a linear kernel. I checked the formula against the primary paper after specifying it. There is no change to inference. Inspected [the imitation comparison plot](figures/menu_match.png) against the six raw head-to-head estimates and their reported conditional intervals.
