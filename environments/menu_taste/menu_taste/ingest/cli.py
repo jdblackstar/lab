@@ -30,16 +30,33 @@ from .sources import SourceDoc, load_path
 def iter_files(paths: list[str]) -> list[Path]:
     files: list[Path] = []
     for p in map(Path, paths):
+        if p.is_symlink():
+            # A link passed directly could point at any file the user can read,
+            # and its bytes would go to the model provider.
+            print(
+                f"warning: skipping {p}: symlink, pass the file it points at",
+                file=sys.stderr,
+            )
+            continue
         if p.is_dir():
             root = p.resolve()
             for f in sorted(p.rglob("*")):
-                if any(part.startswith(".") for part in f.relative_to(p).parts):
+                relative = f.relative_to(p)
+                if any(part.startswith(".") for part in relative.parts):
                     continue
                 # A link in a menus folder could point at any file the user can
                 # read, and its bytes would go to the model provider.
                 if f.is_symlink() or not f.resolve().is_relative_to(root):
                     print(
                         f"warning: skipping {f}: symlink or outside {p}",
+                        file=sys.stderr,
+                    )
+                    continue
+                # Only guard folders below the requested root: private/raw is a
+                # valid explicit input, but a walk from above must skip it.
+                if any(part.lower() == "private" for part in relative.parent.parts):
+                    print(
+                        f"warning: skipping {f}: inside a private/ folder",
                         file=sys.stderr,
                     )
                     continue
@@ -52,8 +69,10 @@ def iter_files(paths: list[str]) -> list[Path]:
     return files
 
 
-def load_docs(paths: list[str]) -> list[SourceDoc]:
-    return [doc for f in iter_files(paths) for doc in load_path(f)]
+def load_docs(paths: list[str]):
+    """Stream documents one file at a time instead of holding every file in RAM."""
+    for f in iter_files(paths):
+        yield from load_path(f)
 
 
 def cmd_inspect(args) -> int:
@@ -83,7 +102,8 @@ def _menus_from_json(doc: SourceDoc) -> list[Menu]:
             "source",
             {"sha256": doc.sha256, "media_type": doc.media_type, "index_in_source": i},
         )
-        menus.append(redact_menu(Menu.model_validate(record)))
+        menu = redact_menu(Menu.model_validate(record))
+        menus.append(menu)
     return menus
 
 
@@ -92,17 +112,10 @@ def _write_cache(path: Path, result) -> None:
     path.write_text(result.model_dump_json(indent=2))
 
 
-def _cache_results(results: dict, cache_dir: str) -> None:
-    """Cache a finished batch's extractions, so a rerun doesn't submit them again."""
-    for sha, result in results.items():
-        if not isinstance(result, Exception):
-            _write_cache(Path(cache_dir) / f"{sha}.json", result)
-
-
 def _process(
     doc: SourceDoc, args, client, batched=None
 ) -> tuple[list[Menu], list[str]]:
-    from .extract import ExtractionResult, extract_menus
+    from .extract import ExtractionError, ExtractionResult, extract_menus
 
     if doc.menus_json is not None:
         return _menus_from_json(doc), []
@@ -114,6 +127,8 @@ def _process(
         result = batched
     elif cached:
         result = ExtractionResult.model_validate_json(cache.read_text())
+    elif args.batch:
+        raise ExtractionError("missing batch result")
     else:
         result = extract_menus(
             doc,
@@ -140,17 +155,53 @@ def _process(
     return menus, result.document_notes
 
 
+def _assembled(
+    existing: list[Menu], results_by_doc: dict[str, list[Menu] | None]
+) -> list[Menu]:
+    """Replace only successful documents, in input order even at checkpoints."""
+    updated = {}
+    for menus in results_by_doc.values():
+        if menus is None:
+            continue
+        for menu in menus:
+            # A corrected export wins and takes its position in the later file.
+            updated.pop(menu.menu_id, None)
+            updated[menu.menu_id] = menu
+    kept = [
+        m
+        for m in existing
+        if m.menu_id not in updated
+        and (not m.source or results_by_doc.get(m.source.sha256) is None)
+    ]
+    return kept + list(updated.values())
+
+
 def cmd_run(args) -> int:
     out = Path(args.output)
     existing = load_menus(out) if out.exists() else []
-    done = {m.source.sha256 for m in existing if m.source}
-    docs = load_docs(args.paths)
+    # Redaction fixes never apply to already-ingested corpora, so re-scrub on load.
+    existing = [redact_menu(m) for m in existing]
+    done: dict[str, list[Menu]] = {}
+    for menu in existing:
+        if menu.source:
+            done.setdefault(menu.source.sha256, []).append(menu)
     todo, skipped = [], []
     doc_notes: dict[str, list[str]] = {}
-    for doc in docs:
+    total = 0
+    # Reserve each position before workers start. None is pending or failed;
+    # an empty list is a successful extraction that found no menus.
+    results_by_doc: dict[str, list[Menu] | None] = {}
+    for doc in load_docs(args.paths):
+        total += 1
         if doc.error:
             skipped.append(f"{doc.path}: {doc.error}")
-        elif doc.sha256 in done and not args.force:
+            continue
+        if doc.sha256 in results_by_doc:
+            continue  # the same file attached twice is processed once
+        # Replay canonical exports in order: only some carry the export's own
+        # hash, so skipping those alone can undo a later correction on a rerun.
+        if doc.menus_json is None and doc.sha256 in done and not args.force:
+            results_by_doc[doc.sha256] = done[doc.sha256]
             # Keep this document's extractor notes in the rewritten review file.
             cache = Path(args.cache_dir or ".") / f"{doc.sha256}.json"
             if args.cache_dir and cache.exists():
@@ -158,13 +209,10 @@ def cmd_run(args) -> int:
                 if notes:
                     doc_notes[doc.path] = notes
             continue
-        else:
-            todo.append(doc)
-            done.add(doc.sha256)  # the same file attached twice is processed once
-    if args.force:
-        redo = {d.sha256 for d in todo}
-        existing = [m for m in existing if not m.source or m.source.sha256 not in redo]
+        results_by_doc[doc.sha256] = None
+        todo.append(doc)
 
+    failures = list(skipped)
     client = None
     if any(d.menus_json is None for d in todo):
         import os
@@ -176,12 +224,28 @@ def cmd_run(args) -> int:
         )
 
     print(
-        f"{len(todo)} document(s) to process, {len(docs) - len(todo) - len(skipped)} already done or duplicate, "
+        f"{len(todo)} document(s) to process, {total - len(todo) - len(skipped)} already done or duplicate, "
         f"{len(skipped)} unreadable"
     )
+    if args.cache_dir:
+        cache_dir = Path(args.cache_dir)
+        if not any(part.lower() == "private" for part in cache_dir.parts):
+            print(
+                f"warning: cache dir {cache_dir} is outside private/ and holds raw "
+                "unredacted model output",
+                file=sys.stderr,
+            )
     batched = {}
     if args.batch:
-        from .extract import extract_menus_batch
+        from .extract import ExtractionError, extract_menus_batch
+
+        def on_results(results):
+            # A later batch can fail after these requests have already been billed.
+            # Keep them in memory too: --force ignores the on-disk cache.
+            batched.update(results)
+            for sha, result in results.items():
+                if not isinstance(result, Exception):
+                    _write_cache(Path(args.cache_dir) / f"{sha}.json", result)
 
         need = [
             d
@@ -194,16 +258,21 @@ def cmd_run(args) -> int:
                 f"submitting {len(need)} document(s) as Message Batches; this waits "
                 "until they end (usually under an hour, at most 24)"
             )
-            batched = extract_menus_batch(
-                need,
-                client=client,
-                model=args.model,
-                effort=args.effort,
-                on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
-                on_results=lambda results: _cache_results(results, args.cache_dir),
-            )
-    menus = list(existing)
-    failures = list(skipped)
+            try:
+                batched = extract_menus_batch(
+                    need,
+                    client=client,
+                    model=args.model,
+                    effort=args.effort,
+                    on_submit=lambda bid, n: print(f"batch {bid}: {n} document(s)"),
+                    on_results=on_results,
+                )
+            except Exception as e:  # noqa: BLE001 - batches already billed stay cached
+                for doc in need:
+                    if doc.sha256 not in batched:
+                        batched[doc.sha256] = ExtractionError(f"batch failed: {e}")
+    completed = 0
+    CHECKPOINT_EVERY = 25
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {
             pool.submit(_process, d, args, client, batched.get(d.sha256)): d
@@ -217,20 +286,20 @@ def cmd_run(args) -> int:
                 failures.append(f"{doc.path}: {type(e).__name__}: {e}")
                 print(f"FAIL  {doc.path}: {e}", file=sys.stderr)
                 continue
-            # Replace, not append: canonical JSON keeps its records' original
-            # provenance, so a rerun can't tell it was done and reprocesses it.
-            ids = {m.menu_id for m in new}
-            menus = [m for m in menus if m.menu_id not in ids] + new
+            results_by_doc[doc.sha256] = new
+            completed += 1
             if notes:
                 doc_notes[doc.path] = notes
             print(f"done  {doc.path}: {len(new)} menu(s)")
-            write_menus(menus, out)  # checkpoint after every document
+            if completed % CHECKPOINT_EVERY == 0:
+                write_menus(_assembled(existing, results_by_doc), out)
 
+    menus = _assembled(existing, results_by_doc)
     write_menus(menus, out)
     review = out.with_suffix(".review.md")
     review.write_text(review_report(menus, doc_notes, failures))
     print(f"wrote {len(menus)} menu(s) to {out}; review notes in {review}")
-    return 1 if failures and not menus else 0
+    return 1 if failures else 0
 
 
 def review_report(

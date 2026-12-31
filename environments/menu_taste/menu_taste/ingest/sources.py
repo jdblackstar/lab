@@ -50,6 +50,12 @@ class Part:
     media_type: str
     label: str
 
+    def __post_init__(self) -> None:
+        # Even the suffix can contain a client name ("menu.Example Party").
+        # Label the provider's text and PDF blocks by their actual format.
+        digest = hashlib.sha256(self.label.encode("utf-8")).hexdigest()[:12]
+        self.label = digest + {"text": ".txt", "pdf": ".pdf"}.get(self.kind, "")
+
 
 @dataclass
 class SourceDoc:
@@ -477,6 +483,10 @@ def _load_email(
                 depth=depth + 1,
                 budget=budget,
             )
+    if not docs:
+        # An empty email would vanish from the corpus entirely; count it as skipped.
+        doc.error = "no readable content"
+        return [doc]
     return docs
 
 

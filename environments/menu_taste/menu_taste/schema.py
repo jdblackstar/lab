@@ -70,6 +70,7 @@ Dietary = _enum(
 class ItemRole(str, Enum):
     standard = "standard"
     dietary_alternate = "dietary_alternate"  # "vegetarian guests will receive..."
+    boxed_lunch = "boxed_lunch"
     kids = "kids"
     upgrade = "upgrade"  # optional add-on
 

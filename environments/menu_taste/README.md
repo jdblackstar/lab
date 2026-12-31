@@ -167,8 +167,8 @@ The rules:
   tags it carries, and how many menus serve it. When too few share its tags, the draw
   avoids leaving any one option alone with its tag set (one "(vegetarian)" among three
   "(vegan)"). A single dish answers at most two questions.
-- Sections in `host_choice` mode, dietary alternates, kids' meals, and upgrades are never
-  hidden.
+- Items in `host_choice` sections, dietary alternates, boxed lunches, kids' meals, and
+  upgrades stay visible on the menu but never appear as answers or wrong options.
 - Menus are rendered the same way no matter the source format, and section headings are
   replaced with standard course labels. A verbatim heading like "Cheese Board" would give
   the answer away without any judgment.

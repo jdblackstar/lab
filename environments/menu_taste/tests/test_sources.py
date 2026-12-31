@@ -126,6 +126,21 @@ def test_email_body_and_nested_zip_attachment_are_all_loaded():
     ]
 
 
+def test_model_labels_do_not_include_dotted_names_or_attachment_names():
+    msg = EmailMessage()
+    msg.set_content("Main course")
+    msg.add_attachment(b"Halibut", maintype="text", subtype="plain", filename="Example")
+    msg.add_attachment(
+        b"%PDF-1.7",
+        maintype="application",
+        subtype="pdf",
+        filename="menu.Example Party",
+    )
+    docs = load_bytes(msg.as_bytes(), "thread.eml")
+    assert [d.parts[0].kind for d in docs] == ["text", "text", "pdf"]
+    assert all("Example" not in d.parts[0].label for d in docs)
+
+
 def test_text_starting_with_bracket_is_not_mistaken_for_json():
     (doc,) = load_bytes(b"[Passed]\nGougeres", "menu.txt")
     assert doc.menus_json is None and doc.parts[0].data.startswith("[Passed]")

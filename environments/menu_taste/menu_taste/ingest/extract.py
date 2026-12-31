@@ -18,6 +18,10 @@ from .sources import Part, SourceDoc
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "medium"
 
+# Server-side refusal fallbacks, requested through this beta header. Endpoints that
+# reject unknown betas fail every document unless fallbacks are turned off.
+SERVER_SIDE_FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
 SYSTEM_PROMPT = """You convert catering menus into structured records for a research dataset \
 about menu composition. Documents may be designed PDFs, phone photos of printed menus, \
 spreadsheets, proposals, emails, or banquet event orders.
@@ -43,7 +47,8 @@ hors d'oeuvres at a plated dinner, a family-style main at a seated dinner, a car
 "host_choice" when the client selects some items when booking (set select_count).
 - Mark dietary tags only when the menu states them (V, VG, GF, DF, etc.). Use role \
 "dietary_alternate" for items offered only to guests with restrictions, "kids" for a \
-children's meal, "upgrade" for optional add-ons.
+children's meal (even if boxed), "boxed_lunch" for other boxed lunches, and "upgrade" \
+for optional add-ons. Treat meal labels as headings; list only named foods as items.
 - Drinks: signature cocktails, wine pairings, beer, non-alcoholic drinks, coffee service \
 and bar packages are their own sections. A wine paired with a course goes in that item's \
 pairing field instead.
@@ -238,7 +243,7 @@ def extract_menus(
     if use_fallbacks:
         # Re-run a safety-declined request on Anthropic's recommended fallback model
         # inside the same call, instead of failing the document.
-        extra = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+        extra = {"betas": [SERVER_SIDE_FALLBACK_BETA], "fallbacks": "default"}
     with client.beta.messages.stream(
         model=model,
         max_tokens=64000,

@@ -128,6 +128,7 @@ _RAW_BAR = re.compile(r"\braw bar\b|\boysters?\b", re.IGNORECASE)
 # "FOURTH COURSE" says where a dish falls, not what it is.
 _NUMBERED_COURSE = re.compile(r"\b(first|second|third|fourth|fifth) course\b", re.I)
 _MOVABLE = {Course.salad, Course.soup, Course.dessert, Course.other}
+_SEPARATE_MEALS = {ItemRole.boxed_lunch, ItemRole.kids}
 # For sections whose header names no course ("SERVED FAMILY STYLE"), read the dish.
 _ITEM_COURSE = [
     (
@@ -245,7 +246,7 @@ def _event_hints(texts: list[str]) -> dict:
     for word, period in (
         ("brunch", MealPeriod.brunch),
         ("breakfast", MealPeriod.breakfast),
-        ("lunch", MealPeriod.lunch),
+        ("lunch(es)?", MealPeriod.lunch),
         ("dinner", MealPeriod.dinner),
     ):
         if re.search(rf"\b{word}\b", blob):
@@ -324,6 +325,7 @@ def parse_row(
     kind = MenuKind.event
     drop_off = False
     header_texts: list[str] = []
+    meal_headers: list[str] = []
     notes: list[str] = []
     pick_counts: dict[int, int] = {}
     marked_alternates: set[int] = set()  # "(AF)" or "(HOST ONLY)" on the dish itself
@@ -331,6 +333,19 @@ def parse_row(
     def start(header: str, description: str = "", inherit_course: bool = False) -> None:
         nonlocal current, dropping, role, kind, drop_off
         info = classify_header(header)
+        # "BOXED LUNCHES" followed immediately by "PRE-ORDERED ENTREES"
+        # describes the choice inside the box, not a new plated meal.
+        if (
+            current is not None
+            and not current.items
+            and current.service is ServiceStyle.drop_off
+            and role in _SEPARATE_MEALS
+            and info.role is ItemRole.standard
+            and re.match(r"pre-?(ordered|selected)\b", header, re.I)
+        ):
+            info = replace(
+                info, course=current.course, service=current.service, role=role
+            )
         if (
             inherit_course
             and current is not None
@@ -340,12 +355,17 @@ def parse_row(
                 info,
                 course=current.course,
                 service=info.service or ServiceStyle.stations,
+                role=role if role in _SEPARATE_MEALS else info.role,
             )
-        header_texts.append(header)
+        # A separate boxed lunch or kids' menu doesn't turn a plated dinner into lunch.
+        if info.role in _SEPARATE_MEALS:
+            meal_headers.append(header)
+        else:
+            header_texts.append(header)
+            if info.service is ServiceStyle.drop_off:
+                drop_off = True
         if _CATALOG.search(header) or _CATALOG.search(description):
             kind = MenuKind.catalog
-        if info.service is ServiceStyle.drop_off:
-            drop_off = True
         if info.action == "attach":
             return
         dropping = info.action == "drop"
@@ -413,10 +433,9 @@ def parse_row(
             continue
         item_role = role
         marked = bool(_ALLERGY_FRIENDLY.search(title) or _ONE_PERSON.search(title))
-        if _ALLERGY_FRIENDLY.search(title):
+        if marked and role not in _SEPARATE_MEALS:
             item_role = ItemRole.dietary_alternate
-        if _ONE_PERSON.search(title):
-            title, item_role = _ONE_PERSON.sub("", title), ItemRole.dietary_alternate
+        title = _ONE_PERSON.sub("", title)
         name, dietary = parse_dietary(_LEADING_NOTE.sub("", title))
         desc, desc_tags = parse_dietary(desc)
         dietary += [t for t in desc_tags if t not in dietary]
@@ -527,7 +546,10 @@ def parse_row(
             split_off(section, at + k, items, course=course, service=service)
             if course in (Course.dessert, Course.late_night):
                 for item in items:  # a dessert after "VEGAN OPTION" isn't its alternate
-                    if id(item) not in marked_alternates:
+                    if (
+                        item.role is ItemRole.dietary_alternate
+                        and id(item) not in marked_alternates
+                    ):
                         item.role = ItemRole.standard
 
     # House bread served with a course is its own course, not a main or a salad.
@@ -535,7 +557,11 @@ def parse_row(
     for section in sections:
         keep = []
         for item in section.items:
-            if section.course is not Course.bread and _BREAD.search(item.name):
+            if (
+                section.course is not Course.bread
+                and item.role not in _SEPARATE_MEALS
+                and _BREAD.search(item.name)
+            ):
                 breads.append(item.model_copy(update={"role": ItemRole.standard}))
             else:
                 keep.append(item)
@@ -546,16 +572,19 @@ def parse_row(
     if not sections:
         return None, warnings
 
-    if drop_off:  # "pre-ordered" in a boxed lunch means boxed, not plated
-        for section in sections:
+    primary = [
+        s for s in sections if any(i.role not in _SEPARATE_MEALS for i in s.items)
+    ]
+    if drop_off:  # "pre-ordered" in a delivery means drop-off, not plated
+        for section in primary:
             if section.service is ServiceStyle.plated:
                 section.service = None
 
-    hints = _event_hints(header_texts)
+    hints = _event_hints(header_texts if primary else header_texts + meal_headers)
     menu = Menu(
         menu_id=menu_id,
         kind=kind,
-        service=_menu_service(sections, drop_off),
+        service=_menu_service(primary or sections, drop_off),
         sections=sections,
         notes=[scrub_names(n, scrub) for n in notes if scrub_names(n, scrub)],
     )
