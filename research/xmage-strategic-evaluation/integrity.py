@@ -199,6 +199,10 @@ def main():
             csv_rows(DATA / "context_limits.csv"),
             PLANS,
         )
+        if (DATA / "allocation_sizes.csv").is_file():
+            import allocation_size
+
+            allocation_size.verify(csv_rows(allocation_size.FILE))
     jobs = [
         "train",
         "test",

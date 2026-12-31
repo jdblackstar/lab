@@ -88,3 +88,23 @@ def test_context_limits_have_only_phase_and_seat_and_no_response_cost(
     (top / "local-requests.jsonl").write_text(2 * receipt)
     with pytest.raises(AssertionError):
         audit.extract([phase])
+
+
+def test_allocation_format_round_trip_preserves_duplicates_and_indices():
+    from allocation_size import factor, expand
+
+    body = "\n".join(
+        f"  {i}: allocation | Foo: 3/3: {a}; Foo: 3/3: {b} [value={a} {b}]"
+        for i, (a, b) in enumerate(((2, 1), (3, 0), (0, 3)))
+    )
+    short = factor(body)
+    assert short.count("Foo") == 2 and expand(short) == body
+    for changed in (
+        body.replace("value=2 1", "value=1 2"),
+        body.replace("3/3", "3/4", 1),
+        body.replace("2: allocation", "3: allocation"),
+        body.replace("allocation", "other", 1),
+        body + "\n  3: cancel | cancel",
+    ):
+        with pytest.raises((AssertionError, ValueError)):
+            factor(changed)
