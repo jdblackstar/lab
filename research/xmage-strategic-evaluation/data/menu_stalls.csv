@@ -1,0 +1,2 @@
+left,right,seed,role,draw,decisions,snapshots,turn,actor,first_block,block_cancel,stop,digest,a_calls,a_fallback,b_calls,b_fallback
+Q4,scripted_v1,8132,0,0,8000,8002,15,player_b,516,3742,,a50282f6fbd280aacdfaf648cc5db0afda99a1f1ac428a71bdf1986f943b03b4,101,0,0,0

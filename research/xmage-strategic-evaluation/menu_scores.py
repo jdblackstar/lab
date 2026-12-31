@@ -7,8 +7,9 @@ import numpy as np
 
 from common import OUT, RNG, block_test, block_weights, ci, write_csv, write_json
 from localfit import DIRECT, PAIRS, SCRIPT, games
-from menu_matches import PAIRS as TABLE_PAIRS, key, ledger
+from menu_matches import PAIRS as TABLE_PAIRS, key, plan
 from menu_policy import tables
+from menu_stalls import ledger
 from panels import panel
 
 
@@ -24,7 +25,7 @@ def classify(lo, hi, diff):
     return "gap" if abs(diff) >= 0.1 and lo * hi > 0 else "inconclusive"
 
 
-def compare(a, b, ca, cb, alpha, w):
+def compare(a, b, ca, cb, alpha, w, *, unresolved=None):
     """Games indexed by deal x role x draw. The original has one draw."""
     assert a.shape[:2] == b.shape[:2] and a.shape == ca.shape and b.shape == cb.shape
     assert a.shape[1:] == (4, 1)
@@ -34,13 +35,18 @@ def compare(a, b, ca, cb, alpha, w):
     m, low, high, p = block_test(d, alpha=alpha)
     limits = ci(w @ d) if np.ptp(d) else ("", "")
     deletions = (d.sum() - d) / (n - 1)
-    joint = (1 - ca) * (1 - cb)
+    if unresolved is None:
+        unresolved = np.zeros_like(b, dtype=bool)
+    assert unresolved.shape == b.shape
+    unknown = np.logical_or(cb, unresolved)
+    joint = (1 - ca) * (1 - unknown)
     contrasts = delta[:, 2:].mean(1) - delta[:, :2].mean(1)
     cci = ci(w @ contrasts) if np.ptp(contrasts) else ("", "")
     stats = dict(
         deals=n,
         real_games=a.size,
-        control_games=b.size,
+        control_games=b.size - int(unresolved.sum()),
+        unresolved=int(unresolved.sum()),
         real_stops=int(ca.sum()),
         control_stops=int(cb.sum()),
         real=a.mean(),
@@ -64,14 +70,24 @@ def compare(a, b, ca, cb, alpha, w):
         bootstrap_high=limits[1],
         omit_low=deletions.min(),
         omit_high=deletions.max(),
-        worst=(a * (1 - ca)).mean() - (b * (1 - cb) + cb).mean(),
-        best=(a * (1 - ca) + ca).mean() - (b * (1 - cb)).mean(),
+        worst=(a * (1 - ca)).mean() - (b * (1 - unknown) + unknown).mean(),
+        best=(a * (1 - ca) + ca).mean() - (b * (1 - unknown)).mean(),
         both_finished=int(joint.sum()),
         difference_both_finished=((a - b) * joint).sum() / joint.sum()
         if joint.sum()
         else "",
     )
     return stats, deletions
+
+
+def scenarios(b):
+    """Only for analysis. Never put a constructed result into the observations."""
+    missing = np.isnan(b)
+    if missing.any():
+        yield "control_loss", np.where(missing, 0, b), missing
+        yield "control_win", np.where(missing, 1, b), missing
+    else:
+        yield "complete", b, missing
 
 
 def cross_fitted(x):
@@ -150,7 +166,7 @@ def main():
     rows = ledger()
     lookup = {key(r): r for r in rows}
     assert tuple(PAIRS) == TABLE_PAIRS
-    estimates, loo = [], []
+    estimates, loo, restricted = [], [], []
     scalars = json.loads((OUT / "local_forecasts.json").read_text())
     assert scalars["direct_order"] == [list(p) for p in PAIRS]
     star = np.asarray(scalars["probabilities"]["star"])
@@ -161,7 +177,7 @@ def main():
         assert k == 4 and len(pairs) == e
         matches = np.array(
             [
-                lookup.pop((a, b, s, r, d))
+                lookup.pop((a, b, s, r, d), None)
                 for s in range(start, start + n)
                 for a, b in pairs
                 for r in range(4)
@@ -170,26 +186,54 @@ def main():
         ).reshape(n, e, k, draws)
         real = metrics(actual, "score")[..., None]
         caps = metrics(actual, "forfeit")[..., None]
-        control = metrics(matches, "score")
-        stops = np.array([bool(r["stop"]) for r in matches.flat]).reshape(matches.shape)
+        control = np.array(
+            [float(r["score"]) if r is not None else np.nan for r in matches.flat]
+        ).reshape(matches.shape)
+        stops = np.array([bool(r and r["stop"]) for r in matches.flat]).reshape(
+            matches.shape
+        )
         w = block_weights(n, 50000, RNG + start)
         for j, (a, b) in enumerate(pairs):
             header = dict(group=kind, left=a, right=b)
-            stats, drops = compare(
-                real[:, j], control[:, j], caps[:, j], stops[:, j], 0.05 / e, w
-            )
-            if kind == "priority":
-                stats["decision"] = "descriptive"
-            estimates.append(header | stats)
-            loo.extend(
-                dict(**header, omitted=start + i, difference=value)
-                for i, value in enumerate(drops)
-            )
+            for label, values, missing in scenarios(control[:, j]):
+                stats, drops = compare(
+                    real[:, j],
+                    values,
+                    caps[:, j],
+                    stops[:, j],
+                    0.05 / e,
+                    w,
+                    unresolved=missing,
+                )
+                if kind == "priority" or missing.any():
+                    stats.update(decision="descriptive", p="")
+                estimates.append(dict(**header, scenario=label, **stats))
+                loo.extend(
+                    dict(**header, scenario=label, omitted=start + i, difference=value)
+                    for i, value in enumerate(drops)
+                )
+            clean = np.isfinite(control[:, j]).all(axis=(1, 2))
+            if not clean.all():
+                stats, _ = compare(
+                    real[clean, j],
+                    control[clean, j],
+                    caps[clean, j],
+                    stops[clean, j],
+                    0.05 / e,
+                    block_weights(int(clean.sum()), 50000, RNG + start),
+                )
+                stats.update(decision="descriptive", p="")
+                omitted = " ".join(str(i + start) for i in np.flatnonzero(~clean))
+                restricted.append(dict(**header, omitted=omitted, **stats))
         if kind == "pairs":
+            clean = np.isfinite(control).all(axis=(1, 2, 3))
+            real, control = real[clean], control[clean]
             write_csv(OUT / "menu_brier.csv", probabilities(real, control, star[:, 0]))
             m = real.mean((0, 2, 3))
             est = control.mean((0, 2, 3))
             return dict(
+                complete_seeds=int(clean.sum()),
+                omitted_seeds=(np.flatnonzero(~clean) + start).tolist(),
                 descriptive_gains=paired_gain(real, control, star[:, 0]),
                 mean_abs_error=abs(m - est).mean(),
                 same_sign=np.sum(np.sign(m - 0.5) == np.sign(est - 0.5)),
@@ -202,6 +246,8 @@ def main():
     group([("Priority", SCRIPT)], 8101, original, 1, "priority")
     direct = group(PAIRS, 6001, games(DIRECT, keep=True), 4, "pairs")
     assert not lookup
+    if restricted:
+        write_csv(OUT / "menu_complete_deals.csv", restricted)
     totals = Counter()
     for r in rows:
         for who, side in ((r["left"], "a"), (r["right"], "b")):
@@ -215,6 +261,8 @@ def main():
         dict(
             direct=direct,
             games=len(rows),
+            scheduled=len(plan()),
+            unresolved=len(plan()) - len(rows),
             actions=sum(int(r["decisions"]) for r in rows),
             tables={
                 a: dict(

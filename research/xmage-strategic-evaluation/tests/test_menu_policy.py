@@ -209,3 +209,44 @@ def test_full_synthetic_control_without_loading_game_outcomes(monkeypatch, tmp_p
         float(r["control"]) == (0.5 if r["group"] != "priority" else 1) for r in table
     )
     assert json.loads((tmp_path / "menu_controls.json").read_text())["actions"] == 71680
+
+    # Reuse the synthetic sample only. One stall in a script game, one in
+    # cross-play. Verify endpoint labels, common-seed restriction and bounds.
+    absent = {("Q4", "scripted_v1", 8132, 0, 0), ("Q4", "Phi", 6040, 1, 3)}
+    incomplete = [r for r in rows if games.key(r) not in absent]
+    monkeypatch.setattr(s, "ledger", lambda: incomplete)
+    s.main()
+    bounds = csv_rows(tmp_path / "menu_comparisons.csv")
+    assert len(bounds) == 10
+    for left, right, n in [("Q4", "scripted_v1", 2048), ("Q4", "Phi", 768)]:
+        low, high = [r for r in bounds if (r["left"], r["right"]) == (left, right)]
+        assert (low["scenario"], high["scenario"]) == ("control_loss", "control_win")
+        assert {r["decision"] for r in (low, high)} == {"descriptive"}
+        assert float(high["control"]) - float(low["control"]) == pytest.approx(1 / n)
+        assert float(low["difference"]) - float(high["difference"]) == pytest.approx(
+            1 / n
+        )
+        for k in ("both_finished", "difference_both_finished", "worst", "best"):
+            assert low[k] == high[k]
+        assert int(low["control_games"]) == n - 1 and int(low["unresolved"]) == 1
+        assert low["p"] == high["p"] == ""
+    clean = csv_rows(tmp_path / "menu_complete_deals.csv")
+    assert [(r["omitted"], r["deals"]) for r in clean] == [
+        ("8132", "127"),
+        ("6040", "47"),
+    ]
+    summary = json.loads((tmp_path / "menu_controls.json").read_text())
+    assert summary["unresolved"] == 2 and summary["games"] == 7166
+    assert summary["direct"]["omitted_seeds"] == [6040]
+    assert len(incomplete) == 7166
+
+
+def test_count_only_complete_trailing_script_pairs():
+    import menu_stalls
+
+    b, c = ("block", "id"), ("cancel", "id")
+    seq = [("block", "other"), c] + [b, c] * 75
+    assert menu_stalls.repeats(seq) == (3, 75)
+    assert menu_stalls.repeats(seq + [b]) == (3, 75)
+    with pytest.raises(AssertionError):
+        menu_stalls.repeats(seq + [("block", "different")])
