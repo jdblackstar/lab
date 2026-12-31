@@ -155,7 +155,11 @@ def jackknife(y, z, frozen, ids):
         dict(omitted=s, **forecast(np.delete(y, i, 0), np.delete(z, i, 0), frozen))
         for i, s in enumerate(ids)
     ]
-    n = len(y)
+    return summarize_jackknife(actual, omitted), omitted
+
+
+def summarize_jackknife(actual, omitted):
+    n = len(omitted)
     stats = []
     for name, x in actual.items():
         tail = np.array([r[name] for r in omitted])
@@ -170,7 +174,49 @@ def jackknife(y, z, frozen, ids):
                 omit_max=max(tail),
             )
         )
-    return stats, omitted
+    return stats
+
+
+def decompose(y, z):
+    """Post hoc. Hold seat, rival and role fixed and vary only the shuffle."""
+    p, q = y.mean(-1), z.mean(-1)
+
+    def between(a, b):
+        n = len(a)
+        return float((a.sum(0) * b.sum(0) - (a * b).sum(0)).mean() / (n * (n - 1)))
+
+    total = float(distance(y, z).mean())
+    systematic = between(p - q, p - q)
+    model = float(pair_product(y).mean() - between(p, p))
+    table = float(pair_product(z).mean() - between(q, q))
+    shared = float(np.mean(p * q) - between(p, q))
+    within = total - systematic
+    assert np.isclose(within, model + table - 2 * shared, atol=1e-14, rtol=0)
+    return dict(
+        total=total,
+        group_means=systematic,
+        within=within,
+        model_variance=model,
+        table_variance=table,
+        covariance=shared,
+    )
+
+
+def components_by_sample(y, z, ids, replays):
+    results, deletions = [], []
+    for sample, keep in (
+        ("all", np.ones(len(ids), bool)),
+        ("no_retry", ~np.isin(ids, replays)),
+    ):
+        estimate = decompose(y[keep], z[keep])
+        drops = []
+        for s in ids[keep]:
+            k = keep & (ids != s)
+            drops.append(dict(omitted=s, **decompose(y[k], z[k])))
+        summary = summarize_jackknife(estimate, drops)
+        results.extend(dict(sample=sample, seeds=len(drops), **r) for r in summary)
+        deletions.extend(dict(sample=sample, **r) for r in drops)
+    return results, deletions
 
 
 def contrast(x, w):
@@ -289,6 +335,9 @@ def main():
     write_csv(OUT / "deal_losses.csv", scores)
     write_csv(OUT / "deal_losses_loo.csv", omitted)
     write_json(OUT / "deal_checks.json", info)
+    pieces, omitted = components_by_sample(y, z, ids, replays)
+    write_csv(OUT / "deal_components.csv", pieces)
+    write_csv(OUT / "deal_components_loo.csv", omitted)
 
 
 if __name__ == "__main__":

@@ -474,6 +474,30 @@ Does this depend on which questions each controller encountered? I also [standar
 
 The script clearly registers the cost of changing Raid's policy. Similarity between Q4 and its imitation therefore matters. There are still several explanations for the gap between the two results. The table loses the controller's memory and timing, ignores card identities, and samples afresh on every call. A small error in choosing which spell to cast can change the rest of a game. Win rates alone cannot say which capability was lost, or how much strategy the original model used.
 
+### Do the imitations recognize the same hard deals?
+
+**Often, but the odds are quite different.** In a [separate test](DEAL_MATCH.md) we could compare repeated plays of the exact same matchup. Fix Q4 against Q1K or Phi, its physical seat, deck, initiative and shuffle. We already had two model games for each of 640 such combinations. We played eight new games on each, replacing both models with their tables. This design was fixed before playing the imitations, after the model results were known.
+
+Q4 scored 811/1,280 against the two peers. Its imitation scored 2,878/5,120 against theirs. The **7.15 pp** gap [4.22, 10.08] averages −5.59 on White and +19.88 on Red. Against Phi in A, the gap on Red again exceeded the gap on White, by 33.3 pp [23.6, 43.0]. This is a difference between pairs of controllers. Either or both could contribute.
+
+Even two independent plays by exactly the same controllers can disagree. On these fixtures the [observed disagreement rates](results/deal_match.csv) were 27.34% between model plays, 29.12% between imitation plays and 32.79% across the two systems. If draws within each fixture are independent with stable win probabilities $p,q$, **subtracting the average of the first two rates from the third estimates the mean of $(p-q)^2$**. The [worked example](TEACH_ME.md#remove-ordinary-disagreement-before-comparing-probabilities) explains why.
+
+The naive difference of sample win rates squared gave .13218. Correcting for sampling gave **.04562** [paired 95% t interval .02431, .06693 over 40 shuffles]. That is **21.4 pp root mean square** [15.6, 25.9], clearing the predeclared ten-point threshold. A whole-shuffle bootstrap gave [.02545, .06638] on the squared scale. [Omitting each shuffle](results/deal_omissions.csv) gave .04101–.04882. Excluding all six shuffles with technical retries gave .04796.
+
+An [exploratory decomposition](results/deal_components.csv) asks how much would remain if we could correct the average odds separately for each rival, seat, deck and play order. Products of score differences on *different* shuffles estimate the squared average gap in each group. Those 16 groups account for .02664 (58%) of the .04562. The remaining .01898 [jackknife .00228, .03568] varies with the shuffle within groups. Both systems still tend to find the same draws favorable, with covariance .05993 versus within-group variances .07482 and .06402.
+
+| Information used to predict model games | Brier ↓ | Log loss ↓ |
+|---|---:|---:|
+| Frozen script ratings | .21905 | .6295 |
+| Frozen rematch probabilities | .21528 | .6201 |
+| Imitations on the other 39 shuffles, same rival, seat and role | .24018 | .6771 |
+| Imitations on this shuffle, seat and role, both rivals pooled | .21492 | .6294 |
+| Imitations on this exact fixture | **.19392** | **.5812** |
+
+Each simulation estimate adds half a win and half a loss. [Matching the deal](results/deal_losses.csv) improved Brier loss by .04626 [paired jackknife .02581, .06671] over using other shuffles. Keeping the rival distinction on that deal gained .02099 [.01106, .03093]. The advantage over rematch was uncertain at .02136 [−.00180, .04451]. Here the evaluator knows the exact shuffle. The tables never see it. A better forecast conditional on the cards dealt is compatible with a good scalar forecast averaged over future deals.
+
+**The limit rules matter.** Model games included 145 forfeits and table games seven. All [three stalled audits](data/matched_stalls.csv) followed a table forfeit. We know the operational scores for every shuffle. The 514 combinations where no play hit a limit gave .02811, a selected sample. Letting every forfeit take either outcome gives [sample bounds](results/deal_checks.json) of −.01200 to .06906 on the corrected statistic. Uncapped agreement remains open.
+
 ### More shared opponents or direct games?
 
 In the [preplanned acquisition comparison](ALLOCATION.md) we had 20 blocks to fit each target in isolation and 28 common blocks to score it. Two players each facing the script for 20 blocks cost 160 model seat-games. At the same cost, each can face the script for four blocks and the two other models for four blocks each, because each model pairing consumes two seats. A third option is to play the desired pair directly for 20 blocks and forecast a rematch. All table entries average over six targets. Costs count seats in the fit for one target, including both sides. The same physical games serve multiple hypothetical jobs.
