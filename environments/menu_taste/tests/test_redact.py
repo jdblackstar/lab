@@ -39,7 +39,8 @@ def test_scrub_keeps_numbers_that_belong_to_dishes(dish):
 
 @pytest.mark.parametrize("dish", ["St.Louis ribs", "Coquilles St.Jacques"])
 def test_dish_abbreviations_are_not_domains(dish):
-    assert scrub(dish) == (dish, 0)
+    for text in (dish, dish.upper(), dish.lower()):
+        assert scrub(text) == (text, 0)
 
 
 @pytest.mark.parametrize(
@@ -203,6 +204,8 @@ def test_dish_numbers_that_are_not_dates_survive():
         ("see events.example.co.uk", "see"),
         ("see example.catering", "see"),
         ("see St.Louis.com", "see"),
+        ("see ST.JACQUES.COM", "see"),
+        ("see st.com", "see"),
         ("contact chef+events@kitchen", "contact"),
     ],
 )

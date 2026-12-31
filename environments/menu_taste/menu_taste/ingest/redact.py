@@ -42,9 +42,10 @@ CONTACT_PATTERNS = [
     re.compile(r"(?<!\d)\d{3}[\s.-]?\d{4}(?!\d)"),  # 7-digit local "555-0134"
     re.compile(r"\b(?:ext\.?|x)\s?\d{3,4}\b", re.IGNORECASE),  # "x1234", "ext. 204"
     re.compile(r"\bhttps?://\S+|\bwww\.\S+", re.IGNORECASE),
-    # Keep abbreviated saint names ("St.Louis ribs"), but not "St.Louis.com".
+    # Ignore case only for known dish names: st.com and St.Louis.com are domains.
     re.compile(
-        r"(?<![\w@.-])(?!(?:St|Ste)\.[A-Z][a-z]+\b(?!\.\w))"
+        r"(?<![\w@.-])"
+        r"(?!(?:Ste?\.[A-Z][a-z]+|(?i:St\.(?:Louis|Jacques)))\b(?!\.\w))"
         r"[\w-]+\.[A-Za-z]{2,}(?:\.[A-Za-z]{2,})*\b"
     ),
 ]
