@@ -361,3 +361,26 @@ The [forecast sensitivity](finish_effect.py) takes only the compact files. After
 [Aggregated comparisons](data/target_scope.csv) use the same rule as the first-opportunity screen, additionally counting choices at **any** life. The phase names H55 and S55 here denote separate v5, medium-effort recordings on four shuffles. They cannot extend the original samples. Run `.venv/bin/python target_scope.py` for the reconciliation. Run `.venv/bin/python target_scope.py --extract` only with the private recordings of the six script phases, [archived medium-effort pilots](archives.py), repository history including the historical system message and a fresh destination. Each group counts all games, games with a decision of this type, actions and distinct games choosing each target category. A first opportunity is selected before restricting the menu.
 
 [The index analysis](aim_index.py) uses the separate [immediately preceding cast](aim.py) rule on Shock and Lightning Strike. No single-stack restriction. Use `./local.sh aim_index.py --positions --extract` in the replica with the six controller phases, game recordings, local request logs and private cancellation probe prompts. This includes the environment's `completion_action` on each alternative. [Positions](data/aim_positions.csv) are keyed to the first eligible cancellation probe in each game by seed and role. [Decision rows](data/aim_indices.csv) list target categories in order, followed by the cancel action. `answers` is the number of legal literal replies checked, `index` the original selection. The portable `.venv/bin/python aim_index.py` checks each group's outcomes against the previous counts and recomputes [the probe splits](results/aim_fixed.csv) and [index summaries](results/aim_indices.csv). `white_here_only` counts opposing-player choices unique to this response format at the same order. `white_order_only` counts such choices unique to this order at the same format.
+
+### Change one life point or two menu entries
+
+The [single-digit study](ONE_LIFE.md) uses fresh engine shuffles. Run this optional collection from the study directory in the same disposable checkout with fresh output paths. It shares the pinned JVM, GPU and sampling setup of the paired attacker study. The portable analysis only needs the five commands' numeric outputs, included here in `data/`.
+
+```bash
+set -euo pipefail
+./local.sh life_sources.py --check 99101
+./local.sh life_sources.py
+.venv/bin/python one_life.py check
+sha256sum data/life_cases.csv data/life_branches.csv
+# Record the answer key before collecting any replies.
+for actor in Q4 Q1K Phi Q4T
+do
+  ./local.sh one_life.py run "$actor"
+done
+.venv/bin/python one_life.py results
+.venv/bin/python integrity.py
+```
+
+The builder keeps complete paired prompts only in `private/life_sources/`. For each attempted deal the [public inventory](data/life_cases.csv) records seat and initiative (cell 0–3 for A/play, A/draw, B/play and B/draw), eligibility, identical decision numbers and indices, and normalized message digests. In the [eight continuations](data/life_branches.csv), `life` is White's starting life at the choice, `choice` the original target index. `win_now` records an immediate win. `survived` indicates play continued to the next turn. `red_win` covers either outcome since we attack with Fire Elemental on the extra turn. Response flags cover resolution and combat in the turn of the decision. The no-response group requires no further choice of a response besides passing for either player on **any** of the eight lines. The later attack exists for a terminal audit. These are constrained continuations.
+
+Each `life_<actor>.csv` records one answer per controller, deal, starting life, cue and menu order. `repeat` is a second copy of the ordinary prompt with the original order and sampling seed. `index` uses the option numbers **as presented**. When `swap=1` reverse the exchange of indices 0 and 4 to recover the original action. An invalid index earns zero in the first count and enters the upper bound on correctness. [Original-order totals and tests](results/life_primary.csv) use ordinary prompts only. [All conditions](results/life_counts.csv) and [single deletions](results/life_loo.csv) count pairs and individual answers separately. [Paired effects](results/life_effects.csv) use within-deal semantic switches. A blank bootstrap interval means no empirical variation. The same underlying deals supply each experimental condition.

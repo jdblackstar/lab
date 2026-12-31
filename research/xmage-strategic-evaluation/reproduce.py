@@ -125,6 +125,8 @@ def rebuild(tmp, *, baseline=False):
             run("name_probe.py", "results")
         if (work / "data/tactic_Q4T.csv").is_file():
             run("tactic.py", "results")
+        if (work / "data/life_Q4T.csv").is_file():
+            run("one_life.py", "results")
         if (work / "data/action_counts_test.csv").is_file():
             run("menu_agreement.py")
         if (work / "data/menu_games.csv").is_file():

@@ -57,8 +57,10 @@ def schedule():
     return tasks
 
 
-def sample_reply(client, url, name, messages, mode, sample):
+def sample_reply(client, url, name, messages, mode, sample, *, reply_cap=None):
     gr, k = grammar(messages[1]["content"], mode)
+    if reply_cap is None:
+        reply_cap = 32 if mode == "index" else 96
     response = client.post(
         url,
         json=dict(
@@ -70,7 +72,7 @@ def sample_reply(client, url, name, messages, mode, sample):
             top_k=20,
             min_p=0.0,
             seed=sample,
-            max_tokens=32 if mode == "index" else 96,
+            max_tokens=reply_cap,
             grammar=gr,
             chat_template_kwargs={"enable_thinking": False},
         ),

@@ -168,7 +168,10 @@ def test_final_budgets_and_coverage_join():
     )
     assert total(phases, "games", "audited", "decisions") == (89416, 89012, 43436100)
     use = csv_rows(OUT / "local_usage.csv")
-    assert total(use, "replies", "input", "output", "prompts_without_reply") == (
+    before_life = [r for r in use if not r["source"].startswith("life_")]
+    assert total(
+        before_life, "replies", "input", "output", "prompts_without_reply"
+    ) == (
         467712,
         1007931441,
         10075425,
@@ -177,7 +180,11 @@ def test_final_budgets_and_coverage_join():
     assert total(local, "attempts", "input", "output") == total(
         use[:1], "replies", "input", "output"
     )
-    assert total(use[2:], "replies", "input", "output") == (8698, 14629146, 141989)
+    assert total(before_life[2:], "replies", "input", "output") == (
+        8698,
+        14629146,
+        141989,
+    )
     counts = csv_rows(DATA / "menu_load.csv")
     assert total(counts, "reply", "input") == total(use[:2], "replies", "input")
     assert total(counts, "allocation_replies", "large", "interrupted") == (1903, 11, 17)
