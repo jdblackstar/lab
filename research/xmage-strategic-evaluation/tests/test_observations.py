@@ -135,3 +135,78 @@ def test_first_finishing_decisions_per_original_game():
             r for r in models if (r["spell"] == "Viashino Pyromancer") == pyromancer
         ]
         assert (sum(r["choice"] == "white" for r in prompts), len(prompts)) == count
+
+
+def test_finish_table_counts_from_screen_only():
+    from common import HERE
+
+    body = (
+        (HERE / "REPORT.md")
+        .read_text()
+        .split("| Red pilot | Games on Red |")[1]
+        .split("\n\n", 1)[0]
+    )
+    table = body.splitlines()[2:]
+    rows = csv_rows(DATA / "finish_cases.csv")
+    assert len(table) == 6
+    for line in table:
+        name, n, pyro, burn, total, losses = [s.strip() for s in line.split("|")[1:-1]]
+        actor = name if name != "Script" else "scripted_v1"
+        group = [r for r in rows if r["actor"] == actor]
+        assert int(n.replace(",", "")) == len(group)
+        first = [r for r in group if r["choice"]]
+        for kind, s in [(True, pyro), (False, burn), (None, total)]:
+            cells = [
+                r
+                for r in first
+                if kind is None or (r["spell"] == "Viashino Pyromancer") == kind
+            ]
+            assert [sum(r["choice"] == "white" for r in cells), len(cells)] == list(
+                map(int, s.split("/"))
+            )
+        assert int(losses) == sum(
+            r["red_score"] == "0" and r["audit"] == "1" and r["choice"] != "white"
+            for r in first
+        )
+
+
+def test_first_loss_replays():
+    rows = csv_rows(DATA / "finish_cases.csv")
+    expected = {
+        decision(r): r
+        for r in rows
+        if r["choice"] not in ("", "white")
+        and r["red_score"] == "0"
+        and r["audit"] == "1"
+    }
+    attempts = csv_rows(DATA / "finish_replays.csv")
+    assert (
+        len(attempts) == len(expected) == 15
+        and set(map(decision, attempts)) == expected.keys()
+    )
+    assert all(
+        r["control"] == "terminal"
+        and r["control_score"] == "0"
+        and int(r["control_audit"]) == 1
+        for r in attempts
+    )
+    assert Counter(r["status"] for r in attempts) == {"resolution": 6, "forced": 9}
+    forced = [r for r in attempts if r["status"] == "forced"]
+    assert len({r["seed"] for r in forced}) == 8
+    for r in forced:
+        assert r["audit"] == r["forced"] == "1" and int(r["after"]) <= 0
+        assert int(r["actions"]) == int(r["decision"]) + int(r["mana"]) + 2
+    (example,) = [r for r in forced if r["seed"] == "8110"]
+    assert (
+        example["phase"],
+        example["decision"],
+        example["actions"],
+        example["control_actions"],
+    ) == ("formatT", "1075", "1078", "1148")
+    orig = expected[decision(example)]
+    assert (orig["actor"], orig["choice"], orig["spell"], orig["life"]) == (
+        "Q4T",
+        "red_field",
+        "Shock",
+        "2",
+    )

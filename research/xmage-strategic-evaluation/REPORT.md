@@ -372,9 +372,38 @@ We required an unassisted lower bound above 50% of pairs and accuracy of at leas
 
 [Choices by attacking creature](results/tactic_choices.csv) · [How to read the paired test](TEACH_ME.md#a-positive-control-for-skill) · [Visual comparison](figures/attacker.png)
 
-<!-- finish_result -->
+### Would a win hide a missed finish?
 
-<!-- menu_control -->
+In an actual loss on shuffle 8110, Q4T had already begun casting Shock. White had two life and was a legal target. Q4T chose one of its own permanents. Red lost at decision 1,148. We reproduced that loss, restarted the engine and changed the target at decision 1,075 to White. Pay one mana, pass, let White take its only legal action, a pass. **Red won at 1,078.**
+
+How often do we see this? A [post hoc screen](FINISH.md) covered all 5,120 nonpilot games. We looked for a decision by Red after beginning to cast Shock, Lightning Strike or Viashino Pyromancer, with just the corresponding spell or ability on the stack. Require both players as legal targets and White at or below the damage amount. Count the first qualifying choice, including cancellations. Each game has one Red seat. Counts in the middle columns give **opponent chosen / opportunities**. The last column counts audited losses that took a different first action.
+
+| Red pilot | Games on Red | Pyromancer | Shock or Strike | Total aimed at White | Misses in losses |
+|---|---:|---:|---:|---:|---:|
+| Q4 | 1,344 | 24/24 | 25/68 | 49/92 | 3 |
+| Q4T | 416 | 3/3 | 0/21 | 3/24 | 2 |
+| Q1K | 944 | 6/8 | 0/31 | 6/39 | 4 |
+| Q1 | 448 | 3/3 | 0/2 | 3/5 | 0 |
+| Phi | 944 | 5/8 | 0/29 | 5/37 | 6 |
+| Script | 1,024 | 20/20 | 41/41 | 61/61 | 0 |
+
+In [197 model games on 97 distinct shuffles](data/finish_cases.csv), Red picked White 66 times. All 66 ended in wins. Red instead targeted its own permanent 88 times, itself eight times and a White permanent ten times. It canceled 25 times. A cancellation can be followed by another cast. Pyromancer here offers just the two players. The other spells can hit creatures. Q4 was the only model to select the opposing player on any of those **151** first opportunities. The script always aims at the opponent when legal. That rule solves this test and fails every defensive position above.
+
+An apparent finish can still require mana or permit a response. We [replayed all 15 audited losses](data/finish_replays.csv) with a missed first opportunity. We first required the original outcome and decision count, matching the public conditions and ordered choices throughout. All 15 matched. After the change, require a win immediately on resolution with the expected damage, in the same turn, after paying and passing. **Nine** had such a win with no White move except pass. Six failed our additional requirement that the spell remain the only item on the stack.
+
+<!-- finish_extra -->
+
+These are selected positions in games where the actor had already found a spell to cast. They cannot measure missed casts, games never reaching range, or the change in win rate from deploying a new policy. A prompt can make an obvious move easy to name, a controller can miss it, and an eventual win can still be genuine. The distinction matters if we want the score to measure judgment as well as outcomes.
+
+### How much of play can a table imitate?
+
+I gave a [simple control](MENU_ONLY.md) only the **ordered action types** and a bit for a mulligan question. For example, given target, target, cancel, the table knows how often the corresponding model chose each position in [script calibration](data/action_counts.csv). It cannot see the players, cards, color, damage, turn, opponent, history or any outcomes. A legal menu still conveys information about the position. On an unseen menu the table uses a fixed priority rule. We froze the counts from 57,080 replies before the new control games.
+
+**Predicting actions.** Before opening those games we checked the table on [164,780 actual model choices](data/action_counts_test.csv) from the second Q4 script comparison and the six pairings on their common shuffles. Each group had a matching menu type in the training sample on at least 99.5% of calls. On Q4 against the script, predicting the most frequent training index matched **21,390/26,813** decisions (79.8%). Even choosing the best fixed index per menu after seeing this sample matches only 21,477. An independent draw from the learned frequencies matches 72.8% in expectation. After excluding choices with only one option left under the grammar, the mode still matches 77.2% and a uniform legal guess 39.0%. Long games and repeated actions get more weight here. [All comparisons](results/menu_agreement.csv)
+
+In an exploratory subset of [menus with at least two targets](results/menu_multiple_targets.csv), the same prediction matched just **974/2,160** of Q4's script decisions (45.1%). It matched 42.9% on Q4's direct games and **93.9%** for Q1K, where the mode always picked the first target. These can include cards returned after a mulligan. A predictable decision can be correct or disastrous. An unpredictable one can reflect useful distinctions or random variation.
+
+<!-- menu_scores -->
 
 ### More shared opponents or direct games?
 

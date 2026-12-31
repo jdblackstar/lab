@@ -332,6 +332,27 @@ Suppose a model always chooses Priest. It gets 50% accuracy, the same expectatio
 
 Q4T got [87 answers right out of 128](results/tactic.csv). It picked the first creature twice in 41 pairs, scoring 41, and followed the attack in the other 23, scoring 46. With one extra sentence naming the objective but neither creature, it got all 128. That improvement rules out an absolute inability to map the visible combat to a menu choice here. A rule reading a single line can also do it. This is why I would ask for a tactical check before interpreting a high score as strategic skill, and still require independent games after someone passes the check.
 
+### Imitate an action or imitate a result?
+
+Imagine replacing the expensive player with a table keyed by the ordered action kinds and a bit for opening-hand questions. Here is one actual entry, with actions **target, target, cancel**. The names and identities of the targets are hidden from the table. Check the [calibration counts](data/action_counts.csv) and [held-out counts](data/action_counts_test.csv).
+
+| Controller and sample | First target | Second target | Cancel |
+|---|---:|---:|---:|
+| Q4, calibration | 137 | 93 | 113 |
+| Q4, new deals against script | 275 | 209 | 173 |
+| Q1K, calibration | 342 | 7 | 9 |
+| Q1K, model tournament | 764 | 10 | 15 |
+
+**Predict the next index.** Guessing the most frequent action in the training data gives the first target for both players. That matches 275/657 = 41.9% of Q4's choices and 764/789 = 96.8% of Q1K's here. The same rule looks much more accurate on a player with a strong positional bias. None of these counts tells us the best action.
+
+**Generate a fresh action.** To preserve Q4's frequencies we draw from the menu with probabilities 137/343, 93/343 and 113/343. The chance of matching a randomly sampled held-out choice is the dot product with the held-out frequencies,
+
+$$
+\frac{137\times275+93\times209+113\times173}{343\times657}=.3402.
+$$
+
+**Play a game.** Drawing independently at each decision discards temporal dependence. A player might cancel a cast in some positions but always choose a target in others. A draw from a table could break a loop by chance or create one where there was none. As soon as the actions differ, the two players can visit different states. This is why we [played the tables](MENU_ONLY.md) in fresh engine instances instead of treating [action agreement](results/menu_agreement.csv) as an estimate of win rate.
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
@@ -422,6 +443,7 @@ Try these before reading the answer key.
 10. Which outcome would make you accept a scalar in production, and how would you detect that the population had moved?
 11. Q4T gained 31 wins in 160 White games and lost 13 in 160 Red games against peers. Suppose you expect one White game for every three Red games, with the same opponents and initiative mix. What change do you expect? Would you switch on this evidence alone?
 12. Two controllers identify the attacker on 64 of 128 positions. One tracks it on none of the 64 deals and the other on 32. How could both records arise? What would you want to see next?
+13. If a cheap table can guess 80% of the model's actions, can you conclude that the other 20% require strategy? If two players tie in wins, what might an action-level audit still reveal?
 
 <details>
 <summary>Answer key</summary>
@@ -438,5 +460,6 @@ Try these before reading the answer key.
 10. Specify a workload and error tolerance in advance. Seek held-out agreement and acceptable losses at that scale across relevant opponents. Continue scoring unseen pairs and frozen references on new seeds, retaining the old population for comparison when the mix moves.
 11. $(31-3\times13)/(4\times160)=-.0125$, a loss of 1.25 pp. With 50% White the same data give a gain of 5.63 pp. The [paired band](results/aim.json) for 25% White runs from −9.3 to +6.8 pp, allowing a consequential difference in either direction. Before switching, specify the value of saved calls and whether you expect the deck mix and cap policy to persist.
 12. The first could repeat one creature on every pair. The second could select the correct attacker on both branches half the time and the wrong creature on both otherwise. Inspect reverse switches as well as successes. Test unseen situations with distinct causal features, such as attacks that leave creatures untapped. The present comparison cannot distinguish reading the combat group from reading which creature tapped.
+13. The residual includes random sampling, label preferences, history and unobserved features of the game. A deterministic table trained on the test sample gives a useful ceiling for that particular input. It has no strategic answer key. With tied win rates, look for missed immediate finishes, earlier wins under a controlled replay, response to a genuine change in the board and effects of changing only the displayed order.
 
 </details>

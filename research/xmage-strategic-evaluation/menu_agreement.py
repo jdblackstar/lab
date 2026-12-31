@@ -96,7 +96,7 @@ def scores(test, trained, actor, skip_forced):
     return dict(calls=total, **{k: v / total for k, v in s.items()})
 
 
-def analyze(rows):
+def analyze(rows, *, multiple_targets=False):
     training = tables()
     groups = defaultdict(lambda: defaultdict(dict))
     totals, zero = Counter(), Counter()
@@ -119,6 +119,13 @@ def analyze(rows):
         and not any(totals.values())
         and not any(zero.values())
     )
+    if multiple_targets:
+        # A separate, exploratory slice. This can include cards returned
+        # after a mulligan and offers with a cancel action.
+        groups = {
+            key: {m: counts for m, counts in t.items() if m[1].count("target") >= 2}
+            for key, t in groups.items()
+        }
     return [
         dict(
             group=g,
@@ -127,7 +134,7 @@ def analyze(rows):
             **scores(choices, training[a], a, skip),
         )
         for (g, a), choices in sorted(groups.items())
-        for skip in (False, True)
+        for skip in ((False,) if multiple_targets else (False, True))
     ]
 
 
@@ -140,4 +147,8 @@ if __name__ == "__main__":
         rows = extract()
         analyze(rows)
         write_csv(TEST, rows)
-    write_csv(OUT / "menu_agreement.csv", analyze(csv_rows(TEST)))
+    held_out = csv_rows(TEST)
+    write_csv(OUT / "menu_agreement.csv", analyze(held_out))
+    write_csv(
+        OUT / "menu_multiple_targets.csv", analyze(held_out, multiple_targets=True)
+    )
