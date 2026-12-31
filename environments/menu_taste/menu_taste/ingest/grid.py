@@ -39,6 +39,7 @@ from .headers import (
     split_inline_header,
 )
 from .redact import redact_menu
+from .redact import scrub as scrub_pii
 
 DIET_TOKENS = {
     **dict.fromkeys(["V", "VEG", "VEGETARIAN"], Dietary.vegetarian),
@@ -374,7 +375,8 @@ def parse_row(
             kind = MenuKind.sample if kind is MenuKind.event else kind
             continue
         if not title:
-            warnings.append(f"description without a dish: {desc[:40]!r}")
+            scrubbed_desc, _ = scrub_pii(scrub_names(desc, scrub) or "")
+            warnings.append(f"description without a dish: {scrubbed_desc[:40]!r}")
             continue
         head, rest = split_inline_header(title)
         if head and _TIMING.search(rest):
