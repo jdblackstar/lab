@@ -1,0 +1,5 @@
+left,right,seed,role,draw,decisions,snapshots,turn,actor,first_block,block_cancel,stop,digest,a_calls,a_fallback,b_calls,b_fallback,choices
+Q4.timed,scripted_v1,8218,1,0,8000,8002,16,player_b,453,3774,,9829cad2a81cf569ad0b51b1eb54925690c31cba9dcdba6c642c4355467a44c4,97,0,0,0,"{""menus"":46,""cast"":33,""pass_cast"":8,""split_missing"":0}"
+Raid.timed,scripted_v1,8109,0,0,8000,8002,19,player_b,511,3745,,c4c9bd313e1465562909c117cf7dc89ce5fdaa0e38432586bb714c42ab2a245b,64,0,0,0,"{""menus"":30,""cast"":13,""pass_cast"":14,""split_missing"":0}"
+Raid.timed,scripted_v1,8160,1,3,8000,8002,14,player_b,378,3811,,9cb4aeb42ba3ddad5b97ec3c850a3367eff32e913d0b6bdc0042816a6f690219,42,0,0,0,"{""menus"":17,""cast"":6,""pass_cast"":7,""split_missing"":0}"
+Raid.timed,scripted_v1,8212,3,0,8000,8002,22,player_b,527,3737,,98cd91168a55ea52f084192e2c40ec6be46c5abbbc2e31277a58166d1146b8c2,53,0,0,0,"{""menus"":28,""cast"":11,""pass_cast"":12,""split_missing"":0}"

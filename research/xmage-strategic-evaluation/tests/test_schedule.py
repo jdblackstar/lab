@@ -57,10 +57,18 @@ def test_census_from_individual_games():
         key = "local_models" if int(row["model_seats"]) else "heuristics"
         sources[key].append(row["stage"])
     sources["menu"] = ["menu_games", "menu_stalls"]
-    for k in ("raid_fit", "raid_test", "matched", "layout_fit", "layout_test"):
-        sources[k] = [k]
+    for k in (
+        "raid_fit",
+        "raid_test",
+        "matched",
+        "layout_fit",
+        "layout_test",
+        "timing_games",
+    ):
+        tag = "timing" if k == "timing_games" else k
+        sources[tag] = [k]
         if (DATA / (k + "_stalls.csv")).exists():
-            sources[k].append(k + "_stalls")
+            sources[tag].append(k + "_stalls")
     assert len({f for names in sources.values() for f in names}) == sum(
         map(len, sources.values())
     )
@@ -92,7 +100,7 @@ def test_census_from_individual_games():
         counts[tag]["distinct_seeds"] = len(seeds[tag])
         for field in row.keys() - {"series"}:
             assert counts[tag][field] == int(row[field]), (tag, field)
-    assert counts["all"]["scheduled"] == 115272
+    assert counts["all"]["scheduled"] == 121416
     assert len(seeds["all"]) == 1250
     nonpilot = set().union(
         range(5001, 5065), range(6001, 6065), range(8101, 8229), range(12001, 12041)

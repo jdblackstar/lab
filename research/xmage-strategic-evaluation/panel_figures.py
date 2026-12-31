@@ -823,6 +823,90 @@ def life_contrast():
     )
 
 
+def timing():
+    """Separate matching another controller's choices from playing a game."""
+    actors = ("Raid", "Q4")
+    sources = {
+        r["group"]: float(r["first"])
+        for r in read("raid_comparisons")
+        if r["group"] in actors and r["scenario"] == "low" and r["deck"] == "both"
+    }
+    wins = {(r["actor"], r["arm"]): r for r in read("timing_scores")}
+    hit = {
+        (r["actor"], int(r["flag"])): r
+        for r in read("timing_agreement")
+        if r["menus"] == "all"
+    }
+    assert len(sources) == 2 and len(wins) == 8 and len(hit) == 4
+    variants = (
+        ("sampled", 0, "draw", "Sample"),
+        ("timed", 1, "draw", "Sample"),
+        ("mode", 0, "mode", "Mode"),
+        ("timed_mode", 1, "mode", "Mode"),
+    )
+    fig = plt.figure(figsize=(12.6, 6.85))
+    header(
+        fig,
+        "Copying a decision and winning a game",
+        "Menu imitations of Raid and Q4. Timing flags an empty stack in the player's main phase when casting is available.",
+    )
+    top, bottom = 0.754, 0.166
+    ax1 = fig.add_axes([0.308, bottom, 0.237, top - bottom])
+    ax2 = fig.add_axes([0.639, bottom, 0.248, top - bottom])
+    for ax, title in (
+        (ax1, "Agreement on original choices"),
+        (ax2, "Score against the script"),
+    ):
+        ax.set_title(title, loc="left", fontsize=11.5, pad=13)
+        ax.set_ylim(-0.5, 10.5)
+        ax.set_yticks([])
+        ax.set_xlim(-0.02, 1.02)
+        ax.set_xticks([0, 0.25, 0.5, 0.75, 1])
+        pct(ax)
+        ax.grid(axis="x", lw=0.7)
+        ax.axhline(5, color=FAINT, lw=1)
+    for x, label in ((0.027, "Player"), (0.103, "Rule"), (0.214, "Timing")):
+        fig.text(x, 0.78, label, weight=700, fontsize=11.5)
+
+    def label(x, y, s, c=INK, strong=False):
+        fig.text(
+            x,
+            bottom + (top - bottom) * (y + 0.5) / 11,
+            s,
+            color=c,
+            va="center",
+            fontsize=10,
+            weight=700 if strong else 400,
+        )
+
+    def point(ax, y, c, marker, a, b):
+        assert 0 <= a <= b <= 1
+        ax.plot([0, a], [y, y], lw=3.4, color=c, alpha=0.45, solid_capstyle="butt")
+        ax.scatter(a, y, color=c, s=47, marker=marker, zorder=3)
+        value = f"{a:.1%}" if a == b else f"{a * 100:.1f}–{b:.1%}"
+        label(0.557 if ax == ax1 else 0.901, y, value, c, True)
+
+    for i, actor in enumerate(actors):
+        first = 10 - 6 * i
+        label(0.027, first, actor, INK, True)
+        label(0.103, first, "Original", INK, True)
+        point(ax2, first, INK, "D", sources[actor], sources[actor])
+        for index, (arm, bit, choice, rule) in enumerate(variants):
+            y = first - 1 - index
+            c, marker = (TEAL, "s") if bit else (BLUE, "o")
+            label(0.103, y, rule, SUB)
+            label(0.214, y, "Yes" if bit else "No", c, True)
+            r = wins[actor, arm]
+            x = float(hit[actor, bit][choice])
+            point(ax1, y, c, marker, x, x)
+            point(ax2, y, c, marker, float(r["low"]), float(r["high"]))
+    save(
+        fig,
+        "timing",
+        "Agreement is expected per decision. Scores use 128 shared shuffles. Ranges allow either winner in unresolved games. Dots show the lower end.",
+    )
+
+
 PLOTS = {
     "targets": targets,
     "opponent_mix": opponent_mix,
@@ -840,6 +924,8 @@ if (OUT / "menu_comparisons.csv").exists():
     PLOTS["menu_match"] = imitations
 if (OUT / "life_effects.csv").exists():
     PLOTS["life"] = life_contrast
+if (OUT / "timing_scores.csv").exists():
+    PLOTS["timing"] = timing
 
 
 if __name__ == "__main__":
