@@ -22,6 +22,7 @@ These checkpoints refer to the local research branch. The right column identifie
 | [Paired life choices](ONE_LIFE.md) and [answer key](data/life_branches.csv) | 31, 06:37:04 | `882e050` | `5687aa5` |
 | [Raid vs its imitation](POSITIVE.md) and [menu frequencies](data/raid_counts.csv) | 31, 07:48:42 and 08:15:49 | `16b93b3` and `22d43a8` | `2eaf3ac` |
 | [Two model and eight imitation plays per fixture](DEAL_MATCH.md) | 31, 07:48:42 | `16b93b3` | `3d51c08` on 12001–12040 |
+| [Orders of player targets](LAYOUT.md) and [training selection](results/layout_choice.json) | 31, 08:19:18 and 11:18:47 | `a2dc685` and `ac5128a` | `7321d60` on 42001–42128 |
 
 For example, from this directory in the original Git checkout, `git diff --exit-code ff8bfa3 HEAD -- results/local_forecasts.json` checks whether the six saved forecasts changed. The portable analysis independently refits the predictions from the calibration panels. It does not need Git history.
 
@@ -1310,3 +1311,7 @@ After seeing the small effect, check the number of Red games with at least one s
 [Paired count check](results/layout_exposure.csv) by relative order. In either physical seat against the references there were 1,024 White pairs with no offer of both player targets and 1,024 Red pairs. Of those Red pairs, 43 never offered both, 220 always picked something else, and 761 chose a player at least once with both available. These classifications were identical across orders in every pair. In the 761, both orders lost 679 times and both won 50, leaving 27 improvements and five losses. All winner changes occurred in this group. Fifteen tests passed at 14:35:16. No tuning after opening.
 
 Four practice Raid games and their replays matched at 14:34:40. The 768 recorded-game checks began at 14:34:42.
+
+### 14:36 · Game counts before the casting comparison
+
+Regenerated [the schedule](results/schedule.csv) and independently [counted the raw rows](tests/test_schedule.py), including every nonterminal game on each schedule exactly once. At this checkpoint, before timing, 115,272 scheduled and 114,846 terminal audits. Of those audits, six followed a limit. A further 410 limit losses had only a verified prefix. Sixteen histories had neither a limit nor a terminal score. Across schedules there were 1,250 distinct shuffle seeds. The 5,156 local games used 296 nonpilot seeds and one pilot seed. The creation of 768 replay records must not add to these totals.

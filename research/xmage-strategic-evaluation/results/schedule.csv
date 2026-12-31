@@ -1,0 +1,10 @@
+series,distinct_seeds,scheduled,terminal_audit,ordinary,limit_with_prefix,limit_with_terminal,unresolved,decisions
+heuristics,889,84260,84260,84260,0,0,0,40612528
+local_models,297,5156,4752,4752,404,0,0,2823572
+menu,176,7168,7160,7158,3,2,5,4307413
+raid_fit,64,256,256,256,0,0,0,122684
+raid_test,128,2560,2557,2557,0,0,3,1331434
+matched,40,5120,5117,5113,3,4,0,3105222
+layout_fit,64,512,512,512,0,0,0,293231
+layout_test,128,10240,10232,10232,0,0,8,5000452
+all,1250,115272,114846,114840,410,6,16,57596536

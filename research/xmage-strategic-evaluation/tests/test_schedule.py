@@ -45,3 +45,56 @@ def test_caps_in_continuations_count_once_and_stalls_stay_unscored():
         == b["limit_with_prefix"]
         == 1
     )
+
+
+def test_census_from_individual_games():
+    from collections import Counter, defaultdict
+
+    from common import DATA
+
+    sources = defaultdict(list)
+    for row in csv_rows(OUT / "games.csv"):
+        key = "local_models" if int(row["model_seats"]) else "heuristics"
+        sources[key].append(row["stage"])
+    sources["menu"] = ["menu_games", "menu_stalls"]
+    for k in ("raid_fit", "raid_test", "matched", "layout_fit", "layout_test"):
+        sources[k] = [k]
+        if (DATA / (k + "_stalls.csv")).exists():
+            sources[k].append(k + "_stalls")
+    assert len({f for names in sources.values() for f in names}) == sum(
+        map(len, sources.values())
+    )
+    summary = {r["series"]: r for r in csv_rows(OUT / "schedule.csv")}
+    assert set(summary) == set(sources) | {"all"}
+    seeds = defaultdict(set)
+    counts = defaultdict(Counter)
+    for tag, names in sources.items():
+        for name in names:
+            for row in csv_rows(DATA / (name + ".csv")):
+                done = int(row.get("audit", 0))
+                capped = bool(row.get("stop")) or bool(int(row.get("forfeit", 0)))
+                outcome = (
+                    ("limit_with_terminal" if done else "limit_with_prefix")
+                    if capped
+                    else ("ordinary" if done else "unresolved")
+                )
+                for group in (tag, "all"):
+                    seeds[group].add(int(row["seed"]))
+                    counts[group].update(
+                        {
+                            "scheduled": 1,
+                            "terminal_audit": done,
+                            outcome: 1,
+                            "decisions": int(row["decisions"]),
+                        }
+                    )
+    for tag, row in summary.items():
+        counts[tag]["distinct_seeds"] = len(seeds[tag])
+        for field in row.keys() - {"series"}:
+            assert counts[tag][field] == int(row[field]), (tag, field)
+    assert counts["all"]["scheduled"] == 115272
+    assert len(seeds["all"]) == 1250
+    nonpilot = set().union(
+        range(5001, 5065), range(6001, 6065), range(8101, 8229), range(12001, 12041)
+    )
+    assert len(nonpilot) == 296 and seeds["local_models"] == nonpilot | {99031}
