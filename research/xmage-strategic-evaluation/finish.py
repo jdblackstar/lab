@@ -8,7 +8,7 @@ from multiprocessing import get_context
 
 from common import DATA, OUT, csv_rows, write_csv
 from damage import DAMAGE
-from local_models import PLANS, PRIVATE
+from local_models import PLANS, PRIVATE, segments
 from trace_data import SEATS, manifest_role, retained_folders
 
 CASES = DATA / "finish_cases.csv"
@@ -122,9 +122,14 @@ def scan(folder, side, model):
 
 
 def folders(phase):
-    for path in retained_folders(PRIVATE / phase):
-        m = json.loads((path / "internal/manifest.json").read_text())
-        yield (phase, m["seed"], manifest_role(m)), path
+    # Spawned workers must also load the time-locked phase registry.
+    if phase not in PLANS:
+        phases()
+    for tag, (_, _, start, n, _) in segments(phase):
+        for path in retained_folders(PRIVATE / tag):
+            m = json.loads((path / "internal/manifest.json").read_text())
+            assert start <= m["seed"] < start + n
+            yield (phase, m["seed"], manifest_role(m)), path
 
 
 def extract_phase(phase):
@@ -147,7 +152,7 @@ def extract_phase(phase):
                 **scan(path, side, actor != SCRIPT),
             )
         )
-    assert not games
+    assert not games, (phase, len(games))
     return out
 
 

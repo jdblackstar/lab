@@ -131,3 +131,17 @@ def test_first_only_even_if_cancel_and_recast(tmp_path):
     observed = finish.scan(tmp_path, 0, True)
     assert observed["in_range"] == observed["offered"] == 2
     assert observed["decision"] == 2 and observed["choice"] == "cancel"
+
+
+def test_folders_include_late_blocks(monkeypatch, tmp_path):
+    """The five larger secondary collections were made in two segments."""
+    monkeypatch.setattr(finish, "PRIVATE", tmp_path)
+    phase = "direct4k"
+    for tag, seed in [(phase, 6001), (phase + "-extra", 6033)]:
+        target = tmp_path / tag / "g/internal"
+        target.mkdir(parents=True)
+        (target / "manifest.json").write_text(
+            json.dumps(dict(seed=seed, deck_a=["# Red"], starting_player="player_a"))
+        )
+    monkeypatch.setattr(finish, "retained_folders", lambda root: [root / "g"])
+    assert [k for k, _ in finish.folders(phase)] == [(phase, 6001, 2), (phase, 6033, 2)]
