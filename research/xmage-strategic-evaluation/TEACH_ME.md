@@ -353,6 +353,10 @@ $$
 
 **Play a game.** Drawing independently at each decision discards temporal dependence. A player might cancel a cast in some positions but always choose a target in others. A draw from a table could break a loop by chance or create one where there was none. As soon as the actions differ, the two players can visit different states. This is why we [played the tables](MENU_ONLY.md) in fresh engine instances instead of treating [action agreement](results/menu_agreement.csv) as an estimate of win rate.
 
+**Which result?** In the [Q4–Phi match](results/menu_comparisons.csv), Q4 won 71/96 on White. Its imitation against Phi's imitation won 331/384. That is a gap of −12.2 percentage points. On Red, 73/96 and 212/384 give +20.8 points. Report only the average and you get +4.3. Four control draws on one deal improve our estimate of the imitation's winning chance on that deal. They still count as just one deal in a paired analysis.
+
+We can also predict a model matchup without ever feeding a game outcome into a rating fit. Take the Q4 and Phi action frequencies from games against the script. Have their tables play each other. When scoring one model game on shuffle 6001, use only control shuffles **other than 6001**. Otherwise the forecast might do well by knowing something about that specific deal. Across six pairings this gave [Brier .1798](results/menu_operational.csv) against .1822 using BT. The uncertain difference is much smaller than either method's gain over a coin. Two very different descriptions of the players can both work at low resolution.
+
 ### A comparison that changes sign
 
 Q4 chose the opposing player on **25/68 = 36.8%** of its first in-range Shock or Lightning Strike menus. On the [first comparable spell](data/reach.csv) with the opponent at least four life out of range, Q4 chose that player **710/1,221 = 58.1%** of the time. Should we conclude that the prospect of winning made Q4 play worse?

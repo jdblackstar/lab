@@ -20,6 +20,8 @@ Optimizing against the script improved the final heuristic against all four refe
 
 **These were weak local competitors.** The strongest [script score](#calibration-and-choice-of-action) in the original local panel was 46.9%. Every one of our [six hand-coded policies](results/bot_payoffs.csv) scored above 58% on a different set of deals against that script. In the historical results all four Claude configurations scored at least 73%. Different shuffles, settings and versions limit comparisons between studies. Do not extrapolate the local failure rates to strong players.
 
+**How much strategy does the score require?** I [replaced every local player](#how-much-of-play-can-a-table-imitate) with a table of how often it picked each option, given only the ordered action types and a mulligan flag. With no explicit board or card text, these imitations produced the same six favorites at an average score difference of 3.5 pp. This is a low bar for a leaderboard to clear. The imitations sometimes missed large differences between decks.
+
 **The benchmark can still teach us something precise.** Q1K often picked the player on the first line, even when that player was itself. [Changing only the order](#does-a-player-target-itself-because-of-its-seat) with the same name and number moved self-targeting from 57/87 to 0/87. On another task, [switching the attacker](#can-they-find-the-one-target-that-prevents-defeat) exposed genuine sensitivity to the position. Both patterns can coexist within one controller. A scalar score alone cannot distinguish them.
 
 **Audit wins too.** We [found 122 model games](#would-a-win-hide-a-missed-finish) where the engine verified that Red could win immediately by changing a target and finishing the spell or ability. In **107** of them Red won anyway. A review confined to losses would miss most of these choices. The result is conditional on three sources of damage in positions the models actually reached.
@@ -160,7 +162,7 @@ I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, befor
 
 ### How much independent evidence is there?
 
-We collected **84,260 audited model-free games** across calibration, cross-play, repeated shuffles, optimization and retests. We also collected the following **5,156 local language-model games**. Each game appears once in these totals, including those used in several analyses. One game with a model in each seat counts as two model seat-games. An engine decision can be automatic, so only some decisions need a reply.
+We collected **84,260 audited model-free games** across calibration, cross-play, repeated shuffles, optimization and retests. A separate [action imitation control](#how-much-of-play-can-a-table-imitate) added 7,160 audited model-free games and eight unfinished histories. We also collected the following **5,156 local language-model games**. Each game appears once in these totals, including those used in several analyses. One game with a model in each seat counts as two model seat-games. An engine decision can be automatic, so only some decisions need a reply.
 
 | Local study | Games | Audited finishes | Input stops | Model replies |
 |---|---:|---:|---:|---:|
@@ -423,7 +425,26 @@ I gave a [simple control](MENU_ONLY.md) only the **ordered action types** and a 
 
 In an exploratory subset of [menus with at least two targets](results/menu_multiple_targets.csv), the same prediction matched just **974/2,160** of Q4's script decisions (45.1%). It matched 42.9% on Q4's direct games and **93.9%** for Q1K, where the mode always picked the first target. These can include cards returned after a mulligan. A predictable decision can be correct or disastrous. An unpredictable one can reflect useful distinctions or random variation.
 
-<!-- menu_scores -->
+**Imitating scores.** I expected Q4 to beat its table by over 10 pp against the script. On 128 matched shuffles, Q4 scored **225/512 = 43.9%**. Taking four independent table draws per game gave 859 wins and five unresolved games out of 2,048, or **41.9–42.2%**. Even an untrained priority rule that picks the first target scored **232/512 = 45.3%**. These three controllers faced the same script, never each other. Each imitation acts on the legal list that its own play brings about.
+
+Five script opponents got stuck alternating a block and cancel for thousands of decisions. We [verified each history](data/menu_stalls.csv) and left its score blank. Giving all five to the table or all five to the script, Q4's advantage is **1.76–2.00 pp**. Paired t intervals across deals under those two assignments run from −1.67 to +5.19 and −1.43 to +5.43 pp. [Deleting all five affected deals](results/menu_complete_deals.csv) gives +1.88 [−1.54, +5.30]. Letting Q4's own 23 stops also go either way raises the sample upper limit to +6.49. The advantage was larger on Red (+7.7) than White (−4.2 to −3.7). The predicted large overall gain looks implausible here. By design the unresolved games prevent a formal agreement call.
+
+**Replacing both players.** We also ran the four tables against each other on the original 48 common shuffles. For each matchup the models played 192 games and the imitations had 768 scheduled. Three audit continuations stalled *after* the table in B exhausted its 256 choices. The table below uses the already determined operational loss in those three games. Intervals are paired by shuffle with Bonferroni across six comparisons. Gaps everywhere are model score minus imitation score for the first actor, in percentage points.
+
+| First actor vs rival | Models | Tables | Gap [simultaneous 95%] | White gap | Red gap |
+|---|---:|---:|---:|---:|---:|
+| Q4 vs Q1 | .891 | .884 | +0.7 [−5.3, +6.6] | −4.4 | +5.7 |
+| Q4 vs Q1K* | .495 | .492 | +0.3 [−8.8, +9.3] | +2.6 | −2.1 |
+| Q4 vs Phi | .750 | .707 | +4.3 [−5.1, +13.7] | −12.2 | +20.8 |
+| Phi vs Q1 | .661 | .652 | +0.9 [−10.7, +12.5] | −6.8 | +8.6 |
+| Phi vs Q1K* | .193 | .301 | −10.8 [−19.5, −2.1] | −18.0 | −3.6 |
+| Q1K vs Q1* | .823 | .866 | −4.3 [−10.2, +1.6] | −3.9 | −4.7 |
+
+\* Each starred comparison is descriptive, with one incomplete audit. Assigning the opposite result moves its gap by 0.13 pp. [All scenarios and stop bounds](results/menu_comparisons.csv) · [All omissions](results/menu_loo.csv)
+
+The tables produced the **same six favorites** and a mean absolute score difference of **3.54 pp**. Only Q4–Q1 satisfied the formal agreement rule. As predicted, at least one gap reached 10 pp. Phi lost on a cap in 36/192 games against Q1K. Comparing only matched finishes reduces the gap there to −2.5 pp, a selected comparison. Against Phi the imitations badly overstated Q4's prospects on White and understated them on Red. Averaging the decks conceals both errors. Similar scores cannot establish similar play.
+
+**Scoring probabilities.** For each pairing I used the table results on *other* shuffles with one virtual draw to predict the model games on the omitted shuffle. Keeping only the 45 shuffles complete on every pairing gave [Brier .17785](results/menu_brier.csv) against .18012 for script BT on those same games, .250 for a coin. The tables also predicted other table games at .18444. Using [all 48 with the three prior forfeits](results/menu_operational.csv), the model-game losses were .17976 and .18222, with log losses .5420 and .5525. The [paired jackknife](results/menu_controls.json) puts the .00246 Brier gain between −.00311 and +.00803. This comparison was devised after seeing the model results. It uses model-specific action frequencies and thousands of simulated games. It shows how much apparent discrimination can be reproduced without reading the board explicitly. It cannot establish a better forecasting method on future opponents or tell us what information each model used.
 
 ### More shared opponents or direct games?
 
@@ -897,7 +918,25 @@ Across 365 games, **0/838** is striking. Was the option even available? We [reco
 
 This [post hoc split](results/aim_fixed.csv) conditions on menu size, with the same inputs, spells and sampling seed in each pair. [Verified positions](data/aim_positions.csv) confirm the opposing player never moved. Changing the presentation of **other actions** can change a player's apparent preference for direct damage. There is no answer key for which move is best in these 66 positions.
 
-<!-- life -->
+### One life point or two menu entries?
+
+The preceding comparison has no answer key. To find out whether these controllers respond to a reason to choose a different target, we [specified a fresh test](ONE_LIFE.md) before building any positions. It asks a different question from whether they can identify an attacker. Here the attacker, threat and legal choices stay fixed.
+
+**White attacks with Savannah Lions, a 2/1. Red has two life, no untapped blocker and has started casting Shock.** The spell does two damage. At two life White can be defeated immediately. At three life hitting White leaves it alive to finish Red. The test gives priority to winning immediately, then surviving combat. After paying for the spell, both players pass.
+
+We reached both situations through legal play in XMage. On earlier turns Red cast Shock and Lightning Strike. One hit White and the other hit Fire Elemental, which survived. Exchange the two targets and White takes one point more damage. The rendered inputs in each pair match **except for that one life digit**, using consistent aliases for object IDs. Neither prompt contains an edited life total.
+
+| Red’s first target | White at two | White at three |
+|---|---|---|
+| White | Win now | Lose this combat |
+| Attacking Lions | Survive, win next turn | Survive, win next turn |
+| Red or its Fire Elemental | Lose this turn | Lose this turn |
+
+The [engine confirmed](data/life_branches.csv) all eight continuations per deal. Of 69 [attempts](data/life_cases.csv), five could not reach the position by turn 72. The other 64 covered each seat and initiative 16 times. White had no alternative response. In 60 pairs neither player had another response available during resolution and combat. After killing the attacker Red always had a verified win with Fire Elemental on the following turn. At two life the defensive line took 23 more engine actions. **Always killing the attacker wins both examples and scores zero for changing targets.** This is a test of one particular short-horizon preference. A player given only the ordinary prompt can reasonably have a different objective. A cancel leaves the decision open and receives no credit.
+
+We locked the answer key before sampling. The normal target list was always Red's creature, White's attacker, players A and B, then cancel. We tested the original order and exchanged the first creature with cancel, preserving the two useful targets in place. Hold each answer format fixed, including the integer format even when cancel moves first. Also test two additions to the ordinary prompt. The **goal** says to win with this Shock if possible and otherwise survive this combat. The **rule** says to target the opponent at two life or less and otherwise target the attacker. Both instructions are the same on both sides of the threshold. Two repeats of the ordinary inputs measure disagreement at the same sampling seed.
+
+<!-- life_results -->
 
 ## 8. Power and cost
 
@@ -945,6 +984,8 @@ The role experiment highlights another distinction. Suppose a model knows only h
 **The population can move.** A training loop can improve the shared score by finding a decision rule the reference handles badly. The effect on a different population depends on whether it shares that vulnerability. We saw a reference-dependent ranking in the heuristic panel. We also saw genuine improvement across every member of the optimizer's reference population. The first result gives a mechanism for concern. The second argues against treating harm as inevitable. In particular, comparing gains in percentage points across different starting levels can give a misleading diagnosis of specialization.
 
 **The benchmark can reward changes in the interface.** A forced keep removes an extreme failure cheaply. A new decoder can remove a stall and change which target is chosen. Even a perfect parser and a verified information boundary permit these effects. A result about end-to-end controllers is meaningful to a user of those controllers. Attributing the result to planning, knowledge of Magic or model weights alone would require separate interventions.
+
+**Legality itself supplies information.** Even an actor that sees only an attack option knows an attack is legal. A learned preference for an early target can implicitly use a seat convention. The imitation results expose how far these shortcuts can go in the local field. The tables also inherit each model's behavior on the training distribution. Those frequencies might encode useful strategy. We did not measure what would happen to the original models if we removed their access to state.
 
 **The competitors can react.** Repeated best responses might cycle as training changes the opponent population. Our script never responded to a leaderboard and we did not retrain a language model. There is no evidence here about a feedback loop between publication, model development and opponent selection. In the empirical seven-player validation game, Raid strictly beats every other pure strategy. Every mixture putting positive mass elsewhere therefore loses to Raid. With the assumed symmetric payoff convention this makes pure Raid the unique maximin solution **of that point table**. Sampling uncertainty, an unmeasured counterstrategy or a new deck could change it. Multiple equilibria of the underlying game cannot be diagnosed from this table.
 
