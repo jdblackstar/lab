@@ -41,6 +41,8 @@ jobs:
       - name: Install the Prime CLI and test tools
         # prime env install brings verifiers 0.4 with the environment; evals use prime-rl's
         # `uv run eval`, which scripts/prime_rl_eval.sh sets up in its own cached venv.
+        # Every job in this workflow pins the same prime==0.14.0: the smoke steps
+        # (--no-upgrade/--plain) were validated against it.
         run: |
           uv venv --python 3.12
           uv pip install 'prime==0.14.0' pytest
@@ -76,7 +78,7 @@ jobs:
         run: |
           uv venv --python 3.12
           echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
-          uv pip install prime
+          uv pip install 'prime==0.14.0'
 
       - name: Run local Prime lifecycle smoke
         run: bash scripts/smoke_prime_lifecycle.sh
@@ -118,7 +120,7 @@ jobs:
         run: |
           uv venv --python 3.12
           echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
-          uv pip install prime
+          uv pip install 'prime==0.14.0'
 
       - name: Run Prime lifecycle smoke with eval
         env:

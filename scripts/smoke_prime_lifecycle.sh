@@ -5,9 +5,9 @@
 # Usage (from repo root):
 #   ./scripts/smoke_prime_lifecycle.sh
 #
-# Optional: set PRIME_API_KEY to also run a minimal prime-rl eval (one task, one rollout,
-# uploaded to the Prime platform) through scripts/prime_rl_eval.sh, which needs Python
-# 3.12. Without it, only install + model-free ``vf-validate`` (setup, gold, noop) run.
+# Optional: set PRIME_API_KEY to also run a minimal prime-rl eval (one task, one rollout)
+# through scripts/prime_rl_eval.sh, which needs Python 3.12. Without the key, only
+# install + model-free ``vf-validate`` (setup, gold, noop) run.
 
 set -euo pipefail
 
@@ -24,9 +24,9 @@ OUT_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/env_lifecycle_smoke.XXXXXX")"
 trap 'rm -rf "$OUT_ROOT"' EXIT
 
 # smoke_env <env id> <env dir under environments/> [vf-validate args...]
-# Set SMOKE_PRIME_MONITOR=0 to keep eval traces off the Prime platform, SMOKE_EVAL=0 to
-# skip the eval, and SMOKE_ALLOW_UNCHECKED=1 to accept tasks that have no gold or noop
-# checks.
+# Set SMOKE_PRIME_MONITOR=1 to upload eval traces to the Prime platform (off by default),
+# SMOKE_EVAL=0 to skip the eval, and SMOKE_ALLOW_UNCHECKED=1 to accept tasks that have no
+# gold or noop checks.
 smoke_env() {
   local env_id="$1" env_dir="$ROOT/environments/$2"
   shift 2
@@ -45,16 +45,21 @@ import os
 import sys
 
 summary = json.load(open(sys.argv[1]))
-unchecked = summary["total"] > 0 and summary["outcomes"]["unchecked"] == summary["total"]
-if summary["valid_rate"] != 1.0 and not (os.environ["SMOKE_ALLOW_UNCHECKED"] == "1" and unchecked):
-    sys.exit(f"vf-validate: not every task is valid: {summary['checks']}")
+outcomes = summary.get("outcomes", {})
+unchecked = outcomes.get("unchecked", 0)
+allowed = os.environ.get("SMOKE_ALLOW_UNCHECKED") == "1"
+all_unchecked = summary.get("total", 0) > 0 and unchecked == summary.get("total", 0)
+if summary.get("valid_rate") != 1.0 and not (allowed and all_unchecked):
+    sys.exit(f"vf-validate: not every task is valid: {summary.get('checks')}")
+if unchecked and not allowed:
+    sys.exit(f"vf-validate: {unchecked} unchecked task(s) need SMOKE_ALLOW_UNCHECKED=1: {summary.get('checks')}")
 PY
 
   if [[ "${SMOKE_EVAL:-1}" != 1 ]]; then
     echo "==> skip prime-rl eval for $env_id (SMOKE_EVAL=0)"
   elif [[ -n "${PRIME_API_KEY:-}" ]]; then
     local monitor=(--monitors.prime)
-    [[ "${SMOKE_PRIME_MONITOR:-1}" == 1 ]] || monitor=()
+    [[ "${SMOKE_PRIME_MONITOR:-0}" == 1 ]] || monitor=()
     echo "==> prime-rl eval $env_id (minimal)"
     bash "$ROOT/scripts/prime_rl_eval.sh" "$env_dir" "$env_id" \
       -m deepseek/deepseek-v4-flash \
@@ -94,10 +99,22 @@ smoke_env sql-traps sql_traps --runtime.type subprocess
 # xmage-poc needs Python 3.12+ and, to play, Java 21. Here it only installs (downloading
 # the pinned runtime) and resolves; it has no gold or noop checks. The xmage-smoke CI job
 # (scripts/ci/smoke_xmage_poc.sh) plays games and runs its eval.
-if python -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+xmage_leg() {
   SMOKE_EVAL=0 SMOKE_ALLOW_UNCHECKED=1 smoke_env xmage-poc xmage_poc --runtime.type subprocess
+}
+if python -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+  xmage_leg
 else
-  echo "==> skip xmage-poc: it needs Python 3.12+, but $(command -v python) is $(python -V)"
+  xmage_py="$(uv python find 3.12 2>/dev/null || true)"
+  if [[ -n "$xmage_py" ]] && "$xmage_py" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+    # Prime picks the project venv for installs; PATH selects its vf-validate.
+    xmage_venv="$OUT_ROOT/xmage-venv"
+    uv venv --python "$xmage_py" "$xmage_venv"
+    UV_PROJECT_ENVIRONMENT="$xmage_venv" VIRTUAL_ENV="$xmage_venv" PATH="$xmage_venv/bin:$PATH" xmage_leg
+  else
+    echo "==> FAIL skip xmage-poc: it needs Python 3.12+, but $(command -v python) is $(python -V 2>&1)" >&2
+    exit 1
+  fi
 fi
 
 echo "==> OK"

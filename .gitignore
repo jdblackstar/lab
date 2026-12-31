@@ -11,6 +11,10 @@ wheels/
 
 # Secrets
 .env
+.env.*
+id_rsa
+.netrc
+.hf_*
 
 # macOS Finder metadata
 .DS_Store
@@ -18,10 +22,14 @@ wheels/
 # Local Prime / Verifiers eval outputs (e.g. prime eval run default save paths)
 environments/*/outputs/
 /outputs/
+packages/*/outputs/
 external/
+ratings.json
 
 # Amp portal metadata is generated per orb.
 .amp/portals/*
+# Amp input scratch (cost.py, run_model.sh) stays local.
+.amp/in/
 
 *.log
 .pytest_cache/

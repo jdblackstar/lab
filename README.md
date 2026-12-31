@@ -41,7 +41,7 @@ You need [uv](https://docs.astral.sh/uv/), Python 3.12, and git. xmage-poc also 
 git clone https://github.com/jdblackstar/lab.git
 cd lab
 uv venv --python 3.12 && source .venv/bin/activate
-uv tool install prime    # the Prime CLI, if not installed yet
+uv tool install 'prime==0.14.0'    # the Prime CLI pinned to CI's verifiers-v0.4-era version, if not installed yet
 
 prime env install menu-taste       # or dbt-debugger, sql-traps, xmage-poc
 menu-taste-validate                # model-free check of the bundled answer keys

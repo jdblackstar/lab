@@ -10,16 +10,31 @@ cd "$ROOT"
 
 shopt -s nullglob
 any=0
+fail=0
 for env_dir in environments/*/ packages/*/; do
   [[ -f "${env_dir}pyproject.toml" ]] || continue
   [[ -d "${env_dir}tests" ]] || continue
   any=1
   echo "==> pytest ${env_dir%/}"
-  (cd "$env_dir" && uv -q sync --extra dev && uv run pytest tests/ -q)
+  if (cd "$env_dir" && uv sync --extra dev); then
+    if (cd "$env_dir" && uv run pytest tests/ -ra); then
+      echo "PASS ${env_dir%/}"
+    else
+      echo "FAILED pytest ${env_dir%/}"
+      fail=1
+    fi
+  else
+    echo "FAILED sync ${env_dir%/}"
+    fail=1
+  fi
 done
 shopt -u nullglob
 
 if [[ "$any" -eq 0 ]]; then
   echo "No environments with pyproject.toml + tests/ found; nothing to run." >&2
+  exit 1
+fi
+if [[ "$fail" -ne 0 ]]; then
+  echo "Some environments failed." >&2
   exit 1
 fi
