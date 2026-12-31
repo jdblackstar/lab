@@ -664,3 +664,86 @@ def test_performance_after_removing_two_failure_modes():
         sum(int(g["score"]) for g in direct[1] if int(g["role"]) // 2 == side)
         for side in (0, 1)
     ] == [64, 31]
+
+
+def test_repeated_scores_from_physical_seats():
+    """Recover the four passes by game identity from the original physical seats."""
+    from scipy.stats import ttest_1samp
+    from common import DATA
+
+    passes = []
+    for prefixes in [("targetBase", "seatB"), ("seatA2", "seatB2")]:
+        for side, prefix in enumerate(prefixes):
+            games = {}
+            for peer in ("K", "P"):
+                for r in csv_rows(DATA / f"{prefix}{peer}.csv"):
+                    assert r["right" if side else "left"] == "Q4"
+                    i = int(r["role"])
+                    role = (
+                        ("WP", "WD", "RP", "RD")[i]
+                        if not side
+                        else ("RD", "RP", "WD", "WP")[i]
+                    )
+                    games[int(r["seed"]), peer, role] = int(r["score"]) ^ side
+            assert len(games) == 320
+            passes.append(games)
+    keys = sorted(passes[0])
+    a, b, c, d = [
+        np.array([games[k] for k in keys]).reshape(40, 2, 4) for games in passes
+    ]
+    stats = {
+        r["statistic"]: float(r["estimate"]) for r in csv_rows(OUT / "seat_repeats.csv")
+    }
+    recorded = json.loads((OUT / "seat_results.json").read_text())
+    gap = (a - b).mean((1, 2))
+    np.testing.assert_allclose(
+        ttest_1samp(gap, 0).confidence_interval(), recorded["A_minus_B"]["t95"]
+    )
+    assert stats["first_gap"] == gap.mean() and stats["repeat_gap"] == (c - d).mean()
+    assert stats["same"] == ((a - c) ** 2 + (b - d) ** 2).mean() / 2
+    cross = [(u - v) ** 2 for u in (a, c) for v in (b, d)]
+    assert stats["cross"] == np.mean(cross)
+    assert stats["excess"] == stats["square"] == 0.01875
+    all_combinations = sum(
+        (u.sum(0) * (40 - v.sum(0)) + (40 - u.sum(0)) * v.sum(0)).sum()
+        for u in (a, c)
+        for v in (b, d)
+    )
+    different = (all_combinations - np.sum(cross)) / (4 * 40 * 39 * 8)
+    assert abs(different - recorded["repeats"]["cross_distinct_shuffles"]) < 1e-12
+
+
+def test_self_target_counts_match_each_side_and_draw():
+    from common import DATA
+
+    table = matching(r"^\| Q(?:1K|4) \| [12] \| \d+ \| \d+ \| \d+ / \d+ \|")
+    assert len(table) == 4
+    for actor, draw, n_a, n_b, choices, wins in table:
+        names = {1: ("targetBaseK", "seatBK"), 2: ("seatA2K", "seatB2K")}[int(draw)]
+        games = [r for phase in names for r in csv_rows(DATA / f"{phase}.csv")]
+        (row,) = [
+            z
+            for z in csv_rows(OUT / "seat_targets.csv")
+            if z["actor"] == actor.strip() and z["draw"] == draw.strip()
+        ]
+        for j, col in enumerate("ab"):
+            red = [
+                r
+                for r in games
+                if r["right" if j else "left"] == actor.strip()
+                and (int(r["role"]) >= 2) == (j == 0)
+            ]
+            assert len(red) == 80
+            counts = [int(r[col + "_self"]) for r in red]
+            assert (
+                sum(bool(x) for x in counts)
+                == int([n_a, n_b][j])
+                == int(row[col + "_games_self"])
+            )
+            assert sum(counts) == int(choices.split("/")[j]) == int(row[col + "_self"])
+            assert (
+                sum(int(r["score"]) ^ j for r in red)
+                == int(wins.split("/")[j])
+                == int(row[col + "_wins"])
+            )
+            assert sum(int(r[col + "_other"]) for r in red) == int(row[col + "_other"])
