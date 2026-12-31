@@ -1,0 +1,5 @@
+actor,deals,invalid,cancellations,correct,max_correct,track,max_track,reverse,same,white_low,white_high,attacker_low,attacker_high,win_both,estimate,lower,upper,zero_upper,reliability,sign_p,holm,directional
+Q4,64,0,1,26,26,0,0,0,56,1,1,24,25,21,0.0,0,0.18502589841259978,0.06617774702077084,below,1.0,1.0,0
+Q1K,64,0,0,48,48,0,0,0,58,0,0,46,48,44,0.0,0,0.18502589841259978,0.06617774702077084,below,1.0,1.0,0
+Phi,64,0,95,8,8,0,0,0,59,7,5,3,1,1,0.0,0,0.18502589841259978,0.06617774702077084,below,1.0,1.0,0
+Q4T,64,0,0,31,31,0,0,0,59,0,0,32,31,29,0.0,0,0.18502589841259978,0.06617774702077084,below,1.0,1.0,0

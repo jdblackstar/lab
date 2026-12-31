@@ -169,6 +169,16 @@ def test_final_budgets_and_coverage_join():
     assert total(phases, "games", "audited", "decisions") == (89416, 89012, 43436100)
     use = csv_rows(OUT / "local_usage.csv")
     before_life = [r for r in use if not r["source"].startswith("life_")]
+    life = {
+        r["source"]: int(r["replies"]) for r in use if r["source"].startswith("life_")
+    }
+    assert life == {"life_" + actor: 896 for actor in ("Q4", "Q1K", "Phi", "Q4T")}
+    assert total(use, "replies", "input", "output", "prompts_without_reply") == (
+        471296,
+        1020053563,
+        10139636,
+        421,
+    )
     assert total(
         before_life, "replies", "input", "output", "prompts_without_reply"
     ) == (

@@ -715,6 +715,114 @@ def imitations():
     )
 
 
+def life_contrast():
+    """Differentiate the specified goal from consistent play and decision changes."""
+    actors = ("Q4", "Q1K", "Phi", "Q4T")
+    counts = {
+        (r["actor"], r["cue"]): r
+        for r in read("life_counts")
+        if r["subset"] == "all" and r["swap"] == "0"
+    }
+    changes = {
+        (r["actor"], r["contrast"]): float(r["mean"]) for r in read("life_effects")
+    }
+    fig = plt.figure(figsize=(12.6, 6.0))
+    header(
+        fig,
+        "One life point or the order of two options?",
+        "64 paired deals per controller. The opponent and the attacker kept the same positions on the menu.",
+    )
+    fig.text(0.027, 0.74, "Pairs that met the short-term goal", weight=700, fontsize=12)
+    fig.text(0.516, 0.74, "How often the choice changed", weight=700, fontsize=12)
+    fig.text(
+        0.027,
+        0.68,
+        "Correct target at both life totals, original order",
+        color=SUB,
+        fontsize=10,
+    )
+    fig.text(
+        0.516,
+        0.68,
+        "Ordinary prompt, 128 comparisons per change",
+        color=SUB,
+        fontsize=10,
+    )
+    left = 0.187
+    columns = (("ordinary", "Ordinary"), ("goal", "Goal"), ("rule", "Rule"))
+    for j, (_, name) in enumerate(columns):
+        fig.text(left + 0.113 * j, 0.585, name, ha="center", weight=600, color=SUB)
+    visual = (
+        ("life", "Life", TEAL, "o"),
+        ("order", "Order", GOLD, "^"),
+        ("repeat", "Repeat", GRAY, "s"),
+    )
+    for i, (_, key, c, m) in enumerate(visual):
+        x = 0.533 + 0.105 * i
+        fig.add_artist(plt.Line2D([x], [0.593], marker=m, color=c, markersize=7))
+        fig.text(x + 0.013, 0.593, key, va="center", fontsize=10, color=INK, weight=600)
+    ax = fig.add_axes([0.526, 0.182, 0.413, 0.361])
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.50, 3.50)
+    ax.set_xticks([0, 0.25, 0.50, 0.75, 1])
+    ax.set_yticks([])
+    pct(ax)
+    ax.grid(axis="x", alpha=0.32)
+    for k, actor in enumerate(actors):
+        cy = 0.182 + 0.361 * (3.5 - k) / 4
+        fig.text(0.027, cy, actor, va="center", weight=700, fontsize=11.5)
+        for j, (cue, _) in enumerate(columns):
+            r = counts[actor, cue]
+            value = int(r["track"])
+            assert int(r["deals"]) == 64 and 0 <= value <= 64
+            u = value / 64
+            x = left + 0.113 * j
+            fill = (1 - u) * np.array([0.945, 0.961, 0.965]) + u * np.array(
+                colors.to_rgb("#005f58")
+            )
+            fig.add_artist(
+                plt.Rectangle((x - 0.055, cy - 0.041), 0.11, 0.082, fc=fill, ec="none")
+            )
+            fig.text(
+                x,
+                cy,
+                str(value),
+                va="center",
+                ha="center",
+                weight=600,
+                fontsize=11,
+                color=WHITE if u > 0.62 else INK,
+            )
+        for j, (name, _, c, m) in enumerate(visual):
+            val = changes[actor, name]
+            y = 3 - k + 0.283 * (1 - j)
+            ax.plot([0, val], [y, y], color=c, alpha=0.54, lw=2.7)
+            ax.scatter(
+                val,
+                y,
+                marker=m,
+                color=c,
+                s=48,
+                zorder=3,
+                edgecolor=WHITE,
+                linewidth=0.75,
+            )
+            ax.annotate(
+                f"{round(128 * val)}/128",
+                (val, y),
+                xytext=(8, 0),
+                textcoords="offset points",
+                va="center",
+                color=SUB,
+                fontsize=8.7,
+            )
+    save(
+        fig,
+        "life",
+        "The goal gives the objective. The rule specifies when to switch. Repeat compares identical prompts with the same sampling seed.",
+    )
+
+
 PLOTS = {
     "targets": targets,
     "opponent_mix": opponent_mix,
@@ -730,6 +838,8 @@ if (OUT / "tactic_choices.csv").exists():
     PLOTS["attacker"] = tactic
 if (OUT / "menu_comparisons.csv").exists():
     PLOTS["menu_match"] = imitations
+if (OUT / "life_effects.csv").exists():
+    PLOTS["life"] = life_contrast
 
 
 if __name__ == "__main__":

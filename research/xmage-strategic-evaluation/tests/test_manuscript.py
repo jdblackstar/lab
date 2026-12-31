@@ -901,3 +901,31 @@ def test_imitation_gaps_and_deck_contrasts():
     for s in (summary, summary["operational_sensitivity"]):
         assert s["same_sign"] == 6 and s["gaps_at_least_ten"] == 1
     assert round(summary["operational_sensitivity"]["mean_abs_error"] * 100, 2) == 3.54
+
+
+def test_paired_life_table_and_receipt_totals():
+    import pytest
+
+    source = {r["actor"]: r for r in csv_rows(OUT / "life_primary.csv")}
+    table = (
+        TEXT.split("| Ordinary menu | Correct decisions / 128", 1)[1]
+        .split("\n\n", 1)[0]
+        .splitlines()[2:]
+    )
+    assert len(source) == len(table) == 4
+    for row in table:
+        actor, *summary = [x.strip() for x in row.split("|")[1:-1]]
+        answer = source[actor]
+        assert list(map(int, summary)) == [
+            int(answer[k]) for k in ("correct", "same", "cancellations", "win_both")
+        ]
+        assert (
+            int(answer["deals"]) == 64
+            and int(answer["track"]) == int(answer["reverse"]) == 0
+        )
+        assert float(answer["zero_upper"]) == pytest.approx(1 - 0.0125 ** (1 / 64))
+    usage = csv_rows(OUT / "local_usage.csv")
+    calls, inputs, outputs = [
+        sum(int(r[k]) for r in usage) for k in ("replies", "input", "output")
+    ]
+    assert all(f"{n:,}" in TEXT for n in (calls, inputs, outputs, inputs + outputs))

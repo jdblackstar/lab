@@ -179,7 +179,7 @@ These cover 8,228 model seat-games, **three distinct sets of model weights** and
 
 We ran the [benchmark verifier a second time](README.md#record-format) on **all 4,752 finished games**. It reproduced every audit. Reconstructing all 33 local phases reproduced the [score and interruption ledgers](results/games.csv) byte for byte in 57½ minutes on four CPU workers. For the 404 forfeits we separately checked 308,490 completed actions, 309,298 snapshots and 69,262 logged prompts, one unanswered per game. The [corresponding checks](data/prefix_audits.csv) also account for the 21 interrupted attempts. A valid record shows that the controller saw and did what the experiment says it did. It gives no guarantee about the quality of a move.
 
-The [local server receipts](results/local_usage.csv) total **467,712 successful replies** across rated games, extra attempts and probes. They account for 1,007,931,441 input and 10,075,425 generated tokens. This measures request volume including repeated text. A shared prefix can be cached, and a request without a success receipt can still use compute.
+The [local server receipts](results/local_usage.csv) total **471,296 successful replies** across rated games, extra attempts and probes. They account for 1,020,053,563 input and 10,139,636 generated tokens, **1,030,193,199 tokens in all**. This measures request volume including repeated text. A shared prefix can be cached, and a request without a success receipt can still use compute.
 
 ### An interface experiment before cross-play
 
@@ -943,7 +943,24 @@ The [engine confirmed](data/life_branches.csv) all eight continuations per deal.
 
 We locked the answer key before sampling. The normal target list was always Red's creature, White's attacker, players A and B, then cancel. We tested the original order and exchanged the first creature with cancel, preserving the two useful targets in place. We held each answer format fixed, including the integer format even when cancel moves first. We also tested two additions to the ordinary prompt. The **goal** says to win with this Shock if possible and otherwise survive this combat. The **rule** says to target the opponent at two life or less and otherwise target the attacker. Both instructions are the same on both sides of the threshold. Two repeats of the ordinary inputs measure disagreement at the same sampling seed.
 
-<!-- life_results -->
+**None of the four made the prescribed switch on even one of 64 pairs under the ordinary prompt and menu.** No controller made the reverse switch either. This holds in every seat and on the 60 deals with no additional responses. The simultaneous one-sided 95% upper limit per controller is .185 by Hoeffding, well below the .50 reliability threshold. The special zero-success bound gives .066. The four controllers and all prompt variants share the same 64 shuffles. With no switches between the two useful targets there is nothing to compare in the directional sign test. [Primary tests](results/life_primary.csv) · [Condition counts](results/life_counts.csv) · [Deletions](results/life_loo.csv)
+
+| Ordinary menu | Correct decisions / 128 | Same action twice / 64 | Cancels / 128 | Two winning targets / 64 |
+|---|---:|---:|---:|---:|
+| Q4 | 26 | 56 | 1 | 21 |
+| Q1K | 48 | 58 | 0 | 44 |
+| Phi | 8 | 59 | 95 | 1 |
+| Q4T | 31 | 59 | 0 | 29 |
+
+The last column counts pairs of committed answers winning both specified lines. A canceled decision contributes nothing to this count and has no assigned game outcome. Q1K did best here by frequently killing the attacker. Explicitly spelling out the objective or even the rule did little for the prescribed switch. I expected the rule to raise Q4T by at least 20 points. It stayed at zero and switched in reverse four times. Q4 got four pairs right using the rule but reversed three. All 3,584 replies parsed.
+
+![The four controllers rarely change targets correctly across the two life totals. Changing the order of two other lines changes more answers than changing a life point for every controller.](figures/life.png)
+
+**Presentation changed more choices than life did.** Compare semantic choices, reversing the display swap before scoring and counting cancel as an action. There are 128 [comparisons for each change](results/life_effects.csv), with each deal counted twice. The 95% bootstrap intervals resample whole deals within seat and initiative. For Q4T changing the order changed the target 65 times and changing life did so five times, a gap of **46.9 pp** [39.1, 56.3]. Q4's gap was 55.5 [46.1, 64.8], Q1K's 22.7 [13.3, 32.8] and Phi's 38.3 [27.3, 49.2]. These are descriptive contrasts. Even identical inputs with the same sampling seed changed 9–14 answers per 128. That last check uses only the ordinary layout. An observed target change need not be an informed response to life.
+
+**A perfect outcome can coexist with zero demonstrated tracking.** In a [breakdown after seeing the results](results/life_transitions.csv), every one of Q4T's 65 changes with the swap went from its own Fire Elemental to the attacker. The attacker remained option 1. That takes the number of choices with [winning continuations](results/life_targets.csv) from **63/128 to 128/128**, with **0/64** correct switches in either layout. Q4T always killed the attacker in the new layout. On the earlier task this controller could pick either creature when told to target the attacker. Applying a conditional instruction based on life proved much harder. These are constructed, short-horizon decisions with a fixed continuation. They show a limit of inferring a particular ability from a win, and leave open both why the policy chose as it did and how it would play the rest of a game.
+
+The effect extends to choices whose numbers never changed. Of Q4's 95 changes with the swap, **36 were between two unchanged lines**. In those cases Q4 originally chose the attacker, then chose one of the players. Preferring the first answer can explain some errors in this study, but cannot explain those 36 transitions by itself.
 
 ## 8. Power and cost
 
