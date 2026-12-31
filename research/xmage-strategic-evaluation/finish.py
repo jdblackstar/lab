@@ -13,6 +13,7 @@ from trace_data import SEATS, manifest_role, retained_folders
 
 CASES = DATA / "finish_cases.csv"
 REPLAYS = DATA / "finish_replays.csv"
+WINS = DATA / "finish_wins.csv"
 SCRIPT = "scripted_v1"
 PYRO = "Viashino Pyromancer"
 
@@ -170,7 +171,7 @@ def extract(workers):
     write_csv(CASES, sorted(rows, key=key))
 
 
-def validate(rows):
+def validate(rows, *, wins=False):
     games = {
         (phase, int(g["seed"]), int(g["role"])): g
         for phase in phases()
@@ -198,14 +199,14 @@ def validate(rows):
         assert 1 <= int(r["life"]) <= DAMAGE[r["spell"]]
         assert 0 < int(r["turn"]) <= int(g["turn"]) and int(r["white_index"]) >= 0
         assert r["choice"] in ("red", "red_field", "white", "white_field", "cancel")
-        if not score and int(r["audit"]) and r["choice"] != "white":
+        if score == int(wins) and int(r["audit"]) and r["choice"] != "white":
             needed[k] = (r, int(g["decisions"]), side)
     assert not games
     return needed
 
 
-def counts(rows, replays=None):
-    needed = validate(rows)
+def counts(rows, replays=None, *, wins=False):
+    needed = validate(rows, wins=wins)
     proofs = {} if replays is None else {key(r): r for r in replays}
     if replays is not None:
         assert set(needed) == proofs.keys() and len(proofs) == len(replays)
@@ -219,13 +220,16 @@ def counts(rows, replays=None):
             continue
         c["eligible"] += 1
         c[r["choice"]] += 1
+        source = "pyro" if r["spell"] == PYRO else "burn"
+        c[source] += 1
+        c[source + "_white"] += int(r["choice"] == "white")
         if r["choice"] == "white":
             continue
         result = (
             "stop" if not int(r["audit"]) else "win" if int(r["red_score"]) else "loss"
         )
         c["miss_" + result] += 1
-        if result != "loss" or replays is None:
+        if result != ("win" if wins else "loss") or replays is None:
             continue
         alt = proofs[key(r)]
         assert int(alt["decision"]) == int(r["decision"])
@@ -241,7 +245,7 @@ def counts(rows, replays=None):
         if kind != "control":
             assert alt["control"] == "terminal" and int(alt["control_audit"])
             assert int(alt["control_actions"]) == needed[key(r)][1]
-            assert float(alt["control_score"]) == 0
+            assert float(alt["control_score"]) == int(wins)
         if kind in ("forced", "voluntary"):
             assert (
                 int(alt["audit"])
@@ -249,8 +253,20 @@ def counts(rows, replays=None):
             )
             assert int(alt["actions"]) == int(r["decision"]) + int(alt["mana"]) + 2
             assert int(alt["forced"]) == int(kind == "forced")
+            if kind == "forced":
+                c["forced_" + r["choice"]] += 1
+                saved = int(alt["control_actions"]) - int(alt["actions"])
+                c["forced_earlier"] += int(saved > 0)
+                c["forced_decisions_saved"] += saved
         c[kind] += 1
-    fields = "games menus in_range eligible white white_field red red_field cancel miss_win miss_stop miss_loss forced voluntary control prefix resolution other_result".split()
+    fields = (
+        "games menus in_range eligible white white_field red red_field cancel "
+        "pyro pyro_white burn burn_white miss_win miss_stop miss_loss "
+        "forced voluntary control prefix resolution other_result "
+        "forced_cancel forced_red_field forced_red forced_white_field"
+    ).split()
+    if wins:
+        fields += ["forced_earlier", "forced_decisions_saved"]
     return [dict(actor=a, **{k: totals[a][k] for k in fields}) for a in sorted(totals)]
 
 
@@ -264,3 +280,8 @@ if __name__ == "__main__":
         print("to check", len(validate(csv_rows(CASES))))
     else:
         write_csv(OUT / "finish.csv", counts(csv_rows(CASES), csv_rows(REPLAYS)))
+        if WINS.exists():
+            write_csv(
+                OUT / "finish_wins.csv",
+                counts(csv_rows(CASES), csv_rows(WINS), wins=True),
+            )

@@ -108,3 +108,30 @@ def test_raw_replays_and_failed_controls():
         else:
             assert r["query"] == "MULTI_AMOUNT" and r["remaining"] == "0"
             assert 0 < int(r["replaced"]) <= int(r["references"])
+
+
+def test_first_finishing_decisions_per_original_game():
+    games = csv_rows(DATA / "finish_cases.csv")
+    assert len(set(map(game, games))) == len(games) == 5120
+    first = [g for g in games if g["choice"]]
+    assert len(first) == 258
+    assert all(bool(r["choice"]) == bool(int(r["in_range"])) for r in games)
+    script = [r for r in first if r["actor"] == "scripted_v1"]
+    assert len(script) == 61 and all(r["choice"] == "white" for r in script)
+    models = [r for r in first if r["actor"] != "scripted_v1"]
+    assert len({r["seed"] for r in models}) == 97
+    assert Counter(r["choice"] for r in models) == dict(
+        red_field=88, white=66, white_field=10, cancel=25, red=8
+    )
+    assert all(
+        r["audit"] == r["red_score"] == "1" for r in models if r["choice"] == "white"
+    )
+    misses = [r for r in models if r["choice"] != "white"]
+    assert sum(int(r["audit"]) * int(r["red_score"]) for r in misses) == 108
+    assert sum(int(r["audit"]) * (1 - int(r["red_score"])) for r in misses) == 15
+    assert sum(1 - int(r["audit"]) for r in misses) == 8
+    for pyromancer, count in [(True, (41, 46)), (False, (25, 151))]:
+        prompts = [
+            r for r in models if (r["spell"] == "Viashino Pyromancer") == pyromancer
+        ]
+        assert (sum(r["choice"] == "white" for r in prompts), len(prompts)) == count

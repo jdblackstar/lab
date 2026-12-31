@@ -10,7 +10,7 @@ import tempfile
 
 from common import csv_rows, write_csv
 from damage import DAMAGE
-from finish import CASES, REPLAYS, counts, folders, key, lone, question, validate
+from finish import CASES, REPLAYS, WINS, counts, folders, key, lone, question, validate
 from redirect import SEATS, GameSession, ROOT, execute, projection as project, verify
 
 
@@ -182,29 +182,33 @@ def smoke():
     assert result["status"] in ("forced", "voluntary") and result["actions"] == 409
 
 
-def main(workers):
-    if REPLAYS.exists():
-        raise FileExistsError(REPLAYS)
+def main(workers, *, wins=False):
+    path = WINS if wins else REPLAYS
+    if path.exists():
+        raise FileExistsError(path)
     rows = csv_rows(CASES)
-    jobs = find(validate(rows))
+    jobs = find(validate(rows, wins=wins))
     results = []
     with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
         for i, result in enumerate(pool.map(play, jobs), 1):
             results.append(result)
             print("checked", i, "of", len(jobs), flush=True)
-    counts(rows, results)
+    counts(rows, results, wins=wins)
     if results:
-        write_csv(REPLAYS, results)
+        write_csv(path, results)
     else:
-        REPLAYS.write_text("phase,seed,role,decision,status\n")
+        path.write_text("phase,seed,role,decision,status\n")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--workers", type=int, default=4)
     cli.add_argument("--smoke", action="store_true")
+    cli.add_argument(
+        "--wins", action="store_true", help="Separate check on audited wins"
+    )
     args = cli.parse_args()
     if args.smoke:
         smoke()
     else:
-        main(args.workers)
+        main(args.workers, wins=args.wins)
