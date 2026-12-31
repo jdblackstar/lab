@@ -138,3 +138,49 @@ def test_script_interruption_has_an_unfinished_menu_and_no_missing_model_reply()
     ):
         with pytest.raises(AssertionError):
             reconcile([r if r != loop else {**r, **patch} for r in rows], ["calk"])
+
+
+def test_final_budgets_and_coverage_join():
+    from collections import Counter
+    from common import csv_rows, DATA, OUT
+
+    def total(rows, *keys):
+        return tuple(sum(int(r[k]) for r in rows) for k in keys)
+
+    prefixes = csv_rows(DATA / "prefix_audits.csv")
+    assert Counter(r["kind"] for r in prefixes) == dict(
+        cap=404, interrupted=17, script_loop=1, partial_action=1, prestart=2
+    )
+    assert total(prefixes, "actions", "states", "prompts", "unanswered") == (
+        350137,
+        350983,
+        70549,
+        421,
+    )
+    phases = csv_rows(OUT / "games.csv")
+    local = [g for g in phases if int(g["model_seats"])]
+    assert len(local) == 33
+    assert total(local, "games", "audited", "forfeits", "decisions") == (
+        5156,
+        4752,
+        404,
+        2823572,
+    )
+    assert total(phases, "games", "audited", "decisions") == (89416, 89012, 43436100)
+    use = csv_rows(OUT / "local_usage.csv")
+    assert total(use, "replies", "input", "output", "prompts_without_reply") == (
+        467712,
+        1007931441,
+        10075425,
+        421,
+    )
+    assert total(local, "attempts", "input", "output") == total(
+        use[:1], "replies", "input", "output"
+    )
+    assert total(use[2:], "replies", "input", "output") == (8698, 14629146, 141989)
+    counts = csv_rows(DATA / "menu_load.csv")
+    assert total(counts, "reply", "input") == total(use[:2], "replies", "input")
+    assert total(counts, "allocation_replies", "large", "interrupted") == (1903, 11, 17)
+    tail = csv_rows(DATA / "menu_tail.csv")
+    assert len(tail) == 28
+    assert all(int(r["allocations"]) for r in tail if r["kind"] == "reply")

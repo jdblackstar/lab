@@ -108,3 +108,28 @@ def test_allocation_format_round_trip_preserves_duplicates_and_indices():
     ):
         with pytest.raises((AssertionError, ValueError)):
             factor(changed)
+
+
+def test_retokenization_matches_all_demands_and_earlier_slot():
+    from allocation_size import FILE, verify
+
+    rows = csv_rows(FILE)
+    verify(rows)
+    assert len(rows) == 8
+    assert all(
+        0 < int(r["reduced"]) + 96 <= int(r["limit"]) < int(r["request"]) for r in rows
+    )
+    assert [sum(int(r[k]) for r in rows) for k in ("request", "reduced")] == [
+        230651,
+        53772,
+    ]
+    m = max(rows, key=lambda r: int(r["request"]))
+    assert [int(m[k]) for k in ("seed", "decision", "request", "reduced")] == [
+        12016,
+        771,
+        62388,
+        10710,
+    ]
+    for patch in (dict(fits="0"), dict(request="11005"), dict(control_decision="0")):
+        with pytest.raises(AssertionError):
+            verify([dict(rows[0], **patch), *rows[1:]])
