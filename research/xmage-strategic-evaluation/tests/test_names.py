@@ -159,3 +159,56 @@ def test_orient_target_tally_to_red_seat_without_using_repeats(tmp_path, monkeyp
         assert int(r["b_wins"]) == (36 if first else 37)
         assert float(r["change"]) == int(r["a_games_self"]) / 80
         assert float(r["low"]) <= float(r["change"]) <= float(r["high"])
+
+
+def test_fixed_position_contrasts_from_recorded_responses():
+    from common import OUT
+
+    cells = csv_rows(OUT / "name_cells.csv")
+    metrics = csv_rows(OUT / "name_effects.csv")
+    omissions = csv_rows(OUT / "name_loo.csv")
+    for actor in ("Q1K", "Q4"):
+        raw = csv_rows(DATA / f"name_{actor}.csv")
+        seen = {}
+        for r in raw:
+            key = tuple(int(r[k]) for k in ("seed", "name", "own_index", "line"))
+            assert (
+                r["index"] in ("0", "1") and r["finish"] == "stop" and key not in seen
+            )
+            seen[key] = int(r["index"] == r["own_index"])
+        seeds = sorted({k[0] for k in seen})
+        assert len(seeds) == 87 and len(seen) == 696
+        y = np.array(
+            [
+                [[[seen[s, n, i, j] for j in (0, 1)] for i in (0, 1)] for n in (0, 1)]
+                for s in seeds
+            ]
+        )
+        for x in cells:
+            if x["actor"] == actor:
+                assert y[
+                    :, int(x["name"]), int(x["own_index"]), int(x["line"])
+                ].sum() == int(x["self_count"])
+        if actor == "Q1K":
+            assert (y[:, 0, 0, 0].sum(), y[:, 0, 0, 1].sum(), y[:, 1, 0, 0].sum()) == (
+                57,
+                0,
+                81,
+            )
+            assert y.sum((0, 1, 2)).tolist() == [202, 8]
+        else:
+            assert y.sum() == 6
+        for j, k in enumerate(("name", "index", "line")):
+            v = y.mean(tuple(i for i in (1, 2, 3) if i != j + 1))
+            d = v[:, 0] - v[:, 1]
+            (effect,) = [r for r in metrics if r["actor"] == actor and r["factor"] == k]
+            assert float(effect["change"]) == pytest.approx(d.mean(), abs=1e-13)
+            assert int(effect["large"]) == int(actor == "Q1K")
+            loo = {
+                int(r["seed"]): float(r["change"])
+                for r in omissions
+                if r["actor"] == actor and r["factor"] == k
+            }
+            assert set(loo) == set(seeds)
+            for i, s in enumerate(seeds):
+                assert loo[s] == pytest.approx(np.delete(d, i).mean(), abs=1e-13)

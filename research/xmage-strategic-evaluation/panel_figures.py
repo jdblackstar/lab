@@ -467,6 +467,96 @@ def targets():
     )
 
 
+def player_targets():
+    """Show interactions as counts at left and marginal paired contrasts at right."""
+    cells = read("name_cells")
+    changes = read("name_effects")
+    actors = ["Q1K", "Q4"]
+    (n,) = {int(r["positions"]) for r in cells}
+    fig = plt.figure(figsize=(11.4, 5.85))
+    header(
+        fig,
+        "The same damage decision with eight ways to show the players",
+        f"Each model had the same {n} positions. We changed the actor’s name, the index of its own target and the line where that target appeared.",
+    )
+    fig.text(0.027, 0.77, "Times the model targeted itself", weight=700, fontsize=12)
+    fig.text(0.522, 0.77, "Change in self-targeting frequency", weight=700, fontsize=12)
+    for x, label in [
+        (0.066, "Name"),
+        (0.136, "Index"),
+        (0.207, "Line"),
+        (0.298, "Q1K"),
+        (0.404, "Q4"),
+    ]:
+        fig.text(x, 0.699, label, ha="center", weight=600, color=SUB)
+    shades = [RED, BLUE]
+    for j, model in enumerate(actors):
+        x = 0.298 + 0.106 * j
+        model_cells = [r for r in cells if r["actor"] == model]
+        assert len(model_cells) == 8
+        for k, r in enumerate(model_cells):
+            y = 0.65 - 0.064 * k - 0.018 * (k >= 4)
+            if not j:
+                for pos, label in [
+                    (0.066, "AB"[int(r["name"])]),
+                    (0.136, r["own_index"]),
+                    (0.207, ["First", "Second"][int(r["line"])]),
+                ]:
+                    fig.text(pos, y, label, ha="center", va="center")
+            value = int(r["self_count"]) / n
+            dark = np.array(colors.to_rgb(["#781d18", "#15436c"][j]))
+            color = (1 - value) * np.array([0.95, 0.96, 0.97]) + value * dark
+            fig.add_artist(
+                plt.Rectangle((x - 0.051, y - 0.030), 0.102, 0.060, fc=color, ec="none")
+            )
+            fig.text(
+                x,
+                y,
+                r["self_count"],
+                ha="center",
+                va="center",
+                weight=600,
+                color=WHITE if value > 0.64 else INK,
+            )
+    ax = fig.add_axes([0.535, 0.182, 0.354, 0.49])
+    ax.set_xlim(-100, 100)
+    ax.set_ylim(-0.4, 5.3)
+    ax.set_yticks([])
+    ax.set_xticks([-100, -50, 0, 50, 100], ["−100", "−50", "0", "+50", "+100"])
+    ax.axvline(0, color=GRAY, lw=1.3)
+    ax.grid(axis="x")
+    ax.set_xlabel("Percentage points")
+    for k, (factor, label) in enumerate(
+        [
+            ("name", "Name A minus B"),
+            ("index", "Index 0 minus 1"),
+            ("line", "First line minus second"),
+        ]
+    ):
+        y = 4.51 - 1.92 * k
+        ax.text(-98, y + 0.64, label, ha="left", va="center", fontsize=10, weight=600)
+        for j, model in enumerate(actors):
+            (r,) = [r for r in changes if r["actor"] == model and r["factor"] == factor]
+            val, lo, hi = (100 * float(r[z]) for z in ("change", "low", "high"))
+            dy = y - 0.44 * j
+            bar(ax, val, dy, lo, hi, shades[j])
+            ax.text(
+                148,
+                dy,
+                f"{model}  {val:+.1f}".replace("-", "−"),
+                ha="right",
+                va="center",
+                color=shades[j],
+                fontsize=9.4,
+                weight=600,
+            )
+    save(
+        fig,
+        "player_targets",
+        "Each effect averages over the other two factors. Lines show paired 95% bootstrap intervals, resampling shuffles within each source.",
+    )
+
+
 PLOTS = {
     "targets": targets,
     "opponent_mix": opponent_mix,
@@ -476,6 +566,8 @@ PLOTS = {
     "optimization": trajectory,
     "checkpoints": checkpoint_games,
 }
+if (OUT / "name_cells.csv").exists():
+    PLOTS["player_targets"] = player_targets
 
 
 if __name__ == "__main__":

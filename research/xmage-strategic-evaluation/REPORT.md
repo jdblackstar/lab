@@ -395,7 +395,21 @@ Both Red pilots won more often from B. Each also faced a different White **seat*
 
 **Test on fixed observations.** Before inspecting any repeated games, I [locked a probe](SEAT_NAMES.md) on earlier Q1K games against the script and Q4. Among 224 Red games there were 217 audited finishes. In 147 we found a menu whose only choices were the two players. I verified the same-turn Viashino Pyromancer cast and the ability to deal two damage. I chose the first eligible position per game, then one per shuffle, preferring Red on the play. On the [87 selected positions](data/name_cases.csv) Q1K had chosen itself 41/55 times in A and 0/32 in B. The two samples differ in both opponent and shuffle.
 
-<!-- seat_name_result -->
+**It was easy to mistake the order effect for a name preference.** We independently varied the actor's name (A or B), its own action number (0 or 1), and its own displayed line (first or second). We exchanged names throughout both messages and held the example answer at zero. Within each position we used a common sampling seed for all conditions and both models. All 1,392 replies were valid.
+
+Q1K chose itself **57/87** times when it was A, index zero, first line. Hold its name and index fixed, put its line second, and it chose itself **0/87** times. Keep the index and the first line, rename it B, and self-targeting rose to **81/87**. On the ordinary B menu, index one and second line, it was 0/87. Changing the line also changes the order of grammar alternatives. Some experimental menus have unsorted indices.
+
+![Numbers of self-targets in all eight paired conditions and contrasts for name, index and line order](figures/player_targets.png)
+
+Averaged over the other two factors, the [paired changes](results/name_effects.csv) for Q1K were
+
+* **First line minus second** +55.7 pp [50.9, 60.6]. There were 202 self-targets in 348 first-line replies and eight in 348 second-line replies.
+* **Index zero minus one** +23.6 pp [20.1, 27.0].
+* **Name A minus B** −25.3 pp [−28.7, −21.8], opposite the predicted positive effect. The estimate was −15.9 on the script positions and −41.4 on the Q4 positions.
+
+These are averages over the crossed conditions. The effect of changing the index with A first was 53/87, much larger than the average. All three Q1K magnitudes cleared the 20-point criterion and the six-test Holm rule (adjusted p < 10⁻¹⁹). The intervals above come from resampling whole shuffles within each source. A much wider simultaneous Hoeffding interval still puts line order above zero [+20.3, +91.2], while the other two span zero. [Deleting any one position](results/name_loo.csv) left the first-line effect between +55.2 and +56.4 points.
+
+Q4 selected itself in just **6/696** replies under the same conditions. None of its averaged effects exceeded two points or cleared the adjusted test. The positions were reached by Q1K, so this comparison measures the models' answers to a shared set of questions. The real games tie these three factors together. Holding the board fixed reveals an effect of presentation on choices. No probe answer changed a game. [All cells](results/name_cells.csv) · [Q1K replies](data/name_Q1K.csv) · [Q4 replies](data/name_Q4.csv)
 
 ### Would the script have picked the right player against Phi?
 

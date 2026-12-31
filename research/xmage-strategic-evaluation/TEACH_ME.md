@@ -314,6 +314,10 @@ Three different questions require three different checks.
 2. **Did the name influence the choice?** In real games the name, numeric index and line position can be perfectly correlated. [Rename both players everywhere](SEAT_NAMES.md), including the instructions identifying the actor. Change the number and the order independently. Always map back to whether the chosen player is the caster. Reporting how often the answer was zero would mix up who got hit.
 3. **Did that decision cost the game?** Even a verified two-point loss is insufficient. Choosing differently changes both players' future states and possibly every subsequent action. Estimating the effect of a targeting policy on wins requires deploying that policy in games.
 
+Try to account for the seat effect by looking only at two [ordinary menu rows](results/name_cells.csv). When the actor is A, its own option is first and numbered 0. Q1K hit itself 57 times out of 87. When it is B, that option is second and numbered 1. The count is zero. A regression using just those two configurations has perfectly collinear predictors. It cannot tell you which feature mattered.
+
+Now hold the number and first line fixed. Change A to B consistently throughout the prompt. Self-targets go **up** from 57 to 81. If instead we keep A and 0 and change only the line order, they go **down** to zero. The first line also becomes the first grammar alternative. The eight versions tell us about the combined presentation. Splitting the visual order of options from the order in the constrained decoder would require one more independent change. We can learn something quite precise about the interface even when the model makes a very basic mistake.
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
