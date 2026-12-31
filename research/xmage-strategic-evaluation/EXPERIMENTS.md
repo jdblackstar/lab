@@ -2,6 +2,25 @@
 
 All times UTC. [Protocol 1](PROTOCOL.md) is the initial frozen design. Subsequent entries distinguish exploratory analyses, prospective tests and deviations.
 
+### Where to check the timing
+
+These checkpoints refer to the local research branch. The right column identifies a commit containing the relevant data. Some analyses were locked after play had started but before the held-out outcomes were opened. The chronological entries distinguish these cases. Times are in December 2026.
+
+| Question or decision | Recorded UTC | Local checkpoint | Where the outcomes appear |
+|---|---|---|---|
+| [Heuristic estimates](results/bot_forecasts.csv) and [population tests](results/population_forecasts.json) | 29, 09:40:26 | `873e6cc` | `d2dbc46` on 2001–2128 |
+| [Heuristic optimizer trajectory](results/checkpoints.json) | 29, 10:44:40 | `a308677` | `c17971d` on 4001–4128 |
+| [Specific misses and reversals to retest](results/confirm_forecast.json) | 29, 14:27:53 | `d2dbc46` | `220fc4f` |
+| [Decision about forced opening keeps](results/model_choice_forecast.json) | 29, 15:11:55 | `4c67a93` | Peer data in `1c12cb3` |
+| [All six direct model matchups](results/local_forecasts.json) | 29, 15:12:38 | `ff8bfa3` | `f9ac6d8` and `1c12cb3` |
+| [Heuristic upgrade chosen for harm retest](results/upgrade_choice.json) | 29, 23:26:38 | `c17971d` | `7618b62` |
+| [Seat exchange predictions](results/seat_forecasts.json) | 30, 04:46:39 | `a533039` | First exchanged seats in `ff96fdf` |
+| [Effect of a decoder change](results/target_forecasts.json) and [alternative by deck](results/menu_deck_forecasts.json) | 30, 13:25:17 | `3436e1b` | Q4T against peers in `9d62c34` |
+| [Other two orientations against Phi](results/rival_forecasts.json) | 30, 15:33:39 | `515165b` | `50d30bb` |
+| [Paired attacker decisions](data/tactic_cases.csv) and [answer key](data/tactic_branches.csv) | 31, 04:26:54 | `46cd86a` | `87687ab` |
+
+For example, from this directory in the original Git checkout, `git diff --exit-code ff8bfa3 HEAD -- results/local_forecasts.json` checks whether the six saved forecasts changed. The portable analysis independently refits the predictions from the calibration panels. It does not need Git history.
+
 ### 2026-12-29 07:13–07:19 · Inventory and design
 
 Created isolated branch research/xmage-strategic-evaluation-20261229 from clean main ef6285b. Read workspace instructions, environment and ratings source, model pilot and proxy. Checked live PRs #73–76 by GitHub CLI after the connector failed to find even known PRs. Local remote-tracking tips were stale. Did not apply or edit them. SHA-256 of the v5 JAR starts 01807a4d, build metadata 430edda4. Java 21.0.13.1 available outside PATH. Pinned prime-rl checkout exists. The only workspace eval is an OpenAI dry run. See protocol for additional local archive inventory. Inspected filenames, run settings and controller metadata only for possible holdouts. No inspection of their winners, summaries, stream status, lengths of play or ratings.
@@ -1089,3 +1108,9 @@ Proceed with the four CPU workers on the declared 31001 series. Generate data on
 The four-worker collection began at 05:55:38 after `4e1a448`. The frozen schedule in [one_life.py](one_life.py) uses the shuffle-level RNG, randomizes all prompt orders and retains the two exact repeats in every set of 14. Use the same 96-token maximum for both formats and both menu orders. The original dispatch default remains unchanged for earlier studies. The ordinary order uses the same grammar as the global player. The swapped layout holds that format fixed. Reversing the prespecified permutation before scoring prevents a mere index change from counting as a preference change. We check the actual presented messages, both grammar strings and the answer key before scheduling.
 
 Nine synthetic tests covered both orientations and play orders, the one-digit check, equal sampling seeds, reverse choices, invalids, cancellation, per-seat bootstrap counts and a controller that wins both games under the pass continuation while never tracking the threshold. All 296 tests passed before any answer sampling.
+
+### 06:14–06:16 · Another unresolved control, and a check of the forecast trail
+
+Second failed job was `Q4/scripted_v1, 8193, role 0, draw 1`. Reran `menu_stalls.py`, completing at 06:15:25. The first failure reproduced exactly. On the second the script in B first blocked at 338 on turn 11 and alternated blocking and canceling for 3,831 pairs through decision 7,999. It blocked at 8,000 and had a further observation at 8,001. The table had used 79 choices, zero fallbacks. [Unresolved cases](data/menu_stalls.csv). Two games span 2/2,048 = 0.098 percentage points of control score. No outcome imputation for the actual ledger, no retry, no score inspection.
+
+I compared files at first addition to the current checkout using `git show`. Every file matching `results/*forecast*`, as well as the search checkpoints, target-menu selection and diagnostic retest choice, still has its original bytes. `historical_predictions.csv` is a separate case. The correction of rank ties at `c758889` changed the bootstrap counts and the last floating point digits of intervals but none of the six estimated probabilities. This is a local history check. Commit dates do not prove when a private observation was first read. The entries above record departures from concealment, particularly the pooled reward from Q4T.
