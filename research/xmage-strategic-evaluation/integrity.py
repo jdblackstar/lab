@@ -6,7 +6,6 @@ from collections import Counter
 
 from common import DATA, ENV, HERE, OUT, csv_rows, write_csv
 from local_models import PLANS
-from panels import panel
 from trace_data import SHORT  # also makes the ratings package importable
 from lab_ratings import MODEL_FAILURES
 
@@ -43,6 +42,9 @@ def model_game(r):
 
 
 def totals(key):
+    # Live collectors check source hashes without the offline SciPy dependency.
+    from panels import panel
+
     bot = key not in PLANS
     if bot:
         spec = json.loads((DATA / (key + ".json")).read_text())
