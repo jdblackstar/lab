@@ -453,6 +453,27 @@ The tables produced the **same six favorites** and a mean absolute score differe
 
 **Scoring probabilities.** For each pairing I used the table results on *other* shuffles with one virtual draw to predict the model games on the omitted shuffle. Keeping only the 45 shuffles complete on every pairing gave [Brier .17785](results/menu_brier.csv) against .18012 for script BT on those same games, .250 for a coin. The tables also predicted other table games at .18444. Using [all 48 with the three prior forfeits](results/menu_operational.csv), the model-game losses were .17976 and .18222, with log losses .5420 and .5525. The [paired jackknife](results/menu_controls.json) puts the .00246 Brier gain between −.00311 and +.00803. This comparison was devised after seeing the model results. It uses model-specific action frequencies and thousands of simulated games. It shows how much apparent discrimination can be reproduced without reading the board explicitly. It cannot establish a better forecasting method on future opponents or tell us what information each model used.
 
+### Would the same imitation preserve a strong policy?
+
+If the script were too weak to tell when a player lost important decision rules, the Q4 comparison would tell us little. I ran a [positive control](POSITIVE.md) with **Raid**, the winner of the heuristic tournament, on the same schedule. The question is whether the script can detect a difference for one known policy. Raid explicitly compares creatures, combat, spells and life totals. We froze [15,302 choices](data/raid_counts.csv) from its 256 training games without using any scores.
+
+| Test against the script | Q4 | Raid |
+|---|---:|---:|
+| Predict the most frequent index on actual decisions | 79.8% | 80.4% |
+| Expected agreement if sampling on those decisions | 72.8% | 73.2% |
+| Actual controller, wins / 512 | 225 (43.9%) | 403 (78.7%) |
+| Sampled imitation, wins / 2,048 scheduled | 859 and 5 unresolved | 632 and 3 unresolved |
+| Imitation score range | 41.94–42.19% | 30.86–31.01% |
+| Original advantage | 1.76–2.00 pp | **47.71–47.85 pp** |
+
+**The action predictions looked similar. Their value in play was very different.** The action measures give each question one vote in the positions reached by the original. In games the tables sample, then encounter the consequences of their own previous choices. Each repetition starts over. The percentages in the top row describe guessing the most frequent action, a different procedure from sampling. The second row refers to the procedure actually used to play.
+
+The three [new stalls](data/raid_test_stalls.csv) were all block/cancel loops by the script. Neither Raid nor its table hit a limit. Under all eight assignments the approximate 95% intervals for the score gap lie between **42.8 and 52.7 pp**. The lower limits all clear the prespecified ten points. The estimates range from 47.3 to 48.3 after any one deletion. Both decks show a large loss, 47.2–47.5 on White and 48.2 on Red. The gap exceeds Q4's by 45.7–46.1 points on the same shuffles. Dropping every shuffle with an unknown result for either imitation gives +46.1 [40.2, 52.1] on 120 complete deals. This last cross-controller comparison is descriptive. [Primary decision](results/raid_summary.json) · [Paired contrasts and intervals](results/raid_comparisons.csv) · [All omissions](results/raid_omissions.csv)
+
+Does this depend on which questions each controller encountered? I also [standardized both samples](results/raid_agreement.csv) to the same distribution of 88 common menu types, weighting the two controllers equally. This retains 30,853/30,899 Raid and 26,784/26,813 Q4 choices. The agreement of the most frequent answer rises to 82.3% for Raid and falls to 78.1% for Q4. Sampling gives 76.1% and 70.8%. On lists with at least two targets, standardized modal agreement is 50.6% and 45.3%. Raid's decisions remain at least as predictable by this measure.
+
+The script clearly registers the cost of changing Raid's policy. Similarity between Q4 and its imitation therefore matters. There are still several explanations for the gap between the two results. The table loses the controller's memory and timing, ignores card identities, and samples afresh on every call. A small error in choosing which spell to cast can change the rest of a game. Win rates alone cannot say which capability was lost, or how much strategy the original model used.
+
 ### More shared opponents or direct games?
 
 In the [preplanned acquisition comparison](ALLOCATION.md) we had 20 blocks to fit each target in isolation and 28 common blocks to score it. Two players each facing the script for 20 blocks cost 160 model seat-games. At the same cost, each can face the script for four blocks and the two other models for four blocks each, because each model pairing consumes two seats. A third option is to play the desired pair directly for 20 blocks and forecast a rematch. All table entries average over six targets. Costs count seats in the fit for one target, including both sides. The same physical games serve multiple hypothetical jobs.
