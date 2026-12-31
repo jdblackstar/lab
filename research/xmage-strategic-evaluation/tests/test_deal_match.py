@@ -98,3 +98,26 @@ def test_predeclared_intervals():
     assert d.conclusion(x, 1, 40) == "inconclusive"
     assert d.conclusion(dict(x, t_low=0.01), 0, 40) == "inconclusive"
     assert d.conclusion(dict(x, t_low=-0.01, t_high=0.009), 0, 40) == "agreement"
+
+
+def test_nested_brier_estimands_on_deterministic_experiments():
+    frozen = dict(star=[[0.2, 0.8]] * 2, rematch=[[0, 1]] * 2)
+    i, _, j, k, _ = np.indices((4, 2, 2, 4, 2))
+    by_rival = d.ideal_losses(j, frozen)
+    assert by_rival["constant"] == 0.25 and by_rival["gain_rival"] == 0.25
+    assert by_rival["gain_role_seat"] == by_rival["gain_shuffle"] == 0
+    assert by_rival["star_excess"] == pytest.approx(0.04)
+    assert by_rival["rematch_excess"] == 0
+    by_role = d.ideal_losses(k % 2, frozen)
+    assert by_role["gain_role_seat"] == 0.25
+    assert by_role["rival"] == by_role["constant"] == 0.25
+    assert by_role["fixture"] == by_role["group"] == 0
+    by_shuffle = d.ideal_losses(i % 2, frozen)
+    assert by_shuffle["gain_shuffle"] == pytest.approx(1 / 3)
+    assert by_shuffle["fixture"] == 0
+    assert by_shuffle["rematch_excess"] == pytest.approx(0.5 - 1 / 3)
+    # Even a calibrated .5 can have negative estimated excess on a short sample.
+    f = {"star": [[0.5, 0.5]] * 2, "rematch": frozen["rematch"]}
+    assert d.ideal_losses(i % 2, f)["star_excess"] == pytest.approx(-1 / 12)
+    with pytest.raises(AssertionError):
+        d.ideal_losses(j, dict(frozen, star=[[0.2, 0.8], [0.4, 0.6]]))

@@ -202,17 +202,50 @@ def decompose(y, z):
     )
 
 
-def components_by_sample(y, z, ids, replays):
+def ideal_losses(y, frozen):
+    """Estimate Brier risk of true conditional means at nested information levels."""
+    n = len(y)
+    assert y.shape == (n, 2, 2, 4, 2) and n >= 2
+    assert np.isin(y, [0, 1]).all()
+    # At every level except the exact fixture, use distinct shuffles to
+    # estimate the squared probability. Within a shuffle the roles may covary.
+    avg = y.mean()
+    fixture = avg - pair_product(y).mean()
+    group = avg - pair_product(np.moveaxis(y.mean(-1), 0, -1)).mean()
+    by_rival = y.mean(axis=(1, 3, 4)).T
+    rival = avg - pair_product(by_rival).mean()
+    constant = avg - pair_product(by_rival.mean(0))
+    risks = dict(
+        constant=constant,
+        rival=rival,
+        group=group,
+        fixture=fixture,
+        gain_rival=constant - rival,
+        gain_role_seat=rival - group,
+        gain_shuffle=group - fixture,
+    )
+    for name in ("star", "rematch"):
+        f = np.asarray(frozen[name])
+        assert f.shape == (2, 2) and np.array_equal(f[0], f[1])
+        # Do not clip exact binary forecasts for log loss in this identity.
+        loss = np.square(y - f[None, :, :, None, None]).mean()
+        gap = pair_product(by_rival - f[0, :, None]).mean()
+        np.testing.assert_allclose(loss, rival + gap, atol=1e-14, rtol=0)
+        risks[name + "_excess"] = gap
+    return risks
+
+
+def by_sample(ids, replays, statistic):
     results, deletions = [], []
     for sample, keep in (
         ("all", np.ones(len(ids), bool)),
         ("no_retry", ~np.isin(ids, replays)),
     ):
-        estimate = decompose(y[keep], z[keep])
+        estimate = statistic(keep)
         drops = []
         for s in ids[keep]:
             k = keep & (ids != s)
-            drops.append(dict(omitted=s, **decompose(y[k], z[k])))
+            drops.append(dict(omitted=s, **statistic(k)))
         summary = summarize_jackknife(estimate, drops)
         results.extend(dict(sample=sample, seeds=len(drops), **r) for r in summary)
         deletions.extend(dict(sample=sample, **r) for r in drops)
@@ -335,9 +368,13 @@ def main():
     write_csv(OUT / "deal_losses.csv", scores)
     write_csv(OUT / "deal_losses_loo.csv", omitted)
     write_json(OUT / "deal_checks.json", info)
-    pieces, omitted = components_by_sample(y, z, ids, replays)
-    write_csv(OUT / "deal_components.csv", pieces)
-    write_csv(OUT / "deal_components_loo.csv", omitted)
+    for name, statistic in (
+        ("components", lambda k: decompose(y[k], z[k])),
+        ("risks", lambda k: ideal_losses(y[k], frozen["predictions"])),
+    ):
+        pieces, omitted = by_sample(ids, replays, statistic)
+        write_csv(OUT / f"deal_{name}.csv", pieces)
+        write_csv(OUT / f"deal_{name}_loo.csv", omitted)
 
 
 if __name__ == "__main__":

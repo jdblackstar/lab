@@ -498,6 +498,21 @@ Each simulation estimate adds half a win and half a loss. [Matching the deal](re
 
 **The limit rules matter.** Model games included 145 forfeits and table games seven. All [three stalled audits](data/matched_stalls.csv) followed a table forfeit. We know the operational scores for every shuffle. The 514 combinations where no play hit a limit gave .02811, a selected sample. Letting every forfeit take either outcome gives [sample bounds](results/deal_checks.json) of −.01200 to .06906 on the corrected statistic. Uncapped agreement remains open.
 
+### How much could a better rating have saved?
+
+Here is the strongest reason to be cautious about interpreting that last result as a problem for ratings. Suppose someone told us the **true** long-run chance of a Q4 win against each of the two rivals on this schedule. How much lower could the Brier loss have been? With two model plays per fixture we can [estimate the expected loss](results/deal_risks.csv) for each level of information, even though we never learn the true probabilities.
+
+| Information in the ideal forecast | Estimated Brier loss | Extra gain from this information [approx. 95%] |
+|---|---:|---:|
+| One probability for Q4 on the whole schedule | .23237 | |
+| Separate probability for each rival | .21553 | .01684 [.00976, .02392] |
+| Also distinguish seat, deck and play order | .21154 | .00399 [−.00568, .01366] |
+| Also distinguish the exact shuffle | .13672 | .07482 [.05407, .09557] |
+
+These are retrospective estimates of what information is worth under stable, independent draws. For the final row, half the repeat disagreement estimates the loss even with perfect fixture probabilities. For earlier rows, compare independent shuffles within the specified group. The [tutorial](TEACH_ME.md#which-part-of-a-miss-was-predictable) shows the arithmetic. Intervals use the [whole-shuffle jackknife](results/deal_risks_loo.csv) and can be unreliable near zero.
+
+Thus the script forecast's .21905 comprises about .13672 from ordinary repeat variation, .07482 from differences among shuffles, .00399 from pooling roles and seats, and just **.00352** [−.00008, .00712] from error in the two balanced matchup probabilities. Omitting the six shuffles with technical retries gives .00322 for the last term. The frozen rematch estimate gives −.00025, possible from sampling noise even though the true excess cannot be negative. These data allow useful accuracy for predicting the two averages. They also allow errors worth fixing. A better scalar alone cannot capture the much larger variation among deals.
+
 ### More shared opponents or direct games?
 
 In the [preplanned acquisition comparison](ALLOCATION.md) we had 20 blocks to fit each target in isolation and 28 common blocks to score it. Two players each facing the script for 20 blocks cost 160 model seat-games. At the same cost, each can face the script for four blocks and the two other models for four blocks each, because each model pairing consumes two seats. A third option is to play the desired pair directly for 20 blocks and forecast a rematch. All table entries average over six targets. Costs count seats in the fit for one target, including both sides. The same physical games serve multiple hypothetical jobs.

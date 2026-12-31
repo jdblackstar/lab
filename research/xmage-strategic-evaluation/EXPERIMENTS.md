@@ -21,6 +21,7 @@ These checkpoints refer to the local research branch. The right column identifie
 | [Frozen action frequencies](data/action_counts.csv) for the [menu control](MENU_ONLY.md) | 31, 04:38:33 | `87687ab` | `6b8400f` |
 | [Paired life choices](ONE_LIFE.md) and [answer key](data/life_branches.csv) | 31, 06:37:04 | `882e050` | `5687aa5` |
 | [Raid vs its imitation](POSITIVE.md) and [menu frequencies](data/raid_counts.csv) | 31, 07:48:42 and 08:15:49 | `16b93b3` and `22d43a8` | `2eaf3ac` |
+| [Two model and eight imitation plays per fixture](DEAL_MATCH.md) | 31, 07:48:42 | `16b93b3` | `3d51c08` on 12001–12040 |
 
 For example, from this directory in the original Git checkout, `git diff --exit-code ff8bfa3 HEAD -- results/local_forecasts.json` checks whether the six saved forecasts changed. The portable analysis independently refits the predictions from the calibration panels. It does not need Git history.
 
@@ -1275,3 +1276,13 @@ Opened the [comparison](results/deal_match.csv) at 11:03:37. All **40 shuffles**
 [Decomposition](results/deal_components.csv) after opening. Of .045619 total, .026640 [jackknife .01540, .03788] came from mean differences in the 16 groups and .018979 [.00228, .03568] from variation with the shuffle. Within-group variances .074820 and .064016 minus twice the covariance .059928 reproduce the latter. Using the 34 shuffles free of replays gives .017760 for this component. This uses all cross-shuffle pairs of passes, whereas the earlier .075160 model variance diagnostic in the [loss file](results/deal_losses.csv) pairs pass 1 with pass 2. Both target the same quantity under stable sampling. Eleven focused tests passed, including explicitly enumerating pairs of distinct shuffles and reconstructing both terms from the raw game scores. Verified the two worked examples on 12001 directly.
 
 The 8 + 80 layout practice games from 11:03:36 to 11:05:19 all passed, with no stalls or other errors. Started the 512 training games at 11:06:55. Their scores remain closed pending completion and failure checks.
+
+### 11:08 · How much can better odds buy?
+
+Exploratory arithmetic after all the repeated model and matched control outcomes are known. The matched forecast can know the shuffle, which would usually be unavailable. To avoid conflating the task of predicting long-run matchup scores with that of predicting single games, split observed Brier loss on the 1,280 repeated model games. Estimate expected Brier for ideal probabilities conditional on the rival, then on the rival, physical seat, deck and initiative, and finally on all of these plus the shuffle. Use independent products across shuffles for the first two, across different plays of the same fixture for the last. Subtract adjacent risks. Compare the rival-only ideal against each frozen forecast, which is constant within rival. Include an ideal single probability of Q4 winning over this whole schedule to see the role of the two rivals. Keep negative estimates and use whole-shuffle jackknife and single deletions. Repeat on the 34 shuffles without a technical retry. This re-expresses the preceding results, with no new model fitting, decision rule or test.
+
+### 11:09–11:10 · Ideal probabilities on the repeated games
+
+[Ideal risks](results/deal_risks.csv) from least to most information, .23237 for one number on the Q4 schedule, .21553 with separate numbers against the two rivals, .21154 also including roles and seats, .13672 given the exact matchup and deal. The frozen script estimate's excess over the second of these was +.00352 [−.00008, .00712] and rematch −.00025 [−.00112, .00063]. Intervals are approximate paired jackknife diagnostics and can be unreliable near a boundary. Dropping shuffles with replays gives +.00322 and −.00031. This comparison conditions on the observed calibration and rivals.
+
+The first synthetic exact-zero forecast test failed by about 1e−12 because the shared log-loss function clips probabilities. Used squared error directly in the accounting check so exact zeros and ones are preserved. The original forecasts lie strictly inside (0,1). Rerunning left all prior files identical. Thirteen tests passed at 11:09:48 including independent half-disagreement estimates at all four levels from the original scores.

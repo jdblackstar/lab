@@ -155,3 +155,46 @@ def test_between_and_within_by_independent_enumeration():
         assert r["within"] == pytest.approx(
             r["model_variance"] + r["table_variance"] - 2 * r["covariance"], abs=1e-14
         )
+
+
+def test_forecast_risk_from_half_disagreement():
+    y, _ = results()
+    report = csv_rows(OUT / "deal_risks.csv")
+    failed = set(json.loads((OUT / "deal_checks.json").read_text())["replays"])
+    for sample, skip in (("all", set()), ("no_retry", failed)):
+        r = {
+            row["metric"]: float(row["estimate"])
+            for row in report
+            if row["sample"] == sample
+        }
+        totals = defaultdict(list)
+        for key, v in y.items():
+            s, h, j, k = key
+            if s in skip:
+                continue
+            for level, g in [("constant", ()), ("rival", (j,)), ("group", (h, j, k))]:
+                totals[level, g, s].extend(v)
+        by = defaultdict(list)
+        for (level, g, _), v in totals.items():
+            by[level, g].append(mean(v))
+        disagreements = defaultdict(list)
+        for (level, _), rates in by.items():
+            for a, b in combinations(rates, 2):
+                disagreements[level].append(a * (1 - b) + b * (1 - a))
+        disagreements["fixture"] = [
+            a != b for k, (a, b) in y.items() if k[0] not in skip
+        ]
+        for level, values in disagreements.items():
+            assert r[level] == pytest.approx(0.5 * mean(values), abs=1e-14)
+        if not skip:
+            losses = {
+                q["metric"]: float(q["estimate"])
+                for q in csv_rows(OUT / "deal_losses.csv")
+            }
+            for name in ("star", "rematch"):
+                assert r["rival"] + r[name + "_excess"] == pytest.approx(
+                    losses[name + "_brier"], abs=1e-14
+                )
+                assert r["fixture"] + losses[name + "_square"] == pytest.approx(
+                    losses[name + "_brier"], abs=1e-14
+                )
