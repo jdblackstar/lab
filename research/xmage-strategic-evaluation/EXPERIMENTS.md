@@ -18,6 +18,7 @@ These checkpoints refer to the local research branch. The right column identifie
 | [Effect of a decoder change](results/target_forecasts.json) and [alternative by deck](results/menu_deck_forecasts.json) | 30, 13:25:17 | `3436e1b` | Q4T against peers in `9d62c34` |
 | [Other two orientations against Phi](results/rival_forecasts.json) | 30, 15:33:39 | `515165b` | `50d30bb` |
 | [Paired attacker decisions](data/tactic_cases.csv) and [answer key](data/tactic_branches.csv) | 31, 04:26:54 | `46cd86a` | `87687ab` |
+| [Frozen action frequencies](data/action_counts.csv) for the [menu control](MENU_ONLY.md) | 31, 04:38:33 | `87687ab` | `6b8400f` |
 
 For example, from this directory in the original Git checkout, `git diff --exit-code ff8bfa3 HEAD -- results/local_forecasts.json` checks whether the six saved forecasts changed. The portable analysis independently refits the predictions from the calibration panels. It does not need Git history.
 

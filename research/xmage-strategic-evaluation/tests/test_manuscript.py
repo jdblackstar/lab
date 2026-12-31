@@ -858,3 +858,46 @@ def test_combat_table_and_switch_null():
     assert float(d["Q1K", "ordinary"]["switch_holm"]) == 3 * 2 ** (-13)
     assert float(d["Q4T", "ordinary"]["switch_holm"]) == 4 * 2 ** (-22)
     assert float(d["Phi", "ordinary"]["switch_holm"]) == 1.0
+
+
+def test_imitation_gaps_and_deck_contrasts():
+    rows = matching(r"^\| (?:Q4|Q1K|Phi) vs \w+\*? \| \.")
+    estimates = [
+        r
+        for r in csv_rows(OUT / "menu_comparisons.csv")
+        if r["group"] == "pairs" and r["scenario"] != "control_loss"
+    ]
+    assert len(rows) == len(estimates) == 6
+    for (label, x, z, gap, w, r), rec in zip(rows, estimates, strict=True):
+        tag = (
+            rec["left"]
+            + " vs "
+            + rec["right"]
+            + ("*" if int(rec["unresolved"]) else "")
+        )
+        assert label.strip() == tag
+        values = [
+            float(t) / 100
+            for t in re.findall(r"[-+]?\d+\.\d+", (gap + w + r).replace("−", "-"))
+        ]
+        np.testing.assert_allclose(
+            [float(x), float(z), *values],
+            [
+                float(rec[f])
+                for f in (
+                    "real",
+                    "control",
+                    "difference",
+                    "t_low",
+                    "t_high",
+                    "gap_white",
+                    "gap_red",
+                )
+            ],
+            atol=0.00050001,
+            rtol=0,
+        )
+    summary = json.loads((OUT / "menu_controls.json").read_text())["direct"]
+    for s in (summary, summary["operational_sensitivity"]):
+        assert s["same_sign"] == 6 and s["gaps_at_least_ten"] == 1
+    assert round(summary["operational_sensitivity"]["mean_abs_error"] * 100, 2) == 3.54
