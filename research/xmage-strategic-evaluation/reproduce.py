@@ -138,6 +138,7 @@ def rebuild(tmp, *, baseline=False):
             run("positive.py")
         if (work / "data/layout_test.csv").is_file():
             run("layout_scores.py")
+            run("schedule.py")
         run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")

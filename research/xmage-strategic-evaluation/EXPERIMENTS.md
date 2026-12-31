@@ -1222,3 +1222,7 @@ In the first dry checks, importing the collector before loading the environment 
 ### 08:22–08:25 · Validation of the planned seat contrasts
 
 Validated [the contrast calculation](layout_scores.py) against independently constructed relative orders. Tested the interval bound against all 32 completions of five synthetic missing scores for each set of seat weights. Checked the 120-shuffle rule, the separation of same-seat and changed-seat negative effects, and the score and winner-change counters using a synthetic ledger with all 10,240 fixture keys. No simulations enter a gameplay ledger. These tests use no outcomes of the ongoing controls. All 21 scoring, ordering and integrity checks passed. The ongoing Raid test reached its first 400 games with no technical failures at a mean of 1.17 wall seconds per game.
+
+### 08:25–08:27 · Coverage accounting
+
+Added [one cross-study tally](schedule.py). Counts distinguish terminal audits after a cap, losses with only a prefix, and histories lacking both a score and a cap. Before the Raid and later controls the original 84,260 heuristic games use 889 distinct seed values, 5,156 model games use 297 including the shared pilot seed, and the 7,168 additional control jobs use 176. The union is just 1,058, illustrating why the number of draws and the number of independent tests differ. These checks read only previously released study outcomes. The full table is deferred until the final independently scheduled set closes.
