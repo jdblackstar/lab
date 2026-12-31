@@ -112,6 +112,8 @@ def rebuild(tmp, *, baseline=False):
             run("redirect.py", "--normalize")
         if (work / "data/finish_replays.csv").is_file():
             run("finish.py")
+        if (work / "data/reach.csv").is_file():
+            run("reach.py")
         if all((work / f"data/name_{actor}.csv").is_file() for actor in ("Q1K", "Q4")):
             run("name_probe.py", "results")
         if (work / "data/tactic_Q4T.csv").is_file():

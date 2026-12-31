@@ -393,6 +393,14 @@ An apparent finish can still require mana or permit a response. We [replayed all
 
 <!-- finish_extra -->
 
+**Did Q4 recognize the lethal threshold?** The 25 hits out of 68 first Shock or Strike opportunities could also reflect an ordinary preference for hitting the player. In a [descriptive comparison](results/reach.csv) I matched each case with Q4 decisions on other shuffles with the same spell, seat, ordered action kinds and indices of the two players. For each of its 1,344 Red games we used the first qualifying spell one to three life above damage and separately the first at least four above. Each case gets equal weight, splitting that weight among its matches. These three columns use the same 64 cases with both kinds of comparison available.
+
+| Opponent's life relative to damage | In range | 1–3 above | 4 or more above |
+|---|---:|---:|---:|
+| Q4 chose the opposing player | 39.1% (25/64) | 46.3% | 23.6% |
+
+I predicted an increase on crossing into range and observed **−7.2 pp** against nearby positions. The corresponding gap against distant positions, using all 66 with that comparison, was **+14.3 pp**. Dropping each of 296 shuffles from both sides and rematching gave [ranges](results/reach_loo.csv) of −9.6 to −4.9 and +11.7 to +16.6 pp. Those ranges measure single-shuffle influence. They are not confidence intervals. A comparison can serve as many as eight cases. Opponents, turn, card labels and board conditions can differ. The data are compatible with more attention to low life while giving little reason to credit precise threshold recognition.
+
 These are selected positions in games where the actor had already found a spell to cast. They cannot measure missed casts, games never reaching range, or the change in win rate from deploying a new policy. A prompt can make an obvious move easy to name, a controller can miss it, and an eventual win can still be genuine. The distinction matters if we want the score to measure judgment as well as outcomes.
 
 ### How much of play can a table imitate?
