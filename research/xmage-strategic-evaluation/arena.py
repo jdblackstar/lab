@@ -89,7 +89,7 @@ def tasks(start, n, pairs, seat):
     return cases
 
 
-def play(job):
+def play(job, *, agents=None):
     """Pass each controller only its own observation. Audit then discard bulk recordings."""
     key, styles, keep = job
     left, right, seed, role, seat = key
@@ -99,7 +99,8 @@ def play(job):
     starter = other_seat(seat) if role % 2 else seat
     names = (left, right)
     counts = [[0, 0] for _ in range(4)]
-    agents = [Controller(styles[name]) for name in names]
+    if agents is None:
+        agents = [Controller(styles[name]) for name in names]
     parent = Path(tempfile.mkdtemp(prefix="xse-"))
     folder = parent / "record"
     try:
