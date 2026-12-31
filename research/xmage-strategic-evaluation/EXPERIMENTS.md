@@ -877,3 +877,7 @@ The [last seat repeat](data/seatA2K.csv) finished at 01:32:43. Of 160 games, 148
 Recomputed [the first swaps](results/seat_results.json) and [the planned repeats](results/seat_repeats.csv). Q4's A minus B score was −2.81 pp [−8.75, +2.82] on the repeat. Against Q1K it stayed negative, −9.375 pp. Against Phi the sign changed to +3.75 pp. Replaying the same orientation gives 27.34% disagreement, cross-seat 29.22%, excess 1.875 pp [−1.41, 5.31]. Cross-seat disagreement with a different shuffle is 42.76%. The primary decision on the first swaps remains inconclusive.
 
 [In-game self-targeting](results/seat_targets.csv) as Red repeated. Q1K on the second draw did it at least once in 60/80 games in A vs 2/80 in B, +72.5 pp [60.0, 83.75]. There were 104 such choices in A and two in B. Q4 did it in seven games in A and none in B on **each** draw. Intervals use 50,000 paired seed resamples. These are the same original deals. The name experiment uses different positions and has not run yet.
+
+### 02:46–02:47 · First Q1K–Phi orientation
+
+[Q1K in A](data/rivalA.csv) finished at 02:46:50, 128 indexed games, 19 token stops, 15,349 replies, zero invalid or failed calls. The phase took 4,379 runner seconds and 4,385 elapsed, 12,163,360,787 logical bytes. Extraction passed. SHA-256 `0adbebf03a3d995ffee429e4ddceffb9cffb8d1f78f3ac8bc34b0559122a683a`. The reverse pass started immediately. No matchup analysis on the partial sample.
