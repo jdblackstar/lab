@@ -5,11 +5,20 @@ import json
 
 import numpy as np
 
-from common import OUT, RNG, block_test, block_weights, ci, write_csv, write_json
+from common import (
+    OUT,
+    RNG,
+    block_test,
+    block_weights,
+    ci,
+    csv_rows,
+    write_csv,
+    write_json,
+)
 from localfit import DIRECT, PAIRS, SCRIPT, games
 from menu_matches import PAIRS as TABLE_PAIRS, key, plan
 from menu_policy import tables
-from menu_stalls import ledger
+from menu_stalls import FILE as FAILURES, ledger
 from panels import panel
 
 
@@ -161,6 +170,35 @@ def paired_gain(real, table, star):
     }
 
 
+def with_cap_scores(control, failures, start):
+    """Separate sensitivity. Only a verified earlier cap has an operational result."""
+    known = {key(r): r["stop"] for r in failures if r["stop"]}
+    x = control.copy()
+    for s, e, r, d in np.argwhere(np.isnan(x)):
+        side = known.get((*PAIRS[e], s + start, r, d))
+        if side:
+            assert side in ("a", "b")
+            x[s, e, r, d] = int(side == "b")
+    return x
+
+
+def direct_metrics(real, control, star, start, filename):
+    clean = np.isfinite(control).all(axis=(1, 2, 3))
+    real, control = real[clean], control[clean]
+    write_csv(OUT / filename, probabilities(real, control, star))
+    m = real.mean((0, 2, 3))
+    est = control.mean((0, 2, 3))
+    return dict(
+        complete_seeds=int(clean.sum()),
+        omitted_seeds=(np.flatnonzero(~clean) + start).tolist(),
+        descriptive_gains=paired_gain(real, control, star),
+        mean_abs_error=abs(m - est).mean(),
+        same_sign=np.sum(np.sign(m - 0.5) == np.sign(est - 0.5)),
+        largest_abs_error=abs(m - est).max(),
+        gaps_at_least_ten=np.sum(abs(m - est) >= 0.1),
+    )
+
+
 def main():
     frequencies = tables()
     rows = ledger()
@@ -226,20 +264,14 @@ def main():
                 omitted = " ".join(str(i + start) for i in np.flatnonzero(~clean))
                 restricted.append(dict(**header, omitted=omitted, **stats))
         if kind == "pairs":
-            clean = np.isfinite(control).all(axis=(1, 2, 3))
-            real, control = real[clean], control[clean]
-            write_csv(OUT / "menu_brier.csv", probabilities(real, control, star[:, 0]))
-            m = real.mean((0, 2, 3))
-            est = control.mean((0, 2, 3))
-            return dict(
-                complete_seeds=int(clean.sum()),
-                omitted_seeds=(np.flatnonzero(~clean) + start).tolist(),
-                descriptive_gains=paired_gain(real, control, star[:, 0]),
-                mean_abs_error=abs(m - est).mean(),
-                same_sign=np.sum(np.sign(m - 0.5) == np.sign(est - 0.5)),
-                largest_abs_error=abs(m - est).max(),
-                gaps_at_least_ten=np.sum(abs(m - est) >= 0.1),
-            )
+            scores = direct_metrics(real, control, star[:, 0], start, "menu_brier.csv")
+            if scores["omitted_seeds"] and FAILURES.is_file():
+                adjusted = with_cap_scores(control, csv_rows(FAILURES), start)
+                if np.isfinite(adjusted).sum() > np.isfinite(control).sum():
+                    scores["operational_sensitivity"] = direct_metrics(
+                        real, adjusted, star[:, 0], start, "menu_operational.csv"
+                    )
+            return scores
 
     original = panel("formatB", 8101, 128, [("Q4", SCRIPT)], keep=True)
     group([("Q4", SCRIPT)], 8101, original, 4, "script")

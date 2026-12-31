@@ -200,6 +200,7 @@ def test_full_synthetic_control_without_loading_game_outcomes(monkeypatch, tmp_p
     ]
     monkeypatch.setattr(s, "ledger", lambda: rows)
     monkeypatch.setattr(s, "OUT", tmp_path)
+    monkeypatch.setattr(s, "FAILURES", tmp_path / "stalls.csv")
     s.main()
     assert len(csv_rows(tmp_path / "menu_loo.csv")) == 2 * 128 + 6 * 48
     assert len(csv_rows(tmp_path / "menu_brier.csv")) == 42
@@ -239,6 +240,32 @@ def test_full_synthetic_control_without_loading_game_outcomes(monkeypatch, tmp_p
     assert summary["unresolved"] == 2 and summary["games"] == 7166
     assert summary["direct"]["omitted_seeds"] == [6040]
     assert len(incomplete) == 7166
+
+    # A budget stop followed by an audit stall has a separate sensitivity.
+    assert "operational_sensitivity" not in summary["direct"]
+    s.FAILURES.write_text("left,right,seed,role,draw,stop\nQ4,Phi,6040,1,3,b\n")
+    s.main()
+    report = json.loads((tmp_path / "menu_controls.json").read_text())
+    after = report["direct"].pop("operational_sensitivity")
+    assert report == summary
+    assert after["omitted_seeds"] == [] and after["complete_seeds"] == 48
+    assert len(csv_rows(tmp_path / "menu_operational.csv")) == 42
+
+
+def test_operational_cap_is_separate_from_missing_outcome():
+    import numpy as np
+    import menu_scores as s
+
+    table = np.ones((4, 6, 4, 4))
+    table[:3, 0, 1, 2] = np.nan
+    a, b = s.PAIRS[0]
+    failures = [
+        dict(left=a, right=b, seed=j + 6001, role=1, draw=2, stop=stop)
+        for j, stop in enumerate(("a", "b", ""))
+    ]
+    z = s.with_cap_scores(table, failures, 6001)
+    assert np.isnan(table).sum() == 3 and np.isnan(z).sum() == 1
+    assert z[0, 0, 1, 2] == 0 and z[1, 0, 1, 2] == 1 and np.isnan(z[2, 0, 1, 2])
 
 
 def test_count_only_complete_trailing_script_pairs():

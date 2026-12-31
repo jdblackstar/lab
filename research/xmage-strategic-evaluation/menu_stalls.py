@@ -51,6 +51,7 @@ def check(job, path):
         m["bridge_players"]
     )
     trial = Match(job)
+    first_stop = None
     steps = []
     digest = sha256()
     with ExitStack() as files:
@@ -94,6 +95,9 @@ def check(job, path):
             assert action["state_sequence"] == i + 1 and action["observation"] == obs
             check_decision(action, state)
             index = trial.choose(obs)
+            if trial.stop and first_stop is None:
+                first_stop = i
+                assert trial.players[trial.stop].calls == 256
             assert action["response"]["action"] == index
             digest.update(f"{index}\n".encode())
             move = action["selected"]
@@ -103,6 +107,8 @@ def check(job, path):
             assert next(stream_rows, None) is None
     start, pairs = repeats(steps)
     assert pairs >= 64 and obs["view"]["step"] == "DECLARE_BLOCKERS"
+    if first_stop is not None:
+        print("earlier cap", job, trial.stop, first_stop, flush=True)
     result = dict(zip(("left", "right", "seed", "role", "draw"), job, strict=True))
     result.update(
         decisions=len(steps),
@@ -169,6 +175,8 @@ def ledger():
         assert len(bytes.fromhex(r["digest"])) == 32
         for side in "ab":
             assert 0 <= int(r[side + "_fallback"]) <= int(r[side + "_calls"]) <= 256
+            if r["stop"] == side:
+                assert int(r[side + "_calls"]) == 256
     return rows
 
 
