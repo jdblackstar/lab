@@ -11,7 +11,11 @@ import tempfile
 from common import csv_rows, write_csv
 from damage import DAMAGE
 from finish import CASES, REPLAYS, counts, folders, key, lone, question, validate
-from redirect import SEATS, GameSession, ROOT, execute, projection, verify
+from redirect import SEATS, GameSession, ROOT, execute, projection as project, verify
+
+
+def projection(o, side):
+    return project(o, side, normalize=True)
 
 
 def resolve(session, path, r, side, steps):
@@ -116,7 +120,7 @@ def play(job):
             )
             try:
                 if control:
-                    return execute(session, path, steps, side)
+                    return execute(session, path, steps, side, normalize=True)
                 return resolve(session, path, r, side, steps)
             finally:
                 session.close()

@@ -134,3 +134,57 @@ def test_summary_checks_each_control_and_separates_reused_games(monkeypatch):
             redirect.summarize(bad)
     rows[2].update(status="exhausted", score="", sent=90, audit=0)
     assert redirect.summarize(rows)["outcomes"]["unresolved"]["games"] == 1
+
+
+def test_only_persistent_public_references_ignore_allocation_ids():
+    from redirect import action_labels
+
+    def board(sigil, owner=0):
+        obs = move(1, 0)["observation"]
+        obs["query_type"] = "MULTI_AMOUNT"
+        ids = [sigil + str(i) + "-0123-4567-89ab-0123456789ab" for i in range(2)]
+        for p in obs["view"]["players"]:
+            p["battlefield"] = {}
+        obs["view"]["players"][owner]["battlefield"] = {
+            oid: dict(name="Soldier", power=2, toughness=2) for oid in ids
+        }
+
+        def label(i):
+            return (
+                "<font color='#F0E68C' object_id='"
+                + ids[i]
+                + "'>Soldier</font> ["
+                + ids[i][:3]
+                + "]"
+            )
+
+        obs["actions"] = [
+            dict(
+                kind="allocation",
+                label=label(0) + ": " + str(i) + "; " + label(1) + ": " + str(2 - i),
+            )
+            for i in range(3)
+        ]
+        return obs
+
+    a, b = board("0123456"), board("89abcde")
+    assert action_labels(a, False) != action_labels(b, False)
+    assert action_labels(a, True) == action_labels(b, True)
+    for c in (board("89abcde", 1),):
+        assert action_labels(a, True) != action_labels(c, True)
+    changed = deepcopy(b)
+    changed["actions"].reverse()
+    assert action_labels(a, True) != action_labels(changed, True)
+    for old, new in (
+        ("[89a]", "[bbb]"),
+        ("Soldier", "Knight"),
+        ("89abcde0", "89abcde1"),
+        (": 2", ": 1"),
+    ):
+        bad = deepcopy(b)
+        bad["actions"][0]["label"] = bad["actions"][0]["label"].replace(old, new)
+        assert action_labels(a, True) != action_labels(bad, True)
+    next(iter(b["view"]["players"][0]["battlefield"].values()))["power"] = 5
+    assert action_labels(a, True) != action_labels(b, True)
+    a["query_type"] = "SELECT"
+    assert action_labels(a, True) == action_labels(a, False)
