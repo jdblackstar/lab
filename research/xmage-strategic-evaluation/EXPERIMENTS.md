@@ -20,6 +20,7 @@ These checkpoints refer to the local research branch. The right column identifie
 | [Paired attacker decisions](data/tactic_cases.csv) and [answer key](data/tactic_branches.csv) | 31, 04:26:54 | `46cd86a` | `87687ab` |
 | [Frozen action frequencies](data/action_counts.csv) for the [menu control](MENU_ONLY.md) | 31, 04:38:33 | `87687ab` | `6b8400f` |
 | [Paired life choices](ONE_LIFE.md) and [answer key](data/life_branches.csv) | 31, 06:37:04 | `882e050` | `5687aa5` |
+| [Raid vs its imitation](POSITIVE.md) and [menu frequencies](data/raid_counts.csv) | 31, 07:48:42 and 08:15:49 | `16b93b3` and `22d43a8` | `2eaf3ac` |
 
 For example, from this directory in the original Git checkout, `git diff --exit-code ff8bfa3 HEAD -- results/local_forecasts.json` checks whether the six saved forecasts changed. The portable analysis independently refits the predictions from the calibration panels. It does not need Git history.
 
@@ -1244,3 +1245,7 @@ Opened [Raid results](results/raid_summary.json) at 09:07:28. Raid won 403/512 (
 Of 30,899 test choices Raid's training mode correctly anticipated 24,830 (80.36%) and a fresh sample would match 73.23% in expectation. Q4's figures were 79.77% and 72.80%. On the [common distribution](results/raid_agreement.csv) they were 82.32/76.06% for Raid and 78.14/70.76% for Q4. Among menus with at least two targets, standardized mode accuracy was 50.60% and 45.28%. This supports the expectation about predictability. Matching one action often, even in the same mix of menus, can coexist with losing much more often across a game. The table's 106,457 calls used fallback only 47 times. Seven readback and positive-control tests passed, including a separate check of the action counts, weighting, endpoints and all omissions.
 
 **Exploratory lead.** After opening, inspected the mode of each menu in the training counts. On the list cast, pass, Raid chose pass in about 70% of 3,792 decisions. A controller copying the single most common action would skip every spell on that list. Conversely, Q4's modal target, cancel response was cancel. A policy copying that answer could get stuck. This motivates distinguishing action accuracy, randomizing a policy and access to the timing of the choice.
+
+### 09:09–09:11 · Follow the action comparison into play
+
+Verified that the two named main steps appear in the existing public seat observations of 18 representative engine recordings. The training frequencies show 2,651 passes out of 3,792 when choosing whether to cast a single spell for Raid and 391 out of 3,150 for Q4. [A timing test](TIMING.md) will vary one public indicator and whether the imitation is sampled or always uses the most common action. No timing splits inspected. The new game collection will follow the previous scheduled controls. The first 100 games on the repeated shuffles took 135 seconds total.
