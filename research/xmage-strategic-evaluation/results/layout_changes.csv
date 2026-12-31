@@ -1,0 +1,13 @@
+group,seat,pairs,gained,lost,same,unknown
+script,A,512,7,0,503,2
+script,B,512,0,7,503,2
+mixture,A,2048,27,5,2016,0
+mixture,B,2048,5,27,2016,0
+Race,A,512,7,1,504,0
+Race,B,512,1,7,504,0
+Guard,A,512,5,0,507,0
+Guard,B,512,0,5,507,0
+Raid,A,512,5,0,507,0
+Raid,B,512,0,5,507,0
+Swarm,A,512,10,4,498,0
+Swarm,B,512,4,10,498,0

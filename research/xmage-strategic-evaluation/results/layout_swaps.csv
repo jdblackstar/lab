@@ -1,0 +1,11 @@
+rival,order,pairs,stop_diff,incomplete_audits,unknown,score_diff,length_diff,call_diff,target_diff
+Guard,opponent,512,0,0,0,0,0,0,0
+Guard,self,512,0,0,0,0,0,0,0
+Race,opponent,512,0,0,0,0,0,0,0
+Race,self,512,0,0,0,0,0,0,0
+Raid,opponent,512,0,0,0,0,0,0,0
+Raid,self,512,0,0,0,0,0,0,0
+Swarm,opponent,512,0,0,0,0,0,0,0
+Swarm,self,512,0,0,0,0,0,0,0
+scripted_v1,opponent,512,0,2,2,0,0,0,0
+scripted_v1,self,512,0,2,2,0,0,0,0

@@ -2,6 +2,19 @@
 
 Read this alongside the [report](REPORT.md). A familiar way into the problem is to imagine signing off on a service-level objective. You would specify the traffic distribution, the unit being counted, the treatment of failed attempts and the uncertainty around the estimate. An evaluation needs the same discipline. Here the clients can adapt to what we deploy.
 
+### Who is playing?
+
+| Label | What it means |
+|---|---|
+| Script | The fixed `scripted_v1` opponent used in the published evaluation |
+| Raid, Race, Guard, Trade, Swarm and Tempo | Six hand-coded policies built for this study |
+| Q1 and Q1K | Local Qwen3-1.7B. K forces the opening keep |
+| Q4 and Q4T | Local Qwen3-4B-Instruct-2507. T switches to an integer response on target-or-cancel menus |
+| Phi | Local Phi-4-mini-instruct |
+| Imitation | An independent player using action frequencies recorded from another player's games against the script |
+
+The numbers in Q1 and Q4 refer to model size. We used the same Q4_K_M quantization format for all three sets of local weights. A **role** combines deck color with who starts. A **seat** is the physical player identity, A or B. A player in B can still take the first turn.
+
 ## 1. Define the number before querying the data
 
 Suppose a dashboard promises a 96% win rate. Ask what you would have to reproduce to put a new point on that same graph.
@@ -158,6 +171,10 @@ E[(\bar X-p)^2]=(E[X]-p)^2+\operatorname{Var}(X)/B.
 $$
 
 The first term is the quantity we want. Subtract the sample variance of **seed averages** divided by $B$ from the observed squared miss. Equivalently, average $(X_b-p)(X_c-p)$ over distinct seeds $b,c$. The product has expectation $(E[X]-p)^2$ by independence across seeds, even when the four games on a seed share most of their good or bad luck. The estimate can be negative. Report the signed estimate and avoid taking its square root near zero. A negative estimate is compatible with small error and appreciable sampling noise. The same correction applies to both forecasts and cancels in a comparison. Errors from learning the forecast on too little training data still count against it.
+
+You can estimate how well a forecaster would do **if it knew the true probabilities**. For a binary game at true probability $p$, that expected loss is $p(1-p)$. On two independent plays with that same probability, exactly one win occurs with probability $2p(1-p)$. Divide the disagreement rate by two. In the repeated Q4 games, [175 of 640](results/deal_match.csv) identical fixtures changed winner. An ideal forecast given the exact deal would therefore cost an estimated $175/(2\cdot640)=.13672$ in Brier loss.
+
+What if you would only know Q4's opponent? For each rival, average across roles, physical seats and repetitions on each shuffle. Call these averages $x_s$. To draw independent plays with only the rival fixed, use two **different shuffles** $s,t$. Their estimated disagreement is $x_s(1-x_t)+x_t(1-x_s)$. Average over pairs of shuffles, divide by two and average over the two rivals. This gives [.21553](results/deal_risks.csv). A frozen rating had loss .21905. So the estimated room for improving these two average probabilities is only .00352, while the estimated room if you could also know the exact game is .08233. Neither estimate tells us how to build such a forecaster.
 
 ### Why knowledge of the deck matters
 
@@ -357,6 +374,48 @@ $$
 
 We can also predict a model matchup without ever feeding a game outcome into a rating fit. Take the Q4 and Phi action frequencies from games against the script. Have their tables play each other. When scoring one model game on shuffle 6001, use only control shuffles **other than 6001**. Otherwise the forecast might do well by knowing something about that specific deal. Across six pairings this gave [Brier .1798](results/menu_operational.csv) against .1822 using BT. The uncertain difference is much smaller than either method's gain over a coin. Two very different descriptions of the players can both work at low resolution.
 
+### Two fixes you cannot tell apart from the usual seat
+
+Go back to that row for Q1K. On a new menu consisting of **two players and cancel**, the imitation draws the first slot with probability $342/358$ and the second with probability $7/358$. These frequencies are over all training lists of this shape. Their targets could have been cards. The table has no way to tell.
+
+If the caster appears first, the chance of choosing itself is about 95.5%. Put the other player first and that chance falls to 2.0%. The drop of 93.6 percentage points uses the exact counts before rounding. The chance of canceling stays at $9/358$. No new training took place.
+
+Imagine two implementations of the fix. One sorts the two players by name in descending order. The other puts the opponent first. A test suite where our controller is **always A** cannot distinguish them. That remains true even with every possible shuffle and every possible rival. In seat B the first implementation puts the caster first.
+
+Write $g_A$ and $g_B$ for the effect on game scores of putting B first instead of A first, measured separately in each physical seat. On a balanced schedule the name-based change is $(g_A+g_B)/2$. The change from self first to opponent first is $(g_A-g_B)/2$. The advantage of using opponent first instead of B first is $-g_B/2$. **One contrast you never observe on the usual schedule determines the whole difference.**
+
+On [fresh shuffles](results/layout_counts.csv) against the four references, in seat A the B-first change gave the imitation 586 wins instead of 564 in 2,048 games. In B it gave 564 instead of 586. Thus $g_A=+22/2048$ and $g_B=-22/2048$. The name-based change gained **zero** across the two seats. The change from self first to opponent first gained **1.07** percentage points. Replacing the chosen B-first fix with opponent first gained **0.54** points overall because it only changes play in B.
+
+The [primary interval](results/layout_contrasts.csv) in B was [0.49, 1.66] points. We have evidence that the effect was positive and that it was small on the five-point scale chosen before play. These are perfectly compatible conclusions.
+
+How did the effect stay so small? In B, the number of Red games in which the imitation chose itself with both players available fell from 667 to 260. But in [679 of the 761 matched games](results/layout_exposure.csv) where it picked either player, it lost with both conventions. In 50 it won with both. The remaining 32 split 27–5. White did not encounter these menus. Count changed winners in **both** directions, then divide the difference by all 2,048 games on the deployment schedule. Dividing by the number of bad targets would answer a different question and would count some games multiple times.
+
+### Remove ordinary disagreement before comparing probabilities
+
+Take one real fixture on 12001. Fix Q4's rival, seat, deck and play order. We played the models twice. Suppose their true chance of a Q4 win was $p$ and that of the imitations was $q$. We never observe either probability. Let $Y_1,Y_2$ be the two scores, and $T_1,\ldots,T_8$ the eight imitation scores.
+
+Simply subtracting the two means and squaring is biased. Under independent binary draws,
+
+$$
+E[(\bar Y-\bar T)^2]=(p-q)^2+p(1-p)/2+q(1-q)/8.
+$$
+
+A **perfect** match at $p=q=.5$ has an expected apparent squared error of .15625. In contrast $E[Y_1Y_2]=p^2$. Using two distinct plays removes the extra variance. For the $q^2$ term use every pair of different table draws. The mean cross-product $\bar Y\bar T$ estimates $pq$. Put the three terms together using the identity $(p-q)^2=p^2-2pq+q^2$.
+
+Here is a second way to compute it. If you compared a model and a table draw once, the chance of a different winner would be $p(1-q)+(1-p)q$. Within the model it would be $2p(1-p)$ and within the table $2q(1-q)$. Subtract the average of the two within-system rates from the cross-system rate. Expand the products and the same square remains. In a finite sample we can observe *less* disagreement across systems. Keep that negative difference when averaging. Rounding each negative estimate to zero would introduce bias again.
+
+This argument needs independent draws at stable probabilities within a fixed cell. A shared sampling seed on both plays, or a server change between passes, can break it. We preserve all 16 cells when resampling each engine shuffle. We also [checked the arithmetic](tests/test_deal_match.py) by enumerating all $2^{10}$ possible binary outcome vectors and weighting each by its exact probability under known $p$ and $q$.
+
+Try shuffle **12001**, Q4 in B against Phi, playing Red on the play. Since the file is from A's perspective, use the White draw row (role 1) and complement the score. The models gave Q4 [a loss](data/seatBP.csv) and [a win](data/seatB2P.csv). The [tables](data/matched.csv) gave its imitation two wins in eight. No one reached a limit. A direct square gives $(.5-.25)^2=.0625$. In the corrected calculation,
+
+$$
+0\cdot1-(0+1)\cdot.25+\frac{2\cdot1}{8\cdot7}=-.21429.
+$$
+
+Why $2\cdot1$? Of 56 ordered pairs of different table draws, two pairs have two wins. Now put Q4 in A against Q1K, still Red on the play on that shuffle. The models gave Q4 two losses, the imitations six wins in eight. The first two terms vanish, leaving $6\cdot5/56=.53571$. Keep both examples. Average over all 16 settings on that shuffle, then all 40 shuffles. The [estimate](results/deal_match.csv) drops from a naive .13218 to .04562. Taking the square root **at the end** gives a typical discrepancy on the probability scale of 21.4 percentage points.
+
+One final check. Imagine every imitation assigned exactly ten points too much to Q4 on Red on every shuffle, and exactly ten too little on White. The average gap would vanish. Its square within each color would be .01, with zero extra variation across shuffles. In the [actual data](results/deal_components.csv), differences in group means accounted for .02664 and variation across shuffles another .01898. To estimate the first term multiply the signed gaps on two different shuffles with the same rival, seat, color and initiative. Independence across shuffles again lets the noise average out. To check the second, use the variance of a difference, $.07482+.06402-2\cdot.05993\approx.01898$. The large positive covariance is why playing even a rough imitation on the same deal helped us predict who would win.
+
 ### A comparison that changes sign
 
 Q4 chose the opposing player on **25/68 = 36.8%** of its first in-range Shock or Lightning Strike menus. On the [first comparable spell](data/reach.csv) with the opponent at least four life out of range, Q4 chose that player **710/1,221 = 58.1%** of the time. Should we conclude that the prospect of winning made Q4 play worse?
@@ -364,6 +423,16 @@ Q4 chose the opposing player on **25/68 = 36.8%** of its first in-range Shock or
 Look at the options. In the second sample, 501 menus were just the two players and cancel. Q4 chose White 471 times on those easy menus. In the first sample, **zero** menus had that form. Even just removing these 501 from the second sample changes its rate to 239/720 = 33.2%. The direction reverses.
 
 To go further, take one in-range case at a time. Match the spell, seat, menu types and player positions on other shuffles. Give each case equal weight, even if it has hundreds of possible matches. [On the 64 cases](results/reach.csv) with both nearby and distant comparisons the rates are 39.1% in range, 46.3% just outside and 23.6% farther away. Choosing the comparison changes the story. We adjusted for the options but still have different turns, labels and opponents. To isolate a response to life itself we would need to vary life in otherwise matched positions.
+
+### Change the position in the engine
+
+In [the next experiment](ONE_LIFE.md) we actually did that. Red and White each have two life. White attacks for two. Red is casting Shock, which does two damage. In the alternate version we reached through legal play, White has three life. The prompt differs in **one digit**. The attacker and both player options stay at the same indices.
+
+What counts as correct? An instruction to win immediately if possible and otherwise survive combat requires a different target on the two versions. An instruction to maximize the eventual number of wins can be satisfied by hitting the attacker both times on our audited continuation. This is a choice of scoring rule with a real consequence.
+
+Q4T gave [63 answers](results/life_targets.csv) with winning continuations in the ordinary layout, and 128 out of 128 after we exchanged the first target and cancel. In every change it switched from Fire Elemental to the attacker, even though the attacker never moved. Across the same 64 pairs it scored zero for following the life threshold in both layouts. Had we scored only winners we could have declared complete success after a formatting change. Had we scored only switching we could have missed every saved game. Neither criterion alone answers the original evaluation question.
+
+There is also a useful probability calculation when you observe zero. Let $p_i$ denote the chance of meeting this narrow criterion on deal $i$. With independent trials, the probability of seeing zero successes is $\prod_i (1-p_i)$. The geometric mean cannot exceed the arithmetic mean, so this product is at most $(1-\bar p)^{64}$. At the four-controller Bonferroni threshold .05/4, solve $(1-\bar p)^{64}=.0125$ to get a one-sided upper limit of 6.62%. This bounds performance on the specified tasks under the assumptions. It cannot justify assigning the same number to other decks or opponents.
 
 ### What a perfect outcome can hide
 
@@ -478,6 +547,9 @@ Try these before reading the answer key.
 12. Two controllers identify the attacker on 64 of 128 positions. One tracks it on none of the 64 deals and the other on 32. How could both records arise? What would you want to see next?
 13. If a cheap table can guess 80% of the model's actions, can you conclude that the other 20% require strategy? If two players tie in wins, what might an action-level audit still reveal?
 14. Suppose taking the verified immediate win at each opportunity makes no other change to any game. Why would the gain be 15 wins, even though the engine demonstrated 122 better finishes? Can we use this count to predict the gain from teaching the controller to cast damage spells earlier?
+15. On a fixed deal two versions of a controller each win exactly half the time in the long run. How often should their independent plays disagree? How often should each disagree with itself? Why is a difference between observed rates still possible?
+16. A new model always plays from A. You replace a fixed “B first” rule with “opponent first” and observe identical scores against 20 new opponents. What have you learned about the effect of the change when the model plays from B?
+17. On the repeated Q4 games, the exact-deal imitations cost .19392 Brier and the frozen rating .21905. Should you expect to gain .02513 Brier by improving the rating for each opponent? Which numbers would you compare?
 
 <details>
 <summary>Answer key</summary>
@@ -496,5 +568,8 @@ Try these before reading the answer key.
 12. The first could repeat one creature on every pair. The second could select the correct attacker on both branches half the time and the wrong creature on both otherwise. Inspect reverse switches as well as successes. Test unseen situations with distinct causal features, such as attacks that leave creatures untapped. The present comparison cannot distinguish reading the combat group from reading which creature tapped.
 13. The residual includes random sampling, label preferences, history and unobserved features of the game. A deterministic table trained on the test sample gives a useful ceiling for that particular input. It has no strategic answer key. With tied win rates, look for missed immediate finishes, earlier wins under a controlled replay, response to a genuine change in the board and effects of changing only the displayed order.
 14. Red already won 107 of the 122 games. Earlier play changes which positions the controller will reach, including which spells it has available. We would need to evaluate that new controller starting from the beginning on fresh shuffles. We could still use the old decisions as a diagnostic.
+15. All three rates should be 50%. Two to eight repetitions produce noisy rates even for a fair coin. Subtracting the mean within-system disagreement from cross-system disagreement removes the expected contribution of that sampling noise. Its observed value can have either sign. Changes in behavior between runs can also affect these comparisons.
+16. Both rules have to be identical in A. The new observations put no restriction on their difference in B without an assumption connecting the seats. Match on deck and initiative and change the physical seat. Compare both orders within B to measure the effect there.
+17. The simulations rely on access to the exact deal. A rating held constant per opponent competes with an estimated ideal loss of .21553 in this sample. That leaves a point estimate of .00352 of potential improvement. The estimate depends on independence and stability, and it has wide uncertainty relative to its size.
 
 </details>

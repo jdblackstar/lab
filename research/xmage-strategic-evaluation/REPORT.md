@@ -860,6 +860,28 @@ On [128 new blocks](results/upgrade_retest.json), P00 won **362/512** against th
 
 What produced such a small change? P02 took a mulligan in 116 of 512 games against each rival. All 1,980 matched cells where both kept had the same winner. In the other 580, **165 winners changed**. Keeping gave P00 75 wins that P02 missed, and cost it 90 that P02 would have won. Those are paired game counts across reused shuffles. The treatment changed many games in offsetting directions. [Matched rows](data/upgrade.csv) · [Count checks](tests/test_upgrades.py)
 
+### Can a spectacular targeting error have a small cost?
+
+**Two changes can look identical forever from seat A.** Put player B first whenever both players are legal targets. Or put the opponent first. These rules always present the same list to a candidate in A, regardless of the opponent. In B they put opposite players first. We [tested the difference](LAYOUT.md) with the Q1K **imitation**, which learned a strong preference for the first of two targets. A wrapper could inspect public player IDs to order the two slots. The imitation saw only action types, and drew its index from the same random stream under both rules. Other targets stayed in place. The unmodified engine always listed A earlier when this choice occurred.
+
+We optimized one decision against the script with the candidate in A, crossing all four roles on 64 training shuffles. B first beat A first **123 to 113 wins** out of 256. The same data selected opponent first over self first. We [locked the choice](results/layout_choice.json), then played the two orders on 128 fresh shuffles against the script and each of Race, Guard, Raid and Swarm. We swapped seats, holding the imitation's deck, play order and stream fixed. After the first changed action, trajectories and later random draws can diverge.
+
+The primary comparison asks how much we lose by choosing the name-based fix for deployment in B against those four references with equal weight. Putting the opponent first won **586/2,048** versus **564/2,048** for B first. That gain of **1.07 pp** [paired 95% t interval 0.49, 1.66] is smaller than I predicted. The interval fits wholly inside our ±5 pp tolerance. All 128 shuffles were complete with no limits. The bootstrap gave [0.54, 1.66] and all [single omissions](results/layout_loo.csv) gave 0.94–1.13. The entire gain came on Red (+2.15 pp [0.98, 3.32]). [Scores](results/layout_counts.csv) · [Contrasts](results/layout_contrasts.csv)
+
+Why so little? In B on Red, when both players were available, self-targets fell from **1,042 to 295** and games with at least one fell from **667 to 260**. The [paired games](results/layout_exposure.csv) locate the difference.
+
+| What happened on Red in both orders | Pairs | Won both | Lost both | Gained by putting opponent first | Lost by putting opponent first |
+|---|---:|---:|---:|---:|---:|
+| Never offered both players | 43 | 3 | 40 | 0 | 0 |
+| Offered both, never picked either on that menu | 220 | 11 | 209 | 0 | 0 |
+| Chose a player with both available | 761 | 50 | 679 | 27 | 5 |
+
+So most games with an opportunity to change the result still ended in defeat. This imitation was already weak on Red. Across both orders it won only 69 and 91 Red games per 1,024. White never had this player choice and won 495/1,024 under either order. The five reversals against the preferred order also caution against pricing every self-target as a lost game. A change can affect later actions and the opponent's response.
+
+**Did selection against the script harm the reference score?** In A the absolute change from A first to B first helped against the script by 0.98–1.76 pp and the reference mixture by 1.07 pp. Simultaneous 95% intervals across the four secondary comparisons were [−0.50, 3.23] and [0.33, 1.82]. The [eight stalled script histories](data/layout_test_stalls.csv) enter at both extremes. In B the signs and interval endpoints reversed. The change helped against [all four references](results/layout_changes.csv) in A. The reversal required changing seats and fell short of the prespecified five points.
+
+Keeping the **relative** order fixed on a seat swap preserved every observed winner, each game's length and the target counts, although these [summaries](results/layout_swaps.csv) cannot prove identical moves. Consequently on a balanced mix of seats against the references, the name-based change gained zero in this sample. Opponent first gained 1.07 pp over self first and 0.54 pp over either absolute order. We identified a real blind spot in a one-seat evaluation and a small cost for this player. The [actual language model](#does-a-player-target-itself-because-of-its-seat) can change its choice of index when a name moves, so the estimated win effect is specific to this imitation.
+
 ### Choosing between controllers of the same language model
 
 On the 48 shuffles shared by both direct series, Q1 scored **21/192 against Q4** and Q1K **97/192**. Q4 won 89.1% against one controller and 49.5% against the same weights with the new opening rule. The predeclared [paired comparison](results/opening.csv) gives +39.6 pp [32.8, 45.8] for Q1K. Allowing either winner on every one of the 15 input stops gives possible gains from +35.4 to +43.2 pp on this sample. Both this comparison and the full 64-block script comparison (+34.4 pp [28.9, 39.8]) give Holm p < 10⁻¹⁴.

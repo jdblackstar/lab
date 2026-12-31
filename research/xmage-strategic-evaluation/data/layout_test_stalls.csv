@@ -1,0 +1,9 @@
+left,right,seed,role,draw,decisions,snapshots,turn,actor,first_block,block_cancel,stop,digest,a_calls,a_fallback,b_calls,b_fallback,choices
+Q1K,scripted_v1,42011,1,0,8000,8002,18,player_b,484,3758,,90d4f3c70b6d73f363866355269e042b02b96f2435f39fcabe0afc6848a965af,45,0,0,0,"{""offered"":0,""b_earlier"":0,""earlier"":0,""later"":0,""own"":0,""opponent"":0}"
+Q1K,scripted_v1,42011,1,1,8000,8002,18,player_b,484,3758,,a252eba448d1a1d350dc4e154b02183b4cf41f6d04d3ed41af0ec2fabf72fe87,45,0,0,0,"{""offered"":0,""b_earlier"":0,""earlier"":0,""later"":0,""own"":0,""opponent"":0}"
+Q1K,scripted_v1,42120,2,0,8000,8002,25,player_b,644,3678,,72247d9f7f152aa374add0d98cc4436cda037105c9930acf093099c9c9bc17ea,57,0,0,0,"{""offered"":4,""b_earlier"":0,""earlier"":0,""later"":1,""own"":0,""opponent"":1}"
+Q1K,scripted_v1,42120,2,1,8000,8002,25,player_b,644,3678,,9a21dd75354e8ca6448f4cd9a90217b676a3a0877ab2e2f4b359e6f659406310,57,0,0,0,"{""offered"":4,""b_earlier"":0,""earlier"":0,""later"":1,""own"":1,""opponent"":0}"
+scripted_v1,Q1K,42011,2,0,8000,8002,18,player_a,484,3758,,9d81c075ada117c18c1309307f70b138bbbc24a28a514b203c1676878245ef42,0,0,45,0,"{""offered"":0,""b_earlier"":0,""earlier"":0,""later"":0,""own"":0,""opponent"":0}"
+scripted_v1,Q1K,42011,2,1,8000,8002,18,player_a,484,3758,,5a466740aba82af4febe7f39605f2a208bf61f955023be846a609d5b10fd4a8c,0,0,45,0,"{""offered"":0,""b_earlier"":0,""earlier"":0,""later"":0,""own"":0,""opponent"":0}"
+scripted_v1,Q1K,42120,1,0,8000,8002,25,player_a,644,3678,,e236be54bfc8780c9b372889c53d5ecb6b2c25f91c7ad37cc55a408385f3e0a2,0,0,57,0,"{""offered"":4,""b_earlier"":0,""earlier"":0,""later"":1,""own"":1,""opponent"":0}"
+scripted_v1,Q1K,42120,1,1,8000,8002,25,player_a,644,3678,,f6e73c393cc3bf64edbfa0f8acd1f8494e9b0c4e1ee1569f941ad4cf7bdf4842,0,0,57,0,"{""offered"":4,""b_earlier"":0,""earlier"":0,""later"":1,""own"":0,""opponent"":1}"

@@ -235,6 +235,58 @@ def changes(y):
     return out
 
 
+def exposures(rows):
+    """Exploratory, compare whether an order could affect a choice in either game."""
+    game = {cell(key(r)): r for r in rows}
+    out = defaultdict(Counter)
+
+    def status(r):
+        choice = json.loads(r["choices"])
+        if choice["own"] + choice["opponent"]:
+            return "chose_player"
+        return "other_action" if choice["offered"] else "no_offer"
+
+    for (s, j, h, k, o), r in game.items():
+        if o != h:
+            continue  # start with self earlier in either physical seat
+        q = game[s, j, h, k, 1 - o]
+        a, b = score(r), score(q)
+        z = out[
+            "script" if j == RIVALS[0] else "mixture",
+            "AB"[h],
+            "White" if k < 2 else "Red",
+            status(r),
+            status(q),
+        ]
+        z["pairs"] += 1
+        if a is None or b is None:
+            z["unknown"] += 1
+        elif a != b:
+            z["gained" if b > a else "lost"] += 1
+        else:
+            z[{0: "lost_both", 0.5: "tied_both", 1: "won_both"}[a]] += 1
+    fields = (
+        "pairs",
+        "gained",
+        "lost",
+        "lost_both",
+        "won_both",
+        "tied_both",
+        "unknown",
+    )
+    return [
+        dict(
+            group=j,
+            seat=h,
+            deck=d,
+            self_first=a,
+            opponent_first=b,
+            **{k: v[k] for k in fields},
+        )
+        for (j, h, d, a, b), v in sorted(out.items())
+    ]
+
+
 def main():
     train = selection(read("fit"))
     if CHOICE.exists():
@@ -247,6 +299,7 @@ def main():
     report = summary(results, train["selected"])
     write_csv(OUT / "layout_counts.csv", tallies(rows))
     write_csv(OUT / "layout_changes.csv", changes(y))
+    write_csv(OUT / "layout_exposure.csv", exposures(rows))
     write_csv(OUT / "layout_swaps.csv", swaps)
     write_csv(OUT / "layout_contrasts.csv", results)
     write_csv(OUT / "layout_loo.csv", drops)
