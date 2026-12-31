@@ -372,13 +372,24 @@ The predeclared average was **−7.50 pp** [−14.20, −0.80], p = .0292, paire
 
 The old smoothed head-to-head rates, applied symmetrically, scored .22429 Brier and .63987 log loss. The flattened predictions scored .22487 and .64115, the seat correction .22930 and .65797, and original script estimates .22969 and .65507. The rematch advantage over the seat model was .00501 Brier [−.00210, .01212], as predicted in direction but imprecise. These are fixed forecasts. We ran the A games before the B games. Swapping seats also exchanged the pilot and rival responsibilities. [Full results](results/seat_results.json)
 
-<!-- seat_repeats -->
+**Replicating the swap.** We played the same shuffles again with fresh model draws, this time B before A. Q4 won 71 games in A and 86 in B against Q1K (−9.38 pp). Against Phi it won 131 and 125 (+3.75 pp). Each count is out of 160. The average gap on this repeat was **−2.81 pp** [bootstrap −8.75, +2.82], smaller than the first −7.50. Averaging both passes gives −5.16 [−9.84, −0.78]. Q4's score averaged across both seats rose by 2.34 points [−1.56, +6.09] on the second pass. These are repeated draws on the same **40** shuffles. They do not change the primary decision.
+
+How often would a game change winner anyway? Comparing repeat games with the **same** assignments gives **27.34%** disagreement. Across opposite physical seats with the same deck and initiative it is **29.22%**. Switching the shuffle too raises it to 42.76%. The excess associated with the seat swap is 1.88 pp [−1.41, +5.31]. With independent and stable draws conditional on a deal, this excess estimates the mean squared change in win probability from exchanging seats. It is also exactly the [paired product of differences](SEATS.md) in this binary sample, .01875. We cannot separate this small excess from ordinary game variation with confidence. [Paired results and every deletion range](results/seat_repeats.csv)
 
 ### Does a player target itself because of its seat?
 
 **Lead from the first swaps.** As Red against Q4, Q1K targeted itself 96 times and its opponent 29 times when in A. In B it targeted itself zero times and its opponent 123 times. Both counts cover 80 games. A game can yield several selections. A Red pilot's choice can send a damage spell or ability to either player. The player targets often appear together with `player_a` first. This confounds who the player is called with the action index, the order and the state reached.
 
-<!-- seat_target_repeat -->
+**The behavior repeated.** Across two Red roles per shuffle, the share of games where Q1K chose itself at least once was 77.5 points higher in A on the first draw [67.5, 86.3]. The second draw gave **+72.5 points** [60.0, 83.8], well above the 20 points predicted in the [diagnostic](SEAT_NAMES.md). Q4 showed a much smaller difference of +8.75 points [3.75, 15.0] on each draw. These paired bootstrap intervals condition on the 40-shuffle design. The first draw motivated the question. [Game and choice counts](results/seat_targets.csv)
+
+| Red pilot | Draw | Games targeting self in A / 80 | In B / 80 | Individual self-targets A / B | Wins as Red A / B |
+|---|---:|---:|---:|---:|---:|
+| Q1K | 1 | 62 | 0 | 96 / 0 | 25 / 36 |
+| Q1K | 2 | 60 | 2 | 104 / 2 | 29 / 39 |
+| Q4 | 1 | 7 | 0 | 7 / 0 | 29 / 37 |
+| Q4 | 2 | 7 | 0 | 10 / 0 | 30 / 35 |
+
+Both Red pilots won more often from B. Each also faced a different White **seat** when moving to B. We cannot read the effect of one changed action from these win totals.
 
 <!-- actual_damage -->
 

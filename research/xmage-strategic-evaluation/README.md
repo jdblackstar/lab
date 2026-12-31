@@ -31,7 +31,7 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Does target choice affect White and Red differently? | [Menu change](results/format_extension.json), [prospective deck contrast](MENU_DECK.md), [predictions](results/menu_deck_forecasts.json), [test](results/menu_deck.json) and [all omissions](results/menu_deck_loo.csv) |
 | Where did damage spells go? | [Counts per game](data/aim_games.csv), [paired responses on fixed menus](data/aim_probe.csv) and [paired analysis](results/aim.json) |
 | Does the benefit of keeping differ by deck? | [Exploratory design](OPENING_SHIFT.md), [forecasts for Phi](results/opening_shift_forecast.json) and [scores](results/opening_shift.json) |
-| Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md) and [frozen forecasts](results/seat_forecasts.json) |
+| Could a first-seat bias explain the misses? | [Seat-swap protocol](ORIENTATION.md), [frozen forecasts](results/seat_forecasts.json), [swaps](results/seat_results.json), [repeats](results/seat_repeats.csv) and [player choices](results/seat_targets.csv) |
 | Can the actor's displayed name affect a target choice? | [Factorial design](SEAT_NAMES.md), [eligible Red games](data/name_cases.csv), [checks](name_probe.py) |
 | Does the script's top model lose to a rival on the same schedule? | [Seat-balanced choice against Phi](RIVAL.md) and [predictions from the first tournament](results/rival_forecasts.json) |
 | How do the scalar forecasts perform? | [Primary endpoints](results/primary.json), [local forecasts](results/local_forecasts.json), [local errors](results/local_transfer.csv), [heuristic forecasts](results/bot_forecasts.csv), [heuristic errors](results/bot_transfer.csv) |
