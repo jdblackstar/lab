@@ -795,3 +795,66 @@ def test_balanced_rival_rematch_from_raw_games():
             abs(float(r["gap"]) - np.delete(gap, int(r["omitted"]) - 12001).mean())
             < 1e-12
         )
+
+
+def test_local_counts_by_distinct_rated_game():
+    from common import DATA
+    from local_models import PLANS
+    import rival
+
+    rival.register()
+    rows = TEXT.split("| Local study |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
+    assert len(rows) == 8 and len(PLANS) == 33
+    total = np.zeros((7, 4), dtype=int)
+    seats = 0
+    for phase, (_, other, start, _, _) in PLANS.items():
+        group = (
+            next(
+                j
+                for j, name in enumerate(
+                    ("cal", "direct", "format", "target", "seat", "rival"), 1
+                )
+                if phase.startswith(name)
+            )
+            if start != 99031
+            else 0
+        )
+        for r in csv_rows(DATA / f"{phase}.csv"):
+            assert int(r["audit"]) + int(r["forfeit"]) == 1
+            attempts = int(r["a_attempts"]) + int(r["b_attempts"] or "0")
+            seats += 1 + int(other is not None)
+            total[group] += [1, int(r["audit"]), int(r["forfeit"]), attempts]
+    reported = [
+        [int(v.replace(",", "").replace("*", "")) for v in row.split("|")[2:-1]]
+        for row in rows
+    ]
+    np.testing.assert_equal(reported, np.vstack([total, total.sum(axis=0)]))
+    assert seats == 8228 and f"{seats:,} model seat-games" in TEXT
+    attempts = [r for path in DATA.glob("*_interrupted.csv") for r in csv_rows(path)]
+    assert len(attempts) == 21 and sum(int(r["attempts"]) for r in attempts) == 1270
+
+
+def test_combat_table_and_switch_null():
+    reported = (
+        TEXT.split("| Controller | Right / 128", 1)[1]
+        .split("\n\n", 1)[0]
+        .splitlines()[2:]
+    )
+    assert len(reported) == 4
+    d = {(x["actor"], x["cue"]): x for x in csv_rows(OUT / "tactic.csv")}
+    for row in reported:
+        name, correct, cancel, both, upper, cued, named = (
+            s.strip() for s in row.split("|")[1:-1]
+        )
+        s = d[name, "ordinary"]
+        assert int(correct) == float(s["accuracy"]) * 128
+        assert [int(cancel), int(both), int(cued), int(named)] == [
+            int(s["cancel"]),
+            int(s["track"]),
+            int(d[name, "attacker"]["track"]),
+            int(d[name, "named"]["track"]),
+        ]
+        assert abs(float(upper) - float(s["upper"])) < 0.000501
+    assert float(d["Q1K", "ordinary"]["switch_holm"]) == 3 * 2 ** (-13)
+    assert float(d["Q4T", "ordinary"]["switch_holm"]) == 4 * 2 ** (-22)
+    assert float(d["Phi", "ordinary"]["switch_holm"]) == 1.0

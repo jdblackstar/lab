@@ -10,9 +10,17 @@ A score against one XMage opponent helped identify large strength differences. *
 
 We froze Bradley–Terry forecasts for six unplayed pairings of four local language-model controllers and played 1,216 games. The forecasts picked five winners. Mean absolute error on common shuffles was 7.0 percentage points. Only one discrepancy interval lay wholly inside our ±10-point tolerance. That pairing involved a controller that took every mulligan down to zero cards. The other five tests were inconclusive. In a separate heuristic experiment, a 72.9% forecast became 55.8% on fresh retest. Two other policies exchanged rank across opponents. We found no convincing majority cycle.
 
-Optimizing against the script improved the final heuristic against all four references. We found no supported case of active harm. Even so, changing only how one language model answered target menus gained 19.4 points on White and lost 8.1 on Red against two peers. A balanced score can hide consequential changes in behavior. We recommend reporting the controller, payoff table and resource limits alongside any rating, with prospective tests of unfamiliar pairings and independent checks of proposed upgrades.
+Optimizing against the script improved the final heuristic against all four references. We found no supported case of active harm. Even so, changing only how one language model answered target menus gained 19.4 points on White and lost 8.1 on Red against two peers. In a separate tactical check that modified controller identified the attacker on both versions of 23/64 deals unaided and 64/64 when told to target the attacker. A win rate combines choosing an objective, recognizing the position, expressing an action and staying within budget. Report the controller and payoff table alongside any rating. Test unfamiliar pairings and proposed upgrades independently.
 
 [Published evidence](#3-what-the-published-claude-results-establish) · [Model forecasts](#5-unseen-opponents-and-the-local-language-models) · [Heuristics and cycles](#6-heuristic-cross-play-and-the-shape-of-the-payoff-table) · [Optimization](#7-does-optimizing-against-the-script-hurt-performance-elsewhere) · [Power](#8-power-and-cost) · [Recommended protocol](#10-conclusions-and-evaluation-protocol)
+
+### What I would take into a release review
+
+**Use the script for regression detection and rough seeding. Play the close match.** Compare a 4B Qwen controller (Q4) with a 1.7B one forced to keep its opening hand (Q1K). Their results against the script implied a 57.1% chance for Q4. Their results against Phi implied 41.8%. The [new direct result](#would-the-script-have-picked-the-right-player-against-phi) was 128 wins apiece. That is a useful warning about choosing the reference, with uncertainty too large to establish a permanent reversal.
+
+**These were weak local competitors.** The strongest [script score](#calibration-and-choice-of-action) in the original local panel was 46.9%. Every one of our [six hand-coded policies](results/bot_payoffs.csv) scored above 58% on a different set of deals against that script. In the historical results all four Claude configurations scored at least 73%. Different shuffles, settings and versions limit comparisons between studies. Do not extrapolate the local failure rates to strong players.
+
+**The benchmark can still teach us something precise.** Q1K often picked the player on the first line, even when that player was itself. [Changing only the order](#does-a-player-target-itself-because-of-its-seat) with the same name and number moved self-targeting from 57/87 to 0/87. On another task, [switching the attacker](#can-they-find-the-one-target-that-prevents-defeat) exposed genuine sensitivity to the position. Both patterns can coexist within one controller. A scalar score alone cannot distinguish them.
 
 ## 1. What would a rating have to do?
 
@@ -148,7 +156,24 @@ Two additional [pre-forecast archive checks](EXPERIMENTS.md) provide limited tra
 
 I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, before opening archive holdouts or running research games. The published rates and documentation were already known. Follow-up designs are dated and versioned locally. This is auditable ordering in Git, without a third-party registration service. The [log](EXPERIMENTS.md) distinguishes planned tests from extensions and post hoc diagnoses.
 
-<!-- accounting -->
+### How much independent evidence is there?
+
+We collected **84,260 audited model-free games** across calibration, cross-play, repeated shuffles, optimization and retests. We also collected the following **5,156 local language-model games**. Each game appears once in these totals, including those used in several analyses. One game with a model in each seat counts as two model seat-games. An engine decision can be automatic, so only some decisions need a reply.
+
+| Local study | Games | Audited finishes | Input stops | Model replies |
+|---|---:|---:|---:|---:|
+| Engineering and controller pilots | 36 | 27 | 9 | 2,620 |
+| Original script calibration | 1,024 | 972 | 52 | 57,080 |
+| Six held-out pairings | 1,216 | 1,102 | 114 | 144,051 |
+| Decoder change against the script | 1,024 | 1,001 | 23 | 47,903 |
+| Decoder change against two peers | 640 | 579 | 61 | 68,837 |
+| Extra seat swaps and repeats | 960 | 855 | 105 | 105,910 |
+| Extra games against Phi | 256 | 216 | 40 | 31,343 |
+| **Total** | **5,156** | **4,752** | **404** | **457,744** |
+
+These cover 8,228 model seat-games, **three distinct sets of model weights** and just two decks. Every scored game has a valid engine finish or a single attributable input-limit stop. No model reply failed parsing or triggered a fallback in those retained games. Separately, 21 incomplete technical attempts produced 1,270 successful replies. The original histories, fixed decision probes, artificial engine branches for checking answers, replays and infrastructure checks contribute no additional scored games. Some pilots intentionally used the same shuffle. Evidence about transfer to new opponents is much scarcer than the number of games might suggest.
+
+<!-- final_audits -->
 
 ### An interface experiment before cross-play
 
@@ -320,11 +345,36 @@ After seeing the opening failure and the stop counts, I [recomputed the original
 | Omit Phi, which often stalled | 576 | 16 | .1700 | +.0800 [.0459, .1092] | .1644 |
 | Omit both, leaving Q4–Q1K | 192 | 8 | .2558 | −.0058 [−.0235, .0014] | .2500 |
 
-The opening failure alone cannot explain the operational signal. After removing Q1, the remaining three pairs include two large advantages over Phi. Their combined Brier loss could range from .185 to .261 if every stop could finish either way, holding the forecasts fixed. The gain over .50 can disappear in that stress test.
+The three pairings involving Q1 contributed **64.3% of the total Brier gain** over a coin on half the games. This is an accounting identity, $1-(576\times.04836)/(1152\times.06778)$, with no causal attribution to the mulligan. The opening failure alone cannot explain the operational signal. After removing Q1, the remaining three pairs include two large advantages over Phi. Their combined Brier loss could range from .185 to .261 if every stop could finish either way, holding the forecasts fixed. The gain over .50 can disappear in that stress test.
 
 **A close contest is a poor way to measure forecasting skill against a coin.** Q4–Q1K split 95–97 overall and 95–89 in the 184 finishes. Even giving a forecaster the final win rate $p=95/192$ would yield $p(1-p)=.24997$ for the best single probability. Knowing the deck and initiative makes more ambitious predictions possible. Q4 won 64/96 on White and 31/96 on Red. Using script mirrors alone, with no model identity at all, gave .2245 Brier. Using the two players’ separate role profiles gave .2257. Joint intervals for both gains over a coin include zero. Competent and incompetent players alike can tie. Predictability depends on who enters the contest, and the contest gives no gold standard for the quality of a move.
 
-<!-- tactic_result -->
+### Can they find the one target that prevents defeat?
+
+I registered a [paired tactical test](TACTIC.md) after seeing the matches. Consider Red with two life and one Mountain, casting Shock while one of White's two distinct 2/1 creatures attacks. Red has no blockers. We can switch which creature attacks without changing a single menu entry. Only two tap indicators and the combat group change in the rendered observation. A policy that always picks the first creature gets half the answers right and **never** gets both right.
+
+Using deterministic play with the standard decks, we obtained 64 [eligible deals](data/tactic_cases.csv) out of 78, 16 per seat and initiative combination. On each branch XMage played out **each** of the two creatures and two players as targets, paying and then passing, for [512 verified continuations](data/tactic_branches.csv). Killing the attacker let Red survive the turn in 128/128 cases. The other 384 committed choices ended in defeat that turn. A cancellation leaves another opportunity. It fails to identify the attacker on this reply and earns no credit, but implies no loss. The script selected the other player every time. A rule that simply reads the public combat group solved every case.
+
+We froze the answer key before sampling. Each controller saw both branches in random order with a shared sampling seed per deal. We also repeated every position with a cue to **target the attacking creature**, then separately with the correct name supplied. All 1,536 replies parsed. The assisted conditions were interleaved with the ordinary ones. Here are counts of correct individual answers and **pairs with both answers correct**. The upper limit is on the unassisted fraction of pairs correct.
+
+| Controller | Right / 128 | Canceled / 128 | Both / 64 | Upper limit | Both with cue / 64 | Both with name / 64 |
+|---|---:|---:|---:|---:|---:|---:|
+| Q4 | 44 | 23 | 8 | .310 | 47 | 43 |
+| Q1K | 77 | 0 | 14 | .404 | 59 | 57 |
+| Phi | 11 | 73 | 0 | .185 | 6 | 14 |
+| Q4T | 87 | 0 | 23 | .544 | 64 | 64 |
+
+We required an unassisted lower bound above 50% of pairs and accuracy of at least 75%. The one-sided Hoeffding margin is $\sqrt{\log(4/.05)/(2\times64)}=.185$ for four controllers, separately for each direction. Q4, Q1K and Phi are below the tracking threshold even at the upper limit. Q4T is **inconclusive**. I predicted Q4 would beat Q1K on tracking and got the direction wrong. On the 25 deals with no alternative to passing for either player during resolution and combat across all branches, unassisted pair counts in table order were 6, 2, 0 and 11. This small subset also illustrates how the ordering can change. [Both forms of bounds, seat counts and alternatives](results/tactic.csv) · [All deletions](results/tactic_loo.csv)
+
+**Some controllers responded to the state without doing so reliably.** Q4T picked the first creature twice on 41 deals. On the other 23 it followed the attacker, with zero switches in the opposite direction. Q1K switched 14 times correctly and zero times in reverse. In a post hoc check, conditional on switching between the two creatures, exchangeable responses under swapping branches would give the two directions equal probability. Two-sided exact sign tests with Holm over four controllers give adjusted p below .0004 for both. Q4 had eight switches forward and three in reverse. Phi never switched between creatures. This check assumes independent deals and exchangeable assignment under the null. The tap indicators alone could provide the signal.
+
+**Giving the objective helped.** With the cue alone, Q4T went from 87 to 128 correct and Q1K from 77 to 123. The gains were +32.0 pp [25.8, 37.5] and +35.9 [30.5, 41.4] in 50,000 paired resamples stratified by seat and initiative. Q4 gained 47.7 points [39.8, 56.3] and still canceled 23 times. Phi improved from 11 to 41, then to 66 with the name. Naming the target helped most for Phi. For the others, the tactical cue matched or exceeded the named condition. These controllers sometimes could map a stated objective to the right action even when ordinary play prompts rarely elicited it. This test preselects the spell, changes the prompt and uses constructed play histories. It gives no estimate of how often the situation comes up or of planning ability in general.
+
+[Choices by attacking creature](results/tactic_choices.csv) · [How to read the paired test](TEACH_ME.md#a-positive-control-for-skill) · [Visual comparison](figures/attacker.png)
+
+<!-- finish_result -->
+
+<!-- menu_control -->
 
 ### More shared opponents or direct games?
 
@@ -391,7 +441,11 @@ How often would a game change winner anyway? Comparing repeat games with the **s
 
 Both Red pilots won more often from B. Each also faced a different White **seat** when moving to B. We cannot read the effect of one changed action from these win totals.
 
-<!-- actual_damage -->
+**Did Q1K actually lose life?** Yes. The 320 Red games contained [499 choices targeting a player](data/damage.csv), all offering both. We required one matching spell or ability, an unchanged stack, turn and life totals through any mana payment and two passes, then an empty stack, the exact damage and no life change for the other player. On 12040 in A, Red drawing first, decision 72 sent Viashino Pyromancer's two damage to Q1K. Its life went from 20 to 18 and Q4 stayed at 19.
+
+That [check](results/damage.csv) confirmed **190 of 202** self-targets, costing **398 life in 117 games**. There were 111 Pyromancer hits, 61 Shocks and 18 Lightning Strikes. Three ended the game immediately in defeat, at one or two life before the hit, on 12007, 12030 and 12036. All three were in the second A pass. The other 12 choices failed at least one check. We leave them unattributed. We also confirmed 283 of the 297 hits aimed at Q4.
+
+<!-- fixed_moves -->
 
 **Test on fixed observations.** Before inspecting any repeated games, I [locked a probe](SEAT_NAMES.md) on earlier Q1K games against the script and Q4. Among 224 Red games there were 217 audited finishes. In 147 we found a menu whose only choices were the two players. I verified the same-turn Viashino Pyromancer cast and the ability to deal two damage. I chose the first eligible position per game, then one per shuffle, preferring Red on the play. On the [87 selected positions](data/name_cases.csv) Q1K had chosen itself 41/55 times in A and 0/32 in B. The two samples differ in both opponent and shuffle.
 
@@ -829,7 +883,7 @@ The evidence against a general guarantee is strongest in the heuristics. A large
 ### A protocol I would use for the next evaluation
 
 1. **Name the decision and the population.** Keep the script as a cheap regression test. For a deployment decision, record weights on decks, initiative, seats and reference policies before sampling. Preserve an unchanged reference panel across releases. Give a new field a new version and score an overlapping set of controllers on both.
-2. **Version the whole player.** Record the weights or endpoint snapshot, sampling, prompt, grammar, auto-actions, history, engine, decks and limits. Before rating, check openings, legal-action presentation, repetition and cap rates in both seats. Monitor spend, latency and completions separately from wins. Keep every scheduled cell and classify each failure. Retry technical failures under the same rules while retaining the original attempt.
+2. **Version the whole player.** Record the weights or endpoint snapshot, sampling, prompt, grammar, auto-actions, history, engine, decks and limits. Before rating, check openings, legal-action presentation, repetition and cap rates in both seats. Include paired positions with identical menus and a different, engine-verified correct answer. Report those checks separately so a win against a weak opponent cannot stand in for demonstrated tactical competence. Monitor spend, latency and completions separately from wins. Keep every scheduled cell and classify each failure. Retry technical failures under the same rules while retaining the original attempt.
 3. **Buy comparisons the claim needs.** A second weak reference is no guarantee of useful information. Prefer informative opponents near the candidate's level. Close triangles. Withhold entire pairs and reserve unused shuffles. For each designated pair, cross both decks and initiatives, then reverse physical seats while keeping the focal role fixed. Repeat some cells in the original seats to measure ordinary disagreement. Count independent shuffles and distinct opponents separately.
 4. **Lock predictions and tolerances.** Start with a fixed-prior BT fit. Compare a common role adjustment and, when enough data exist, player-specific role forecasts. Record balanced probabilities, Brier and log losses, calibration and signed errors. Report both the uncertainty of the frozen forecast's performance and the result of refitting on paired calibration resamples. Require intervals inside a decision-relevant tolerance for agreement. Use sample sizes chosen for that criterion. If intervals span both acceptable and costly errors, leave the decision open.
 5. **Challenge upgrades independently.** Save earlier checkpoints. Compare the selected policy to its predecessor against the target and each frozen rival on fresh matched deals. Report changes by deck, continuation bounds for stops and all individual seed deletions. Keep tuning away from the final panel. A suspected reversal or cycle merits an independent test with all necessary directions and a stated multiplicity rule.

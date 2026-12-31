@@ -222,12 +222,27 @@ def results():
     }
     forced = np.array([s not in optional for s in sorted(selected)])
     own = np.array([2 + int(selected[s]["cell"]) // 2 for s in sorted(selected)])
-    total, loo = [], []
+    total, loo, counts = [], [], []
     for actor, path in OUTPUT.items():
         y = codes(selected, csv_rows(path))
         rows, leave = summarize(actor, y, selected)
         for j, row in enumerate(rows):
             hits = y[forced, j] == [0, 1]
+            for k in (0, 1):
+                x = y[:, j, k]
+                counts.append(
+                    dict(
+                        actor=actor,
+                        cue=CUES[j],
+                        attacker=k,
+                        n=len(x),
+                        first=int((x == 0).sum()),
+                        second=int((x == 1).sum()),
+                        player=int(((x == 2) | (x == 3)).sum()),
+                        cancel=int((x == 4).sum()),
+                        invalid=int((x < 0).sum()),
+                    )
+                )
             row.update(
                 self_hits=int((y[:, j] == own[:, None]).sum()),
                 repeat_first=int((y[:, j] == 0).all(axis=1).sum()),
@@ -249,6 +264,7 @@ def results():
         r["switch_holm"] = p
     write_csv(OUT / "tactic.csv", total)
     write_csv(OUT / "tactic_loo.csv", loo)
+    write_csv(OUT / "tactic_choices.csv", counts)
 
 
 if __name__ == "__main__":

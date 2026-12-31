@@ -557,6 +557,79 @@ def player_targets():
     )
 
 
+def tactic():
+    """The legal list and its positions are unchanged within a deal."""
+    choices = read("tactic_choices")
+    actors = ("Q4", "Q1K", "Phi", "Q4T")
+    cols = ("first", "second", "player", "cancel")
+    fig = plt.figure(figsize=(11.6, 6.15))
+    header(
+        fig,
+        "What changed when the other creature attacked?",
+        "Each row shows 64 decisions. The dot marks the target that kept Red alive through combat when both players passed.",
+    )
+    fig.text(0.027, 0.71, "Controller", color=SUB, weight=600)
+    fig.text(0.136, 0.71, "Attacker", color=SUB, weight=600)
+    for j, (cue, title) in enumerate(
+        [
+            ("ordinary", "Ordinary instructions"),
+            ("attacker", "Added cue to target the attacker"),
+        ]
+    ):
+        left = 0.275 + 0.39 * j
+        fig.text(left - 0.039, 0.779, title, weight=700, fontsize=12)
+        for k, label in enumerate(("First", "Second", "Player", "Cancel")):
+            fig.text(left + 0.087 * k, 0.71, label, ha="center", color=SUB, weight=600)
+        for i, model in enumerate(actors):
+            y = 0.652 - 0.142 * i
+            if j == 0:
+                fig.text(0.027, y - 0.029, model, va="center", weight=700, fontsize=11)
+            for target in (0, 1):
+                cy = y - 0.061 * target
+                if not j:
+                    fig.text(0.136, cy, ("First", "Second")[target], va="center")
+                (r,) = [
+                    a
+                    for a in choices
+                    if a["actor"] == model
+                    and a["cue"] == cue
+                    and int(a["attacker"]) == target
+                ]
+                values = [int(r[c]) for c in cols]
+                assert sum(values) == int(r["n"]) == 64 and int(r["invalid"]) == 0
+                for k, v in enumerate(values):
+                    x = left + 0.087 * k
+                    dark = np.array(
+                        colors.to_rgb("#005b54" if k == target else "#4a5266")
+                    )
+                    u = v / 64
+                    fg = WHITE if u > 0.63 else INK
+                    fill = (1 - u) * np.array([0.945, 0.957, 0.965]) + u * dark
+                    fig.add_artist(
+                        plt.Rectangle(
+                            (x - 0.042, cy - 0.029), 0.084, 0.058, fc=fill, ec="none"
+                        )
+                    )
+                    fig.text(
+                        x, cy, str(v), color=fg, weight=600, va="center", ha="center"
+                    )
+                    if k == target:
+                        fig.text(
+                            x - 0.027,
+                            cy,
+                            "●",
+                            color=fg,
+                            va="center",
+                            ha="center",
+                            fontsize=7,
+                        )
+    save(
+        fig,
+        "attacker",
+        "First and second refer to the fixed menu order. Player includes either player. Cancel leaves the decision open. The cue gives no name or index.",
+    )
+
+
 PLOTS = {
     "targets": targets,
     "opponent_mix": opponent_mix,
@@ -568,6 +641,8 @@ PLOTS = {
 }
 if (OUT / "name_cells.csv").exists():
     PLOTS["player_targets"] = player_targets
+if (OUT / "tactic_choices.csv").exists():
+    PLOTS["attacker"] = tactic
 
 
 if __name__ == "__main__":

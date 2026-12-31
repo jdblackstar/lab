@@ -314,9 +314,23 @@ Three different questions require three different checks.
 2. **Did the name influence the choice?** In real games the name, numeric index and line position can be perfectly correlated. [Rename both players everywhere](SEAT_NAMES.md), including the instructions identifying the actor. Change the number and the order independently. Always map back to whether the chosen player is the caster. Reporting how often the answer was zero would mix up who got hit.
 3. **Did that decision cost the game?** Even a verified two-point loss is insufficient. Choosing differently changes both players' future states and possibly every subsequent action. Estimating the effect of a targeting policy on wins requires deploying that policy in games.
 
+We can ask a narrower version of the third question. Freeze every later move and let the engine determine who wins. In [one loss on 12027](data/redirect.csv), Q1K dealt itself two damage on each of turns 3, 5 and 11. Its opponent had 20, 20 and 16 life at those moments, safely outside the two-damage range. Three fresh replays each switched just **one** of those targets to the opponent. All three followed the original actions until the engine declared Q1K the winner at decision 443. The original game continued to decision 474. That is one game with three ways to change its result. Counting three separate wins would exaggerate the evidence. If the original moves run out while a replay is still going, we have to leave the result unknown.
+
 Try to account for the seat effect by looking only at two [ordinary menu rows](results/name_cells.csv). When the actor is A, its own option is first and numbered 0. Q1K hit itself 57 times out of 87. When it is B, that option is second and numbered 1. The count is zero. A regression using just those two configurations has perfectly collinear predictors. It cannot tell you which feature mattered.
 
 Now hold the number and first line fixed. Change A to B consistently throughout the prompt. Self-targets go **up** from 57 to 81. If instead we keep A and 0 and change only the line order, they go **down** to zero. The first line also becomes the first grammar alternative. The eight versions tell us about the combined presentation. Splitting the visual order of options from the order in the constrained decoder would require one more independent change. We can learn something quite precise about the interface even when the model makes a very basic mistake.
+
+### A positive control for skill
+
+You can tell how accurate a classifier is if you have labels. A match record tells you who won. It almost never tells you the right answer at each move. We can build a small set of labels from the engine itself.
+
+Put Red on two life, with no blocker, facing a single creature attacking for two. We have already reached a Shock menu. In [deal 30001](data/tactic_cases.csv), the two creatures in order are Priest of Ancient Lore and Savannah Lions. We can get the engine to attack with either one. For each version, try each creature and then each player as the target. Pay the cost and pass. Only targeting the attacker gets Red through combat. This checks the answers under a particular continuation. It says nothing about the chance of winning from the next turn.
+
+Suppose a model always chooses Priest. It gets 50% accuracy, the same expectation as a coin choosing between the creatures. Yet if you ask which method gets **both** branches right, the fixed choice never does and two independent fair draws succeed a quarter of the time. Reusing the same model sampling seed in both branches makes the latter independence assumption dubious. We can measure the paired behavior directly.
+
+![With the same menu, Q4T always selects the first creature when it attacks. When the second attacks it selects that creature 23 out of 64 times, rising to 64 with the cue.](figures/attacker.png)
+
+Q4T got [87 answers right out of 128](results/tactic.csv). It picked the first creature twice in 41 pairs, scoring 41, and followed the attack in the other 23, scoring 46. With one extra sentence naming the objective but neither creature, it got all 128. That improvement rules out an absolute inability to map the visible combat to a menu choice here. A rule reading a single line can also do it. This is why I would ask for a tactical check before interpreting a high score as strategic skill, and still require independent games after someone passes the check.
 
 ## 7. Put an objective behind the leaderboard
 
@@ -407,6 +421,7 @@ Try these before reading the answer key.
 9. What two mistakes can make a successful HTTP request at retry time unsafe for your inference budget?
 10. Which outcome would make you accept a scalar in production, and how would you detect that the population had moved?
 11. Q4T gained 31 wins in 160 White games and lost 13 in 160 Red games against peers. Suppose you expect one White game for every three Red games, with the same opponents and initiative mix. What change do you expect? Would you switch on this evidence alone?
+12. Two controllers identify the attacker on 64 of 128 positions. One tracks it on none of the 64 deals and the other on 32. How could both records arise? What would you want to see next?
 
 <details>
 <summary>Answer key</summary>
@@ -422,5 +437,6 @@ Try these before reading the answer key.
 9. The failed request may have been billable, and the retry can race another worker for the same remaining balance. Preserve the first reservation and atomically reserve the retry before sending.
 10. Specify a workload and error tolerance in advance. Seek held-out agreement and acceptable losses at that scale across relevant opponents. Continue scoring unseen pairs and frozen references on new seeds, retaining the old population for comparison when the mix moves.
 11. $(31-3\times13)/(4\times160)=-.0125$, a loss of 1.25 pp. With 50% White the same data give a gain of 5.63 pp. The [paired band](results/aim.json) for 25% White runs from −9.3 to +6.8 pp, allowing a consequential difference in either direction. Before switching, specify the value of saved calls and whether you expect the deck mix and cap policy to persist.
+12. The first could repeat one creature on every pair. The second could select the correct attacker on both branches half the time and the wrong creature on both otherwise. Inspect reverse switches as well as successes. Test unseen situations with distinct causal features, such as attacks that leave creatures untapped. The present comparison cannot distinguish reading the combat group from reading which creature tapped.
 
 </details>

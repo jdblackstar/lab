@@ -10,6 +10,8 @@ The [pilot result](results/target_transfer.json) makes this the most informative
 
 This one replication can resolve the aggregate ambiguity and challenge an explanation for it in the very same games. It has more decision value here than another script leaderboard or a hunt for a large cycle in the already well-separated groups. It also avoids relying on access to a hosted endpoint or on a new model being compatible with the action interface.
 
+The [paired combat check](results/tactic.csv) narrows the interpretation. With a direct instruction to hit the attacker, Q4T solved all 64 pairs, against only 23 unassisted. The proposed experiment concerns a release decision under the **ordinary** prompt. Even a decisive transfer result would leave the ability to choose a tactic and the validity of ratings for stronger players open.
+
 Use Q1K and Phi with equal weight. One shares Q4's family and has a forced opening keep. The other is a different model family. Q4T has no role in choosing either opponent. The intervention, controllers and main result use fixed settings and weights. This is a forecast about **two** specified rivals. Extending it to a new model family is a further assumption. The [smaller pilot](CHANGE.md) uses the same forecast rule and different seed ranges. Treat this larger measurement as an independent replication. Do not pool in the pilot or change the direction or threshold in response to it.
 
 ## Design and forecast lock
