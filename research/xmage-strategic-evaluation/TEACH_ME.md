@@ -374,6 +374,22 @@ $$
 
 We can also predict a model matchup without ever feeding a game outcome into a rating fit. Take the Q4 and Phi action frequencies from games against the script. Have their tables play each other. When scoring one model game on shuffle 6001, use only control shuffles **other than 6001**. Otherwise the forecast might do well by knowing something about that specific deal. Across six pairings this gave [Brier .1798](results/menu_operational.csv) against .1822 using BT. The uncertain difference is much smaller than either method's gain over a coin. Two very different descriptions of the players can both work at low resolution.
 
+### Can improving action accuracy hurt the score?
+
+Consider the [Q4 training counts](data/action_counts.csv) for two menus. On **cast, pass** the most common answer is cast (2,759 of 3,150). On **target, cancel** it is cancel (1,439 of 1,694). Suppose choosing cast gives the second menu and canceling sends us straight back to the first. On this path, always taking the most frequent answer guarantees that we get stuck.
+
+A table that samples afresh would complete one circuit with probability
+
+$$
+\frac{2759}{3150}\frac{1439}{1694}=.7440.
+$$
+
+Five straight circuits have probability about .228. At 128 circuits, enough to spend 256 decisions if we started with a full allowance, it drops below $4\times10^{-17}$. This is a calculation for these two hypothetical repeated menus. It assumes independent decisions and that the same questions keep returning. A pass or a commitment leaves the loop. Another choice could still hurt the player.
+
+In the [actual test](results/timing_scores.csv) the sampled table matched 72.8% of Q4's actions in expectation and won about 42% against the script. Taking the most frequent answer predicted 79.8% of the same actions. It won just 49/512 and exhausted the decision allowance 335 times. We made the point predictor more accurate and the game player worse. They face different distributions of questions. One gets to answer in the original controller's games. The other gets to create its own future problems.
+
+**When would one new variable change the decision?** Raid chose cast in only 1,141 of 3,792 [calibration questions](results/timing_cast.csv) with just cast or pass. The mode is pass. Separate the questions in its main phase with an empty stack. For these it chose cast 654/997 times. Elsewhere it chose cast 487/2,795 times. The two subsets lie on opposite sides of 50%. In actual games the change in which frequency row to read raised its modal imitation's score from 51/512 to 260/512. For Q4 the same split leaves cast more common on both sides. Never assume that a useful feature has the same value for different controllers.
+
 ### Two fixes you cannot tell apart from the usual seat
 
 Go back to that row for Q1K. On a new menu consisting of **two players and cancel**, the imitation draws the first slot with probability $342/358$ and the second with probability $7/358$. These frequencies are over all training lists of this shape. Their targets could have been cards. The table has no way to tell.
@@ -550,6 +566,7 @@ Try these before reading the answer key.
 15. On a fixed deal two versions of a controller each win exactly half the time in the long run. How often should their independent plays disagree? How often should each disagree with itself? Why is a difference between observed rates still possible?
 16. A new model always plays from A. You replace a fixed “B first” rule with “opponent first” and observe identical scores against 20 new opponents. What have you learned about the effect of the change when the model plays from B?
 17. On the repeated Q4 games, the exact-deal imitations cost .19392 Brier and the frozen rating .21905. Should you expect to gain .02513 Brier by improving the rating for each opponent? Which numbers would you compare?
+18. Why might a fixed rule that copies 80% of a player's actions exhaust a limit that a randomized rule copying 73% never reached? What evidence would distinguish that failure from a genuinely long game?
 
 <details>
 <summary>Answer key</summary>
@@ -571,5 +588,6 @@ Try these before reading the answer key.
 15. All three rates should be 50%. Two to eight repetitions produce noisy rates even for a fair coin. Subtracting the mean within-system disagreement from cross-system disagreement removes the expected contribution of that sampling noise. Its observed value can have either sign. Changes in behavior between runs can also affect these comparisons.
 16. Both rules have to be identical in A. The new observations put no restriction on their difference in B without an assumption connecting the seats. Match on deck and initiative and change the physical seat. Compare both orders within B to measure the effect there.
 17. The simulations rely on access to the exact deal. A rating held constant per opponent competes with an estimated ideal loss of .21553 in this sample. That leaves a point estimate of .00352 of potential improvement. The estimate depends on independence and stability, and it has wide uncertainty relative to its size.
+18. The most common choices at successive menus can form a loop. Sampling can provide a chance to exit each time. Record which decisions recur on a single card and turn. Compare the longest consecutive run, number of turns reached and passes while casting was available. A cap alone tells you none of this.
 
 </details>

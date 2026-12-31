@@ -24,7 +24,7 @@ In a separate heuristic experiment, a 72.9% forecast became 55.8% on fresh retes
 
 **How much strategy does the score require?** On 128 matched shuffles against the script, Q4 scored 43.9%. Its [imitation](#how-much-of-play-can-a-table-imitate) scored 41.9–42.2% without seeing card names, the board or life totals. An untrained priority rule scored 45.3%. Yet the same imitation method cost [our strongest heuristic](#would-the-same-imitation-preserve-a-strong-policy) nearly 48 percentage points. The script was sensitive to that change in policy.
 
-**The benchmark can still teach us something precise.** Q1K often picked the player on the first line, even when that player was itself. [Changing only the order](#does-a-player-target-itself-because-of-its-seat) with the same name and number moved self-targeting from 57/87 to 0/87. When we [switched which creature attacked](#can-they-find-the-one-target-that-prevents-defeat) while leaving the options fixed, that same player switched correctly 14 times and in reverse zero times on 64 deals. It responded to some real changes in the position. A scalar score cannot tell us which ones.
+**The benchmark can still teach us something precise.** Q1K often picked the player on the first line, even when that player was itself. [Changing only the order](#does-a-player-target-itself-because-of-its-seat) with the same name and number moved self-targeting from 57/87 to 0/87. In [a separate test with its imitation](#can-a-spectacular-targeting-error-have-a-small-cost), changing who appeared first sharply reduced self-targets yet improved scores by just 1.07 percentage points against four references. When we [switched which creature attacked](#can-they-find-the-one-target-that-prevents-defeat) while leaving the options fixed, Q1K itself switched correctly 14 times and in reverse zero times on 64 deals. It responded to some real changes in the position. A scalar score cannot tell us which ones.
 
 **Audit wins too.** We [found 122 model games](#would-a-win-hide-a-missed-finish) where the engine verified that Red could win immediately by changing a target and finishing the spell or ability. In **107** of them Red won anyway. A review confined to losses would miss most of these choices. The result is conditional on three sources of damage in positions the models actually reached.
 
@@ -164,7 +164,18 @@ I recorded [Protocol 1](PROTOCOL.md) at 07:20:33 UTC on December 29, 2026, befor
 
 ### How much independent evidence is there?
 
-We collected **84,260 audited model-free games** across calibration, cross-play, repeated shuffles, optimization and retests. A separate [action imitation control](#how-much-of-play-can-a-table-imitate) added 7,160 audited model-free games and eight unfinished histories. We also collected the following **5,156 local language-model games**. Each game appears once in these totals, including those used in several analyses. One game with a model in each seat counts as two model seat-games. An engine decision can be automatic, so only some decisions need a reply.
+The [complete schedule](results/schedule.csv) contains **121,416 games**, of which 116,260 were model-free. The [independent recount](tests/test_schedule.py) found **1,250 distinct shuffle seeds**, with just 296 in the nonpilot model experiments. A game can appear in several analyses. It counts once here. Sampling precision depends on how many shuffles and matchups each specific comparison used.
+
+| Study | Scheduled | Ordinary audited finish | Cap, prefix only | Cap, continuation audited | Unresolved |
+|---|---:|---:|---:|---:|---:|
+| Script, heuristic play, search and retests | 84,260 | 84,260 | 0 | 0 | 0 |
+| Local language models | 5,156 | 4,752 | 404 | 0 | 0 |
+| Action tables and their controls | 32,000 | 31,257 | 6 | 717 | 20 |
+| **All** | **121,416** | **120,269** | **410** | **717** | **20** |
+
+A table reaching its decision limit loses. The engine can still continue with a priority rule to audit the history. The winner of that continuation does not replace the loss. This distinction gives 120,986 terminal audits and 121,396 known operational scores. We preserved the 20 unresolved histories and show the effect of assigning either winner. Historical imports, technical failures, verification replays, and decisions tested in isolation add no games to this table.
+
+The model games break down as follows. One game with a model in each seat counts as two model seat-games. Some engine decisions are automatic and need no model reply.
 
 | Local study | Games | Audited finishes | Input stops | Model replies |
 |---|---:|---:|---:|---:|
@@ -475,6 +486,37 @@ The three [new stalls](data/raid_test_stalls.csv) were all block/cancel loops by
 Does this depend on which questions each controller encountered? I also [standardized both samples](results/raid_agreement.csv) to the same distribution of 88 common menu types, weighting the two controllers equally. This retains 30,853/30,899 Raid and 26,784/26,813 Q4 choices. The agreement of the most frequent answer rises to 82.3% for Raid and falls to 78.1% for Q4. Sampling gives 76.1% and 70.8%. On lists with at least two targets, standardized modal agreement is 50.6% and 45.3%. Raid's decisions remain at least as predictable by this measure.
 
 The script clearly registers the cost of changing Raid's policy. Similarity between Q4 and its imitation therefore matters. There are still several explanations for the gap between the two results. The table loses the controller's memory and timing, ignores card identities, and samples afresh on every call. A small error in choosing which spell to cast can change the rest of a game. Win rates alone cannot say which capability was lost, or how much strategy the original model used.
+
+### How much of the missing skill was timing?
+
+When the options are **cast or pass**, Raid sometimes wants to wait. Its imitation cannot tell which turn it is. In a [follow-up](TIMING.md), the table received one more public fact when casting was legal. Was it the player's own main phase with an empty stack? It still saw no card identities. I also played the most frequent training response to every menu, the **mode**, to check whether sampling fresh actions was itself the problem.
+
+We selected this check after seeing the first comparison. We froze the timing rule before extracting the new counts. We verified the old Raid data by replaying all 768 games and recovered Q4's counts from recordings. Only the 256 training games per actor supplied frequencies. The new arms added 6,144 engine games on the same 128 test shuffles. This tests the two changes on those deals. It leaves performance on fresh shuffles and opponents open.
+
+![A timing flag increases Raid imitation score from about 31% to 44% when sampling and from 10% to 51% using the mode. Without timing, the Q4 mode copies 80% of answers but wins only 10% of games.](figures/timing.png)
+
+**The same menu had different meanings.** On [held-out cast-or-pass decisions](results/timing_cast.csv), Raid chose cast on 1,248/1,959 (63.7%) with the timing flag on, and 997/6,124 (16.3%) otherwise. The two rates for Q4 were 84.2% and 90.3%. The split had training support for [16,049 of 16,057 Raid decisions and 9,891 of 9,920 Q4 decisions](results/timing_agreement.csv) offering any cast. Across all decisions, timing raised expected agreement of the sampled imitation from 73.2% to 78.0% for Raid and from 72.8% to 73.1% for Q4.
+
+**The main prediction held.** Giving timing to the sampled Raid imitation raised wins from 632 to 907 in 2,048 scheduled games per arm, each with three unresolved. That is **+13.28 to +13.57 pp** under all completions, with a paired 95% t interval covering 10.57 to 16.28 pp. This exceeds our five-point threshold. The bootstrap gave [10.64, 16.26]. All [single omissions](results/timing_loo.csv) gave +12.94 to +13.88. On 122 complete shuffles the change was +13.83 [11.12, 16.54]. White gained 14.75–15.23 and Red 11.82–11.91. The sampled Q4 imitation changed by −0.59 to −0.29 pp [−2.49, 1.62]. [Primary decision](results/timing_primary.json) · [Paired contrasts](results/timing_changes.csv)
+
+**Taking the most likely action made both untimed imitations worse.** Raid's modal imitation scored 51/512 without the flag and 260/512 with it. On the cast-or-pass menu the untimed mode always passed. The timing split changed the preferred action in the player's main phase. The corresponding Q4 imitation scored 49/512 and 69/512. Without timing, predicting the mode copied 79.8% of Q4's original answers but forfeited 335 games to the limit when actually played. With timing it forfeited 311. Treating those losses as unknown would allow the observed +3.91 pp change to range from −61.52 to +64.65 pp. Raid's modal gain of 40.82 pp would still reach at least 28.12 if all 65 of its untimed forfeits became wins.
+
+| Imitation | Wins / scheduled | Unresolved | Limit losses | Cast choices per uncapped finish |
+|---|---:|---:|---:|---:|
+| Raid, sample | 632 / 2,048 | 3 | 0 | 8.30 |
+| Raid, sample with timing | 907 / 2,048 | 3 | 0 | 9.48 |
+| Raid, mode | 51 / 512 | 0 | 65 | 3.90 |
+| Raid, mode with timing | 260 / 512 | 0 | 0 | 10.49 |
+| Q4, sample | 859 / 2,048 | 5 | 0 | 17.19 |
+| Q4, sample with timing | 852 / 2,048 | 1 | 0 | 17.26 |
+| Q4, mode | 49 / 512 | 0 | 335 | 7.74 |
+| Q4, mode with timing | 69 / 512 | 0 | 311 | 7.99 |
+
+[Cast counts](results/timing_scores.csv) include starting a cast and then canceling it. The per-game column conditions on a finish without a prior limit. That is a highly selected set for the Q4 modes. The sampled rows use four draws per deal and role, the modes one. The [four new unresolved histories](data/timing_games_stalls.csv) were script block/cancel loops. Earlier unresolved games in this table already appeared in the original imitation comparisons.
+
+**One limit, two failure modes.** In an exploratory [replay of all 711 capped games](data/timing_stops.csv), every retained field matched the original game. We counted consecutive cast/cancel pairs for the same card on one turn among the imitation's first 256 charged decisions. [All 646 capped Q4 imitations](results/timing_stops.csv) had a run of at least **100 pairs**. Both modes had a median run of 125, consuming 250 of the 256 decisions. The median last charged choice occurred on turn five. By contrast, in the 65 capped Raid imitations the player never canceled. It passed 201–238 times, with a median of 229, and reached turn 23 or later before running out. The Q4 pattern here belongs to a deterministic imitation. It is far more extreme than the [loops measured in the original players](#what-happened-on-all-six-unseen-pairings).
+
+A small amount of information about the public position helped recover part of Raid's performance. Even the best of these four imitations won 50.8% against Raid's 78.7% on this schedule. The comparison cannot attribute the rest to a particular skill. It does show why treating the fraction of actions copied as a measure of strategic similarity can mislead.
 
 ### Do the imitations recognize the same hard deals?
 
@@ -1093,7 +1135,7 @@ The role experiment highlights another distinction. Suppose a model knows only h
 
 **The benchmark can reward changes in the interface.** A forced keep removes an extreme failure cheaply. A new decoder can remove a stall and change which target is chosen. Even a perfect parser and a verified information boundary permit these effects. A result about end-to-end controllers is meaningful to a user of those controllers. Attributing the result to planning, knowledge of Magic or model weights alone would require separate interventions.
 
-**Legality itself supplies information.** Even an actor that sees only an attack option knows an attack is legal. A learned preference for an early target can implicitly use a seat convention. The imitation results expose how far these shortcuts can go in the local field. The tables also inherit each model's behavior on the training distribution. Those frequencies might encode useful strategy. We did not measure what would happen to the original models if we removed their access to state.
+**Legality itself supplies information.** Even an actor that sees only an attack option knows an attack is legal. A preference for an early target can exploit a seat convention. Exposing a [single fact about timing](#how-much-of-the-missing-skill-was-timing) added about 13 points to one sampled imitation's score. The tables also inherit the behavior of the originals on the training distribution. Those frequencies might encode useful strategy. We did not measure what would happen to the original models if we removed their access to state.
 
 **The competitors can react.** Repeated best responses might cycle as training changes the opponent population. Our script never responded to a leaderboard and we did not retrain a language model. There is no evidence here about a feedback loop between publication, model development and opponent selection. In the empirical seven-player validation game, Raid strictly beats every other pure strategy. Every mixture putting positive mass elsewhere therefore loses to Raid. With the assumed symmetric payoff convention this makes pure Raid the unique maximin solution **of that point table**. Sampling uncertainty, an unmeasured counterstrategy or a new deck could change it. Multiple equilibria of the underlying game cannot be diagnosed from this table.
 

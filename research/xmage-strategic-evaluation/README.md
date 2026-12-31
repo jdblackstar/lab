@@ -40,7 +40,11 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Do the players respond to a change of attacker? | [Roster sensitivity](results/local_rosters.csv), [paired combat design](TACTIC.md), [engine checks](data/tactic_branches.csv), [responses by condition](results/tactic.csv) and [omissions](results/tactic_loo.csv) |
 | Could a losing controller have won immediately? | [Eligibility and proof](FINISH.md), [Red decisions](data/finish_cases.csv), [replays](data/finish_replays.csv) and [counts](results/finish.csv) |
 | What scores are possible using only the menu? | [Control design](MENU_ONLY.md), [frequency tables](data/action_counts.csv), [audited play](data/menu_games.csv), [unresolved games](data/menu_stalls.csv), [score differences](results/menu_comparisons.csv) and [action agreement](results/menu_agreement.csv) |
+| Do the tables identify the hard deals? | [Repeated games](DEAL_MATCH.md), [corrected estimates](results/deal_match.csv), [predictive checks](results/deal_losses.csv), [sources of error](results/deal_components.csv), [ideal losses](results/deal_risks.csv) and [bounds](results/deal_checks.json) |
+| Does the imitation preserve a strong hand-coded policy's results? | [Design](POSITIVE.md), [training frequencies](data/raid_counts.csv), [gaps](results/raid_comparisons.csv) and [coverage](results/raid_summary.json) |
+| Could a learned ordering stop helping in the other seat? | [Design](LAYOUT.md), [training choice](results/layout_choice.json), [target counts](results/layout_counts.csv), [seat differences](results/layout_contrasts.csv), [changed winners](results/layout_changes.csv) and [swaps](results/layout_swaps.csv) |
 | Does a change in life change the target? | [Design](ONE_LIFE.md), [answer key](data/life_branches.csv), [tracking](results/life_primary.csv) and [effects of prompts and order](results/life_effects.csv) |
+| Does knowing when to cast help an imitation? | [Design](TIMING.md), [paired decision](results/timing_primary.json), [action accuracy](results/timing_agreement.csv), [scores](results/timing_scores.csv) and [changes](results/timing_changes.csv) |
 | Does the primary agreement decision survive individual shuffles? | [Empirical joint distribution by convolution](primary_sensitivity.py), [all intervals and deletions](results/primary_sensitivity.csv) |
 | Which measurements survive alternative specifications? | [Model losses](results/local_metrics.csv), [heuristic losses](results/bot_metrics.csv), [score dependence](results/seed_variance.csv), [same-seed controls](results/difficulty.json), [acquisition comparison](results/allocation.csv) |
 | Is there a consistent order? | [Model payoffs](results/local_payoffs.csv), [bot payoffs](results/bot_payoffs.csv), [uniform error](results/ordering.csv), [reference mixtures](results/population.json) |
@@ -62,6 +66,8 @@ Two aggregate audit records, [archive reconciliation](results/archives.json) and
 | Can a game stall without any model calls? | [Decision indices and digest](data/script_loop.json), [bounded JVM replay](script_loop.py), [retry sensitivity](results/local_retry_sensitivity.csv) |
 | What if every stopped game could go either way? | [Assumptions](CAP.md) and [bounds on the local payoff table](results/completion_bounds.json) |
 | Does accounting for matched shuffles help? | [Conditional model](MATCHED.md), [historical predictions](results/matched_history_forecasts.json), [heuristic](results/matched_bot.json) and [local](results/matched_local.json) tests |
+
+[All new schedules](results/schedule.csv) combine the original tournament counts with the later menu experiments. `ordinary` is an audited finish under the intended rules before reaching any limit. `limit_with_prefix` counts operational losses with only a verified prefix. `limit_with_terminal` counts operational losses whose subsequent continuation was audited. `unresolved` has neither a limit nor a terminal score. These four columns sum to `scheduled`. The `terminal_audit` count overlaps the first and third columns. The decision count includes post-limit actions used for auditing. Distinct seed counts use the union across schedules. They describe reuse, without a claim that all shuffles are exchangeable or representative. The table excludes historical imports, retries of interrupted games, replay checks, paired decision probes and engineering checks outside the listed pilot panels.
 
 ### Record format
 
@@ -347,6 +353,85 @@ The script comparison and the six table pairings share [one ledger](data/menu_ga
 
 For the separate action comparison, `.venv/bin/python menu_agreement.py` uses [aggregated held-out counts](data/action_counts_test.csv) and the same training frequencies. Run with `--extract` and a fresh output path to recover the held-out counts from the private original model games. No game outcome or table games enter the calculation. `seen` is the share of calls with a trained signature, `unsupported` the share with zero probability on the observed action after fallback. `draw` gives the probability of matching a recorded index on one fresh draw. `mode` selects the most frequent training index with ties broken downward. `hindsight` is the highest possible fraction matched by any fixed rule on those signatures in that test sample. `skip_forced` removes decisions with one option left after the decoder restrictions. The [separate exploratory slice](results/menu_multiple_targets.csv) retains all lists with two or more target options. These can include cards put back after a mulligan.
 
+### Repeated games and the hand-coded policy check
+
+These stages use the same engine and action sampler. For a fresh measurement, keep the original `action_counts.csv`, local results and menu controls. Use a disposable copy with fresh paths in `data/` for files beginning `matched.`, `matched_stalls` or `raid_`. They use the same setup as the earlier controls. The new collector keeps one result per scheduled job. Before accepting a stalled prefix, it checks all its decisions under the original policies, checks the last pending prompt, and verifies a repeated blocker selection and cancellation. A different failure type stops the check. Completed audits and stalled histories have separate ledgers. An earlier budget stop determines the operational result even if a later audit continuation stalls. The stalled row itself has no final score.
+
+```bash
+set -e
+for stage in raid_fit raid_test matched
+do
+  ./local.sh imitation.py "$stage" --smoke --workers 4
+done
+./local.sh imitation.py raid_fit --workers 8
+sha256sum data/raid_counts.csv
+# Save these frequencies before starting the independent games.
+./local.sh imitation.py raid_test --workers 8
+.venv/bin/python positive.py
+./local.sh imitation.py matched --workers 8
+.venv/bin/python deal_match.py
+```
+
+The [Raid training](data/raid_fit.csv) and [test](data/raid_test.csv) ledgers use `choices` for the frequency counts of the original heuristic, empty for its table. Each item gives the mulligan flag, action names, chosen index and count. Earlier caps exclude choices made solely to finish an audit. The analysis reconstructs the training table and produces [test frequencies](results/raid_choices.csv) independently. For the [comparison](results/raid_comparisons.csv), `low` and `high` minimize or maximize the indicated gap over unresolved scores. `complete` keeps only deals with every required operational result. In the first two groups `first` and `second` are the original and imitation win rates. In the difference group they are the Raid and Q4 gaps. [Single omissions](results/raid_omissions.csv) remove one entire deal.
+
+In [the repeated controls](data/matched.csv) the left player occupies A. Scores, decks and initiative in the analysis always refer to Q4. `within_model`, `within_table` and `across` in [the repeated-game comparison](results/deal_match.csv) are mean squared differences of distinct draws, equal to disagreement rates for binary results. `square` subtracts half the sum of the first two from the third. Each estimate averages independently within a complete deal and then across deals. [Deletions](results/deal_omissions.csv) are joint over seats, opponents and roles. In [the loss estimates](results/deal_losses.csv) a positive `gain` means the matched eight-draw forecast had lower Brier loss. The jackknife [refits](results/deal_losses_loo.csv) each cross-validation forecast after dropping one whole shuffle.
+
+[Action agreement](results/raid_agreement.csv) uses each original controller's own held-out calls against the script. For `common_mode` and `common_draw` restrict to signatures with calls by both originals. Compute the relative frequency of each menu within each restricted sample. Weight each menu by the mean of its two frequencies, then apply those common weights to each controller's mode accuracy and expected sampled accuracy. Neither measure uses the result of a game.
+
+The [exploratory decomposition](results/deal_components.csv) uses products over different shuffles holding rival, seat and role fixed. The squared group differences (`group_means`) plus the variance of the difference within groups (`within`) reproduce the corrected square in the full and no-retry samples. The latter variance also equals `model_variance + table_variance - 2 * covariance`. For the original `within_role_variance` diagnostic in `deal_losses.csv`, the different-shuffle products pair the first model pass with the second. The decomposition uses all four pairings across distinct shuffles, so the two model variance estimates can differ slightly. [Each deletion](results/deal_components_loo.csv) refits the entire decomposition.
+
+[Ideal Brier losses](results/deal_risks.csv) depend only on the repeated model games and two frozen forecasts. `constant` pools the whole Q4 schedule, `rival` holds just the opponent fixed, `group` also holds seat, deck and play order fixed, and `fixture` conditions on the exact deal. The first three use products over different shuffles, the last uses different plays of the same game. Gains are reductions moving down those levels. `star_excess` and `rematch_excess` subtract `rival` from the respective frozen losses. [All deletions](results/deal_risks_loo.csv) preserve both passes per fixture.
+
+### Two ways of ordering player targets
+
+[This stress test](LAYOUT.md) uses the Q1K action table. The candidate never receives the player's name. A separate wrapper uses the public player IDs to present the two player targets in a specified order. For new games keep `data/action_counts.csv` and the setup above. As elsewhere, use a fresh copy without the previous phase ledgers (`data/layout_*`) or training choice (`results/layout_choice.json`). The test checks the frozen choice before playing.
+
+```bash
+set -e
+./local.sh layout.py fit --smoke
+./local.sh layout.py test --smoke
+./local.sh layout.py fit --workers 8
+.venv/bin/python layout.py freeze
+sha256sum results/layout_choice.json
+# Preserve that file and the fit ledger before testing.
+./local.sh layout.py test --workers 8
+.venv/bin/python layout_scores.py
+```
+
+The [fit](data/layout_fit.csv) and [test](data/layout_test.csv) record A on the left and B on the right. In these two files `Q1K` identifies its imitation. `draw` specifies which player to put earlier, 0 for A and 1 for B. The `choices` counts include only active, pre-limit moves in the table seat. `offered` counts chances to choose either player. `b_earlier` counts menus with B before A in the engine's own ordering. `earlier` and `later` count chosen positions after the reorder, `own` and `opponent` their meanings. The two sums must agree. The same rules as the other menu controls apply to stalls. Only the table is capped.
+
+The [estimates](results/layout_contrasts.csv) use the imitation's perspective and even weighting of shuffles, roles, seats and rivals within each included group. `absolute` is B first minus A first. `relative` is opponent first minus self first. `opponent_minus_A` and `opponent_minus_B` compare opponent first with the indicated absolute convention. `low` and `high` allow any outcome for unresolved games. The `stop_` columns additionally allow any outcome on a cap. `adj_` gives the Bonferroni intervals on the four specified secondary comparisons. Blanks indicate inapplicable or undefined intervals. [Omissions](results/layout_loo.csv) drop a shuffle in all inputs. The [seat check](results/layout_swaps.csv) holds the same **relative** order on opposite seats, matching the stream and the pilot's deck and initiative. `length_diff` flags a change in turns, decisions or snapshot count. There is no separate game for a relabeling that has to give the same answer on every prompt.
+
+[Paired target opportunities](results/layout_exposure.csv) give one entry per group, seat, color and combination of exposure categories under the two orders. `no_offer` means the imitation never received both player targets, `other_action` that it always chose another action on these menus, `chose_player` that it selected either player at least once while both were available. `gained` and `lost` here are effects of **opponent first minus self first**. In [the absolute comparisons](results/layout_changes.csv) the sign convention is B first minus A first, which reverses that effect in B.
+
+### A single public feature and the most frequent action
+
+For a repeat of [the time-of-casting comparison](TIMING.md), start from the original tables, imitation games, [Raid fit](data/raid_fit.csv) and [test](data/raid_test.csv), with the original `results/raid_choices.csv` present. Only a new Q4 extraction needs the private Q4 recordings. The other steps can use the compact Q4 counts. Use an independent copy without prior `data/timing_games*` to collect new games. Existing `data/casting_*` counts are checked if present.
+
+```bash
+set -e
+# Optional on the original workstation only
+.venv/bin/python casting.py Q4 --workers 1
+# Recreate the Raid feature, checking each recovered game against its recorded fields
+./local.sh casting.py Raid --smoke --workers 4
+./local.sh casting.py Raid --workers 8
+./local.sh timing_games.py smoke --workers 8
+.venv/bin/python timing_games.py freeze
+sha256sum data/timing_games.json
+./local.sh timing_games.py play --workers 8
+.venv/bin/python timing_scores.py
+# Verify capped histories only after the complete comparison
+./local.sh timing_stops.py --replay --workers 10
+.venv/bin/python schedule.py
+.venv/bin/python panel_figures.py timing
+```
+
+[Q4 fit](data/casting_Q4_fit.csv) and [Raid fit](data/casting_Raid_fit.csv) give the split counts for multi-action menus offering a cast. `main` is one during the candidate's main phases with an empty stack. [Q4 test](data/casting_Q4_test.csv) and [Raid test](data/casting_Raid_test.csv) support the check of action prediction. Collapsing over the bit must reproduce the corresponding unsplit counts. [The simulator](timing_games.py) only reads the training files. The timing feature reuses the original distribution on all other menus and as a first fallback when a split has no training examples.
+
+[New games](data/timing_games.csv) put the candidate in A against the same script. `mode` plays the most frequent index and `timed` samples the distribution split on the new bit. `timed_mode` does both. The fourth arm, `sampled`, comes from the original control ledgers. All four use a lower-index tie break for any modal decisions. `draw` starts at zero. The [summary](results/timing_scores.csv) counts the choice to start casting, including cases later canceled. Its mean excludes stops and unresolved histories. The [contrasts](results/timing_changes.csv) subtract no timing from timing, or sampling from the mode, holding the other factor fixed. [All deletions](results/timing_loo.csv) and paired resampling use the original shuffles. Cells with an operational limit loss are preserved. The `stop_` columns include extreme assignments of any such loss to either side as an additional sensitivity.
+
+The [cap replay](timing_stops.py) is a diagnostic added after seeing the results. To reproduce the [summary](results/timing_stops.csv) using only the compact [counts](data/timing_stops.csv), run `.venv/bin/python timing_stops.py`. A full engine replay requires equality of each field in the original game record. It preserves every original score. Count only choices made by the imitation before the cap, skipping automatic moves. `pairs` counts a cast followed by a cancellation on the same turn, `longest` counts consecutive such pairs with the same card on one turn, and `run_5` counts histories reaching a streak of at least five. `last_turn` is the turn of the 256th charged choice. `unique_turns` counts turns with a charged choice. `passed` counts all charged passes, including those with no cast available. The engine can continue past that point for the terminal audit. Replays are excluded from [the schedule](results/schedule.csv).
+
 ### Winning opportunities in recorded losses
 
 On the original private recordings, `.venv/bin/python finish.py --extract` screens one Red player per nonpilot game using the rules in [FINISH.md](FINISH.md). `./local.sh finish_replay.py --smoke` checks a known targeted win in a separate game on 12020. `./local.sh finish_replay.py` checks the audited losses found by the screen. Use a checkout with both output ledgers absent for a new run. The analysis `.venv/bin/python finish.py` uses only the compact ledgers. As elsewhere, `role` is the **first** actor's role. The Red actor can be either seat. In the case ledger `offered` counts target menus after a matching damage source with no other stack item, `in_range` counts the subset with White at or below the damage amount, and the other decision fields describe the first such choice. `red_score` is the original Red actor's operational score. No change was ever made to a recorded match.
@@ -387,3 +472,5 @@ done
 The builder keeps complete paired prompts only in `private/life_sources/`. For each attempted deal the [public inventory](data/life_cases.csv) records seat and initiative (cell 0–3 for A/play, A/draw, B/play and B/draw), eligibility, identical decision numbers and indices, and normalized message digests. In the [eight continuations](data/life_branches.csv), `life` is White's starting life at the choice, `choice` the original target index. `win_now` records an immediate win. `survived` indicates play continued to the next turn. `red_win` covers either outcome since we attack with Fire Elemental on the extra turn. Response flags cover resolution and combat in the turn of the decision. The no-response group requires no further choice of a response besides passing for either player on **any** of the eight lines. The later attack exists for a terminal audit. These are constrained continuations.
 
 Each `life_<actor>.csv` records one answer per controller, deal, starting life, cue and menu order. `repeat` is a second copy of the ordinary prompt with the original order and sampling seed. `index` uses the option numbers **as presented**. When `swap=1` reverse the exchange of indices 0 and 4 to recover the original action. An invalid index earns zero in the first count and enters the upper bound on correctness. [Original-order totals and tests](results/life_primary.csv) use ordinary prompts only. [All conditions](results/life_counts.csv) and [single deletions](results/life_loo.csv) count pairs and individual answers separately. [Paired effects](results/life_effects.csv) use within-deal semantic switches. A blank bootstrap interval means no empirical variation. The same underlying deals supply each experimental condition.
+
+The later breakdown `.venv/bin/python life_targets.py` joins each commitment to the engine's verified line in `life_branches.csv`. In [the counts](results/life_targets.csv) `red` means the acting player, `own_creature` means Fire Elemental, and `upper` credits every unresolved choice as if it won. [For transitions](results/life_transitions.csv) `level` gives the layout (0 or 1) when changing life and the opponent's life (2 or 3) when changing layout or repeating. Transitions run from two to three, from ordinary layout to swapped, or from first scheduled replicate label to repeat. Dispatch order was randomized.
