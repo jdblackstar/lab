@@ -131,6 +131,10 @@ def rebuild(tmp, *, baseline=False):
             run("menu_agreement.py")
         if (work / "data/menu_games.csv").is_file():
             run("menu_scores.py")
+        if (work / "data/matched.csv").is_file():
+            run("deal_match.py")
+        if (work / "data/raid_test.csv").is_file():
+            run("positive.py")
         run("rival.py", "rebuild")
         run("difficulty.py", "results")
         run("fixed_roles.py")
