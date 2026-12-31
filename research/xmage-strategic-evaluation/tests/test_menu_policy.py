@@ -107,3 +107,105 @@ def test_protected_seed_ranges_and_duplicate_check():
         games.validate([rec, rec], complete=False)
     with pytest.raises(AssertionError):
         games.validate([dict(rec, score=0)], complete=False)
+
+
+def test_training_reconciles_with_script_only():
+    t = policy.tables()
+    assert {a: len(k) for a, k in t.items()} == {
+        "Q4": 88,
+        "Q1": 50,
+        "Phi": 142,
+        "Q1K": 91,
+    }
+    assert (
+        sum(sum(counts.values()) for table in t.values() for counts in table.values())
+        == 57080
+    )
+    keep = (1, ("no", "yes"))
+    assert t["Q4"][keep] == {0: 256} and t["Q1K"][keep] == {0: 256}
+    assert t["Q1"][keep] == {1: 1792}
+    assert t["Phi"][keep] == {0: 254, 1: 306}
+
+
+def test_paired_comparison_unit_and_censoring_bounds():
+    import numpy as np
+    import menu_scores as s
+    from scipy.stats import t
+    from common import block_weights
+
+    a = np.zeros((9, 4, 1))
+    a[:4] = 1
+    b = np.zeros((9, 4, 4))
+    b[:, 2:, 0] = 1
+    ca, cb = np.zeros_like(a), np.zeros_like(b, dtype=bool)
+    ca[0, 0] = 1
+    cb[0, 0, 0] = True
+    r, drop = s.compare(a, b, ca, cb, 0.05 / 6, block_weights(9, 200))
+    expected = np.r_[np.ones(4), np.zeros(5)] - 0.125
+    assert r["gap_red"] == pytest.approx(4 / 9 - 0.25)
+    assert r["difference"] == pytest.approx(expected.mean())
+    assert r["t_high"] == pytest.approx(
+        expected.mean() + t.ppf(1 - 0.025 / 6, 8) * expected.std(ddof=1) / 3
+    )
+    for j in range(9):
+        assert drop[j] == pytest.approx(np.delete(expected, j).mean())
+    assert r["worst"] == pytest.approx((16 - 1) / 36 - 19 / 144)
+    assert r["best"] == pytest.approx(expected.mean())
+    assert r["both_finished"] == 140
+    assert s.classify(-0.01, 0.07, 0.03) == "agreement"
+    assert s.classify(-0.26, -0.03, -0.14) == "gap"
+    assert s.classify(-0.09, 0.101, 0.01) == "inconclusive"
+    assert s.classify(np.nan, np.nan, 0.3) == "inconclusive"
+
+
+def test_leave_out_all_roles_and_draws_on_the_same_engine_seed():
+    import numpy as np
+    import menu_scores as s
+
+    table = np.zeros((6, 6, 4, 4))
+    table[0, :] = 1
+    table[1, 1, :, 2:] = 1
+    p = s.cross_fitted(table)
+    assert p[0, 0] == 0.5 / 81 and p[0, 1] == 8.5 / 81
+    assert p[1, 1] == 16.5 / 81 and p[4, 1] == 24.5 / 81
+    y = np.ones((6, 6, 4, 1))
+    stat = s.paired_gain(y, table, np.ones(6) / 2)
+    assert stat["real_over_half"] == stat["real_over_star"]
+    assert stat["real_over_half"]["gain"] == pytest.approx(0.25 - np.mean((1 - p) ** 2))
+
+
+def test_full_synthetic_control_without_loading_game_outcomes(monkeypatch, tmp_path):
+    import json
+    import menu_scores as s
+    from common import csv_rows
+    from shutil import copyfile
+
+    copyfile(s.OUT / "local_forecasts.json", tmp_path / "local_forecasts.json")
+    rows = [
+        dict(
+            left=a,
+            right=b,
+            seed=seed,
+            role=r,
+            draw=d,
+            score=int(d % 2 == 0),
+            stop="",
+            decisions=10,
+            a_calls=5,
+            b_calls=4,
+            a_fallback=1,
+            b_fallback=0,
+        )
+        for a, b, seed, r, d in games.plan()
+    ]
+    monkeypatch.setattr(s, "ledger", lambda: rows)
+    monkeypatch.setattr(s, "OUT", tmp_path)
+    s.main()
+    assert len(csv_rows(tmp_path / "menu_loo.csv")) == 2 * 128 + 6 * 48
+    assert len(csv_rows(tmp_path / "menu_brier.csv")) == 42
+    table = csv_rows(tmp_path / "menu_comparisons.csv")
+    assert len(table) == 8
+    assert all(
+        float(r["control"]) == (0.5 if r["group"] != "priority" else 1) for r in table
+    )
+    assert json.loads((tmp_path / "menu_controls.json").read_text())["actions"] == 71680

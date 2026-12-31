@@ -929,3 +929,7 @@ The separate engineering run completed at 04:39:44, 32 audits and 20,280 actions
 ### 04:42 · Check actual opportunities to finish
 
 An artificial, matched position identifies whether the model reacts to a board change. It cannot say whether a real game presents an equally clear decision. I added the [finishing check](FINISH.md) after reviewing those tactical results and the two-seat Q1K life totals. All model scores were already known. I will check the first Red decision with an apparently winning player target in every regular game and ask XMage to verify opportunities in audited losses that took a different first action. No extra model responses or scored games.
+
+### 04:43–04:46 · Control estimators and end-of-game checks
+
+Eight tests passed for [menu imitation](tests/test_menu_policy.py), including the complete analysis on an artificial set of control outcomes. The new engineering smoke on the [finishing check](finish_replay.py) used the earlier known hit on 12020, with the role in the original Q4 ledger. Q1K was in B playing first on Red. It chose White at decision 407. Both unmodified replay and the procedure paying and passing after that choice reproduced the audited Q1K win at decision 409, with White unable to act and falling from two life to zero. This is a positive check outside the sample of losses. Eleven synthetic tests passed, including mana, unforced replies, controls on both sides and counting a cancellation followed by a recast only once per game.
