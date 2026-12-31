@@ -49,3 +49,56 @@ def test_single_resolved_effect(spell, amount, cost, name):
         check(s={**states, i + 1: (3, (), (2, 7))}),
     ):
         assert not confirmed(ambiguous)
+
+
+def test_aggregate_life_losses_against_recorded_terminals():
+    from collections import Counter
+    from common import csv_rows, DATA, OUT
+    from damage import FILE, PHASES, summarize
+
+    rows = csv_rows(FILE)
+    assert len(rows) == 499 and all(r["both"] == "1" for r in rows)
+    assert summarize(rows) == [
+        {k: v if k == "phase" else int(v) for k, v in r.items()}
+        for r in csv_rows(OUT / "damage.csv")
+    ]
+    own = [r for r in rows if r["own"] == "1"]
+    assert len(own) == 202
+    definite = [
+        r
+        for r in own
+        if all(int(r[k]) for k in ("single", "stable", "passes", "cleared"))
+        and r["before_other"] == r["after_other"]
+        and int(r["before_self"]) - int(r["after_self"])
+        == 2 + (r["spell"] == "Lightning Strike")
+    ]
+    assert Counter(r["spell"] for r in definite) == {
+        "Viashino Pyromancer": 111,
+        "Shock": 61,
+        "Lightning Strike": 18,
+    }
+    assert len({(r["phase"], r["seed"], r["role"]) for r in definite}) == 117
+    assert sum(int(r["before_self"]) - int(r["after_self"]) for r in definite) == 398
+    (example,) = [
+        r
+        for r in definite
+        if r["phase"] == "seatBK"
+        and r["role"] == "3"
+        and r["seed"] == "12040"
+        and r["decision"] == "72"
+    ]
+    assert [
+        int(example[k])
+        for k in ("turn", "before_self", "after_self", "before_other", "after_other")
+    ] == [4, 20, 18, 19, 19]
+    lethal = [r for r in definite if int(r["after_self"]) <= 0]
+    assert sorted(int(r["seed"]) for r in lethal) == [12007, 12030, 12036]
+    for r in lethal:
+        assert PHASES[r["phase"]] == 0
+        (game,) = [
+            a
+            for a in csv_rows(DATA / (r["phase"] + ".csv"))
+            if a["seed"] == r["seed"] and a["role"] == r["role"]
+        ]
+        assert game["left"] == "Q1K" and game["score"] == "0" and game["audit"] == "1"
+        assert int(game["decisions"]) == int(r["decision"]) + int(r["mana"]) + 2
