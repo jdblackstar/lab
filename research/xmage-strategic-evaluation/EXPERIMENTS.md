@@ -855,3 +855,17 @@ Ran two disjoint engine checks, 99071 and 99072, using [the paired source builde
 ### 23:54–23:55 · How difficult is a 50–50 reference to beat?
 
 Extended the [roster sensitivity](results/local_rosters.csv) to removing Phi alone, separate role predictions, refitted intervals and extreme assignments to all stops. The gain over .50 after removing Q1 was .04836 [joint .02962, .06442], but the worst assignment of 80 stops makes the loss .26053. Removing Phi alone left loss .16998. For Q4–Q1K the best possible constant forecast on the measured sample gives .24997. A script-only role control gave .22446, player role profiles .22571. Each gain over a coin has a joint interval spanning zero. Predictions of a **particular game** and a **balanced pairing** have different limits. A direct calculation from the raw scored cells independently matched the 16 rows on losses, finish subsets, caps and hindsight optima.
+
+### 23:55–23:56 · Opposite seat in the practice cases
+
+A third disjoint tactical smoke on 99073 passed on all eight committed targets, with Red in A. The first two had Red in B. Across the three engineering deals all 24 continuations matched the specified combat outcome. All remain outside the research sample.
+
+## December 31, 2026 · UTC
+
+### 00:17–00:18 · Two damage menus interrupted the second Q4–Phi forward pass
+
+The run starting December 30 at 22:33:55 returned at 00:17:56 with 160 indexed cells, 158 valid, 22 input stops and two technical failures. It made 19,418 successful requests over 6,233 runner seconds, 6,241 elapsed. In addition to 12016, 12028 as Red on the draw reached a second allocation menu at action 705, with 165 choices and a 27,444-character action list. The Q4 log records rejected requests of 62,388 and 18,703 tokens for a 16,384-token context. The server gives no explicit game IDs. Started `--resume` at 00:18:26 on the two failed cells with unchanged settings, preserving the caps.
+
+### 00:20–00:21 · Complete second forward game set against Phi
+
+Resume ended 00:20:24. Runner duration 111 seconds, 118 elapsed on resume and 6,389 including the break between attempts. [The 160 scored games](data/seatA2P.csv) contain 138 finishes and 22 stops, nine Q4 and 13 Phi. Q4 won 131/160, after 114 on the first draw in this orientation. [The two interruptions](data/seatA2P_interrupted.csv) add 256 successful replies with two unanswered questions and no terminal engine result. Cumulative across attempts 19,675 responses with zero invalids. All prior valid games retained. Logical bytes 13,488,623,962. Scored ledger SHA-256 `9a5cb5a59b420a1deb5b6f1e70a922d8697eedada7b5456e16dea4ffb6284283`. The last Q4–Q1K forward repeat began at 00:20:50.
