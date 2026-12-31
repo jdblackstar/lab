@@ -747,3 +747,51 @@ def test_self_target_counts_match_each_side_and_draw():
                 == int(row[col + "_wins"])
             )
             assert sum(int(r[col + "_other"]) for r in red) == int(row[col + "_other"])
+
+
+def test_balanced_rival_rematch_from_raw_games():
+    from scipy.stats import ttest_1samp
+    from common import DATA
+
+    rows = matching(r"^\| Q[41]K?–(?:Q1K|Phi) \| \d+ \| \d+ \| \.")
+    report = json.loads((OUT / "rival.json").read_text())
+    frozen = json.loads((OUT / "rival_forecasts.json").read_text())
+    pairs = [("targetBaseK", "seatBK"), ("targetBaseP", "seatBP"), ("rivalA", "rivalB")]
+    assert len(rows) == len(pairs)
+    points = np.empty((3, 32, 2, 4))
+    for j, (stages, summary) in enumerate(zip(pairs, rows, strict=True)):
+        first, a, b, score, stops = [s.strip() for s in summary]
+        total = 0
+        for side, stage in enumerate(stages):
+            games = [
+                r for r in csv_rows(DATA / f"{stage}.csv") if int(r["seed"]) <= 12032
+            ]
+            assert len(games) == 128
+            assert all(
+                r["right" if side else "left"] == first.split("–")[0] for r in games
+            )
+            assert [(int(x["seed"]), int(x["role"])) for x in games] == [
+                (s, r) for s in range(12001, 12033) for r in range(4)
+            ]
+            x = np.array([int(r["score"]) ^ side for r in games]).reshape(32, 4)
+            assert int([a, b][side]) == x.sum()
+            total += sum(int(r["forfeit"]) for r in games)
+            points[j, :, side] = x
+        assert abs(float(score) - points[j].mean()) <= 0.000500001
+        assert int(stops) == total
+    gap = (points[1] - points[2]).mean((1, 2))
+    np.testing.assert_allclose(
+        report["primary"]["t95"], ttest_1samp(gap, 0).confidence_interval()
+    )
+    for k in ["script", "phi", "rematch"]:
+        q = np.atleast_1d(frozen[k])[0]
+        brier = np.mean((points[0] - q) ** 2)
+        log = -np.mean(points[0] * np.log(q) + (1 - points[0]) * np.log1p(-q))
+        np.testing.assert_allclose(
+            [brier, log], report["brier_log"][k][0], atol=1e-12, rtol=0
+        )
+    for r in csv_rows(OUT / "rival_loo.csv"):
+        assert (
+            abs(float(r["gap"]) - np.delete(gap, int(r["omitted"]) - 12001).mean())
+            < 1e-12
+        )
