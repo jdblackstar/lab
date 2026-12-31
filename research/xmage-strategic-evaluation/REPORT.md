@@ -393,6 +393,8 @@ How often do we see this? A [post hoc screen](FINISH.md) covered all 5,120 nonpi
 
 In [197 model games on 97 distinct shuffles](data/finish_cases.csv), Red picked White 66 times. All 66 ended in wins. Red instead targeted its own permanent 88 times, itself eight times and a White permanent ten times. It canceled 25 times. A cancellation can be followed by another cast. Pyromancer here offers just the two players. The other spells can hit creatures. Q4 was the only model to select the opposing player on any of those **151** first opportunities. The script always aims at the opponent when legal. That rule solves this test and fails every defensive position above.
 
+**Does the same behavior appear in the stronger archive?** We [checked all 16 Red games](data/target_scope.csv) among the 32 re-audited v5 Claude recordings with medium effort, including both play orders. Over all damage menus passing the same filter at **any** life, Haiku chose White 18 times and a White permanent nine times. Sonnet chose White 15 times and a White permanent eight times. No self-targets, hits on friendly permanents or cancellations among these 50 choices. All three first in-range decisions had creature targets available, yet the models aimed at White all three times. On the same script, deck and seat in local calibration, Q4 also chose White three times out of three and Q1K zero times out of seven. The behavior seen locally is avoidable. Four shared shuffles in the archive, different settings, different plays and three in-range decisions cannot tell us how well stronger players judge such a position in general. These are separate recordings from the historical 400.
+
 An apparent finish can still require mana or permit a response. We [replayed all 15 audited losses](data/finish_replays.csv) with a missed first opportunity. We first required the original outcome and decision count, matching the public conditions and ordered choices throughout. All 15 matched. After the change, require a win immediately on resolution with the expected damage, in the same turn, after paying and passing. **Nine** had such a win with no White move except pass. Six failed our additional requirement that the spell remain the only item on the stack.
 
 Would we find the same problem by inspecting only losses? We repeated the strict check on all [108 wins](data/finish_wins.csv) with a different first choice. It proved **41 earlier wins**, below my prediction of more than 54. All 108 controls reproduced. The other 67 stopped during resolution.
@@ -875,6 +877,27 @@ A post hoc [recording check](aim.py) linked menu decisions to the previous cast 
 Could the two controllers simply have reached different menus? In the earlier [paired probe](data/aim_probe.csv), there were **100 identical damage decisions** across 54 shuffles. In the usual order, integer answers aimed at the caster's side on 20 and labels on three, +17 pp [8.7, 26.2] by paired seed bootstrap. Eighteen changed to that side and one changed away. Of those 18, nine replaced a cancellation and nine replaced a choice of the opposing player. So even among positions where both decoders actually chose a target, they sometimes aimed at opposite sides.
 
 This is a plausible cost of preventing a stall. It is specific to the action interface and sample. The probe conditions on previously visited Q4 positions and only the first eligible menu in each completed game. Targets need not resolve, and unusual choices can be tactical. White's other spells also changed targets. The evidence connects format to decisions. It does not identify how many games a corrected target would have saved.
+
+**When did Q4T ever hit White?** A later investigation separated menus offering the two players and cancel from menus also offering at least one creature. Against the script the [three-source screen](data/target_scope.csv) found 298/358 choices of White in the first group and **0/523** in the second. Q4 chose White 331/348 and 128/688 times respectively. The screen includes Pyromancer and requires a single item on the stack. Returning to the original cast-adjacency rule for Shock and Lightning Strike in this section gives slightly different denominators. It lets us check the result independently on each of the two peer panels. We already knew the totals across menu sizes and the results for first opportunities in range.
+
+| Opponent | Q4T aimed at White, players only | Q4T aimed at White, creatures also legal | Q4 aimed at White, creatures also legal |
+|---|---:|---:|---:|
+| Script | 79/129 | 0/532 | 128/694 |
+| Q1K | 35/54 | 0/123 | 58/171 |
+| Phi | 27/42 | 0/183 | 65/192 |
+
+Across 365 games, **0/838** is striking. Was the option even available? We [reconstructed every allowed answer](aim_index.py) on 2,342 menus in both arms from the original prompts, matching decisions to local receipts. All 11,067 literal alternatives mapped to the correct index in both the adapter and XMage's parser. Q4T chose index 0 on 688/838 (82%), below my prediction of 90% on each peer. White had index 2 on 316 menus. Q4T selected index 2 on 31 other menus with creatures available, each time for a different kind of target. So neither an exclusive preference for zero nor a ban on that digit fits. These checks establish which replies the software could accept. They leave the model's probabilities and any sampling filters unobserved. [Counts](results/aim_indices.csv) · [Menu order and choice](data/aim_indices.csv)
+
+**Change two other lines.** In the [earlier randomized probe](CANCEL.md), 66 positions on 46 shuffles offered at least one creature. Swapping the first creature with cancel left **both players’ displayed lines and numbers identical** and preserved all legal actions. In the integer condition even the response grammar stayed identical. Only the two other menu entries changed places. The counts of choices aimed at White were as follows.
+
+| Output requested | Usual order | First creature swapped with cancel | Switched to White | Switched away |
+|---|---:|---:|---:|---:|
+| Label then number | 15/66 | 51/66 | 36 | 0 |
+| Number alone | 0/66 | 43/66 | 43 | 0 |
+
+This [post hoc split](results/aim_fixed.csv) conditions on menu size, with the same inputs, spells and sampling seed in each pair. [Verified positions](data/aim_positions.csv) confirm the opposing player never moved. Changing the presentation of **other actions** can change a player's apparent preference for direct damage. There is no answer key for which move is best in these 66 positions.
+
+<!-- life -->
 
 ## 8. Power and cost
 

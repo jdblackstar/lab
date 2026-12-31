@@ -374,6 +374,14 @@ In our [screen](data/finish_cases.csv), 189 opportunities for model players had 
 
 The difference is large because we selected positions where Red already had a promising finish. The easy inference error is to look at 92% and conclude that the player can find that finish. Even in a game with a single winner, many different sequences can give that result. To evaluate this decision, we need to know which alternatives the rules actually permit and what replies are available. A rule that always targets White can ace this check and lose every [defensive example](#a-positive-control-for-skill).
 
+### Did we change the action the player wanted?
+
+Take one of the [66 menus with a creature](data/aim_positions.csv). The opposing player stays on the same line with the same name and number. Swap the first creature with cancel. All answers are still legal and, in the integer condition, even the response grammar is unchanged. A policy looking only for a specific name and emitting its number should continue doing that.
+
+On these **same** inputs Q4's integer replies selected White in zero cases originally and [43 after the swap](results/aim_fixed.csv). The remaining 23 still chose something else. None could change away from White because none started there. With labels the changes were 36 toward White and zero away. Why count both directions? Moving from 15 to 51 could also mean 40 switched toward White and four switched away. The marginal counts would be identical but the consistency of answers on individual cases would differ.
+
+This also tells you where to look for an implementation bug. The controller never chose White on 838 in-game Shock or Lightning Strike prompts with a creature available. Before attributing that to preferences, trace each possible output through the exact formatter and parser. Check the original request digest, index order, legal actions and the actual response. Look for the same digit in a different role. Those [checks](aim_index.py) passed. The swapped prompts go further by demonstrating that the model can choose the same option when only other lines change. How often it would choose well after the swap requires a separate answer key.
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.
