@@ -18,10 +18,14 @@ def projection(o, side):
     return project(o, side, normalize=True)
 
 
-def resolve(session, path, r, side, steps):
+def resolve(session, path, r, side, steps, *, prowess=False):
     n, turn = int(r["decision"]), int(r["turn"])
     red, white = SEATS[side], SEATS[1 - side]
     out = dict(status="prefix", actions=0, audit=0, forced="", mana=0, after="")
+    if prowess:
+        from finish_triggers import outstanding
+
+        out["triggers"] = 0
     for i in range(1, n + 1):
         m = session.receive()
         if m["type"] == "result":
@@ -43,6 +47,7 @@ def resolve(session, path, r, side, steps):
         out["actions"] = i
     out.update(status="resolution", forced=1)
     passed = []
+    pairs = 1
     while True:
         m = session.receive()
         if m["type"] == "result":
@@ -59,7 +64,7 @@ def resolve(session, path, r, side, steps):
             out["after"] = final[white]
             winner = [p["name"] for p in m["players"] if p["won"]]
             if (
-                len(passed) == 2
+                len(passed) == 2 * pairs
                 and set(passed) == set(SEATS)
                 and winner == [red]
                 and last["turn"] == turn
@@ -71,10 +76,17 @@ def resolve(session, path, r, side, steps):
                 out["status"] = "other_result"
             return out
         o = m["observation"]
+        depth = (
+            outstanding(o, r["spell"])
+            if prowess
+            else 0
+            if lone(o, r["spell"])
+            else None
+        )
         if (
             o["view"]["turn"] != turn
-            or not lone(o, r["spell"])
-            or len(passed) >= 2
+            or depth is None
+            or len(passed) >= 2 * pairs
             or projection(o, side)[1] != steps[n - 1][0][1]
         ):
             return out
@@ -82,9 +94,19 @@ def resolve(session, path, r, side, steps):
         mana = [a["index"] for a in opts if a["kind"] == "mana"]
         passes = [a["index"] for a in opts if a["kind"] == "pass"]
         if mana and o["player"] == red and not passed and out["mana"] < 2:
+            if depth:
+                return out
             idx = mana[0]
             out["mana"] += 1
         elif len(passes) == 1:
+            if prowess:
+                if not passed:
+                    out["triggers"] = depth
+                    pairs = depth + 1
+                if depth != pairs - 1 - len(passed) // 2:
+                    return out
+                if len(passed) % 2 and passed[-1] == o["player"]:
+                    return out
             passed.append(o["player"])
             if o["player"] == white and len(opts) > 1:
                 out["forced"] = 0
@@ -95,7 +117,7 @@ def resolve(session, path, r, side, steps):
         out["actions"] += 1
 
 
-def play(job):
+def play(job, *, prowess=False):
     r, total, side, folder = job
     phase, seed, role = key(r)
     assert side == int(role < 2)
@@ -121,7 +143,7 @@ def play(job):
             try:
                 if control:
                     return execute(session, path, steps, side, normalize=True)
-                return resolve(session, path, r, side, steps)
+                return resolve(session, path, r, side, steps, prowess=prowess)
             finally:
                 session.close()
 
@@ -136,6 +158,8 @@ def play(job):
         if valid
         else dict(status="control", actions=0, audit=0, forced="", mana=0, after="")
     )
+    if prowess:
+        outcome.setdefault("triggers", "")
     return dict(
         phase=phase,
         seed=seed,

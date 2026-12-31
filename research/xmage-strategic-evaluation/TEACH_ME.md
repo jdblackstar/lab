@@ -353,6 +353,14 @@ $$
 
 **Play a game.** Drawing independently at each decision discards temporal dependence. A player might cancel a cast in some positions but always choose a target in others. A draw from a table could break a loop by chance or create one where there was none. As soon as the actions differ, the two players can visit different states. This is why we [played the tables](MENU_ONLY.md) in fresh engine instances instead of treating [action agreement](results/menu_agreement.csv) as an estimate of win rate.
 
+### A comparison that changes sign
+
+Q4 chose the opposing player on **25/68 = 36.8%** of its first in-range Shock or Lightning Strike menus. On the [first comparable spell](data/reach.csv) with the opponent at least four life out of range, Q4 chose that player **710/1,221 = 58.1%** of the time. Should we conclude that the prospect of winning made Q4 play worse?
+
+Look at the options. In the second sample, 501 menus were just the two players and cancel. Q4 chose White 471 times on those easy menus. In the first sample, **zero** menus had that form. Even just removing these 501 from the second sample changes its rate to 239/720 = 33.2%. The direction reverses.
+
+To go further, take one in-range case at a time. Match the spell, seat, menu types and player positions on other shuffles. Give each case equal weight, even if it has hundreds of possible matches. [On the 64 cases](results/reach.csv) with both nearby and distant comparisons the rates are 39.1% in range, 46.3% just outside and 23.6% farther away. Choosing the comparison changes the story. We adjusted for the options but still have different turns, labels and opponents. To isolate a response to life itself we would need to vary life in otherwise matched positions.
+
 ## 7. Put an objective behind the leaderboard
 
 Consider choosing between A and B. If A leads by a against the script and B leads by b against an alternate population, the score gap for A when the script gets weight w is $wa-(1-w)b$. It vanishes at $w=b/(a+b)$ when both gaps are positive. This is a policy decision about traffic mix. A reference-dependent ranking reversal does not require A and B to participate in a majority cycle.

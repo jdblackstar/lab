@@ -145,3 +145,102 @@ def test_folders_include_late_blocks(monkeypatch, tmp_path):
         )
     monkeypatch.setattr(finish, "retained_folders", lambda root: [root / "g"])
     assert [k for k, _ in finish.folders(phase)] == [(phase, 6001, 2), (phase, 6033, 2)]
+
+
+def effect():
+    return dict(
+        name="Ability",
+        sourceCard={"name": "Monastery Swiftspear"},
+        abilityType="TRIGGERED_NONMANA",
+        targets=[],
+        rules=["Prowess (when you cast a noncreature spell)"],
+    )
+
+
+def test_only_matching_prowess_abilities_are_admitted():
+    from finish_triggers import outstanding
+
+    q = move()
+    assert outstanding(q, "Shock") == 0
+    assert outstanding(q, "Lightning Strike") is None
+    for n in range(1, 6):
+        q["view"]["stack"] = {
+            **{str(i): effect() for i in range(n)},
+            "card": {"name": "Shock"},
+        }
+        assert outstanding(q, "Shock") == (n if n <= 4 else None)
+    for key, value in (
+        ("name", "Different"),
+        ("sourceCard", dict(name="Other")),
+        ("targets", ["other"]),
+        ("abilityType", "ACTIVATED"),
+        ("rules", ["Protection"]),
+    ):
+        q["view"]["stack"] = {
+            "ability": dict(effect(), **{key: value}),
+            "card": {"name": "Shock"},
+        }
+        assert outstanding(q, "Shock") is None
+    q["view"]["stack"] = {"card": {"name": "Shock"}, "ability": effect()}
+    assert outstanding(q, "Shock") is None
+
+
+@pytest.mark.parametrize("side", [0, 1])
+@pytest.mark.parametrize("n", [1, 2, 4])
+def test_extra_passes_are_exact_and_opponent_responses_remain_visible(
+    side, n, tmp_path, monkeypatch
+):
+    q = move(side)
+    steps = [(projection(q, side), side)]
+    case = dict(
+        decision=1, turn=7, spell="Shock", white_index=1 - side, choice="red", life=2
+    )
+    seq = [q, dict(q, decision=2, actions=[dict(kind="mana", index=0, label="mana")])]
+    for depth in reversed(range(n + 1)):
+        for actor in [side, 1 - side]:
+            obs = deepcopy(q)
+            obs.update(
+                player=SEATS[actor],
+                decision=len(seq) + 1,
+                actions=[dict(kind="pass", index=0, label="pass")],
+            )
+            obs["view"]["stack"] = {
+                **{str(i): effect() for i in range(depth)},
+                **q["view"]["stack"],
+            }
+            seq.append(obs)
+    win = SEATS[side]
+    end = dict(
+        type="result",
+        decisions=len(seq),
+        players=[dict(name=p, won=p == win) for p in SEATS],
+    )
+    state = deepcopy(q["view"])
+    state["players"][1 - side]["life"] = 0
+    (tmp_path / "internal").mkdir()
+    (tmp_path / "internal/states.jsonl").write_text(json.dumps(state) + "\n")
+    monkeypatch.setattr(
+        replay, "verify", lambda path: dict(privacy_passed=True, decisions=len(seq))
+    )
+
+    def run(extra=True):
+        it = iter([dict(type="decision", observation=o) for o in seq] + [end])
+        m = SimpleNamespace(
+            process=SimpleNamespace(wait=lambda timeout: 0),
+            receive=it.__next__,
+            send=lambda obs, idx: None,
+        )
+        return replay.resolve(m, tmp_path, case, side, steps, prowess=extra)
+
+    assert run(False)["status"] == "resolution"
+    result = run()
+    assert (result["triggers"], result["status"], result["actions"]) == (
+        n,
+        "forced",
+        len(seq),
+    )
+    seq[3]["actions"].append(dict(kind="cast", index=1, label="cast"))
+    assert run()["status"] == "voluntary"
+    # The next pair has to see one fewer trigger.
+    seq[4]["view"]["stack"] = seq[2]["view"]["stack"]
+    assert run()["status"] == "resolution"

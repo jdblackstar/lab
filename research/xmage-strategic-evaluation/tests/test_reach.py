@@ -121,3 +121,15 @@ def test_common_cases_and_influence_of_every_shuffle():
             clean = [x for x in csv_rows(reach.FILE) if x["seed"] != k]
             (z,) = [s for s in reach.summarize(clean)[1] if s["arm"] == arm]
             assert isclose(float(b["gap"]), z["gap"])
+
+
+def test_tutorial_change_in_menu_composition():
+    from common import csv_rows
+
+    rows = csv_rows(reach.FILE)
+    far = [r for r in rows if r["group"] == "far"]
+    three = [r for r in far if len(r["kinds"].split()) == 3]
+    assert {r["kinds"] for r in three} == {"target target cancel"}
+    assert all(len(r["kinds"].split()) > 3 for r in rows if r["group"] == "lethal")
+    assert (len(far), len(three)) == (1221, 501)
+    assert [sum(r["choice"] == "white" for r in x) for x in (far, three)] == [710, 471]

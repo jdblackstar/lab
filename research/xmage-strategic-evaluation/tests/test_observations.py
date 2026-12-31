@@ -243,3 +243,35 @@ def test_complete_recheck_of_all_single_hit_changes():
         "projection": 1,
         "exhausted": 72,
     }
+
+
+def test_same_winner_earlier_finish():
+    from statistics import median
+
+    exp = {
+        decision(r): r
+        for r in csv_rows(DATA / "finish_cases.csv")
+        if r["choice"] not in ("", "white") and r["audit"] == r["red_score"] == "1"
+    }
+    checks = csv_rows(DATA / "finish_wins.csv")
+    assert len(checks) == len(exp) == 108 and set(map(decision, checks)) == exp.keys()
+    assert all(
+        r["control"] == "terminal" and r["control_score"] == r["control_audit"] == "1"
+        for r in checks
+    )
+    assert Counter(r["status"] for r in checks) == {"resolution": 67, "forced": 41}
+    strict = [r for r in checks if r["status"] == "forced"]
+    assert len({r["seed"] for r in strict}) == 36
+    assert Counter(exp[decision(r)]["choice"] for r in strict) == {
+        "red": 4,
+        "cancel": 8,
+        "red_field": 26,
+        "white_field": 3,
+    }
+    d = [int(r["control_actions"]) - int(r["actions"]) for r in strict]
+    assert (sum(d), min(d), median(d), max(d)) == (1978, 2, 16, 418)
+    long = strict[d.index(max(d))]
+    assert decision(long) == ("formatB", 8200, 3, 384)
+    assert (
+        long["actions"] == "388" and exp[decision(long)]["spell"] == "Lightning Strike"
+    )
