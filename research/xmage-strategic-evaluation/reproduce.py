@@ -112,6 +112,8 @@ def rebuild(tmp, *, baseline=False):
             run("redirect.py", "--normalize")
         if (work / "data/finish_replays.csv").is_file():
             run("finish.py")
+        if (work / "data/target_scope.csv").is_file():
+            run("target_scope.py")
         if (work / "data/finish_triggers.csv").is_file():
             run("finish_triggers.py")
             run("finish_effect.py")

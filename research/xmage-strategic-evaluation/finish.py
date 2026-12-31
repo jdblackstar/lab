@@ -82,7 +82,7 @@ def category(o, a, side):
     return "red_field" if owner == SEATS[side] else "white_field"
 
 
-def scan(folder, side, model):
+def scan(folder, side, model, *, choices=None):
     dispatched = set()
     if model:
         with (folder / "model-prompts.jsonl").open() as f:
@@ -108,6 +108,12 @@ def scan(folder, side, model):
             assert not model or r["decision"] in dispatched
             offered += 1
             spell, hp, idx = q
+            if choices is not None:
+                targets = sum(a["kind"] == "target" for a in o["actions"])
+                assert targets >= 2
+                choices.append(
+                    (targets > 2, category(o, a, side), 1 <= hp <= DAMAGE[spell])
+                )
             if 1 <= hp <= DAMAGE[spell]:
                 hits += 1
                 if hits == 1:

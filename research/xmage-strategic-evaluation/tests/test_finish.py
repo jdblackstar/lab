@@ -128,9 +128,37 @@ def test_first_only_even_if_cancel_and_recast(tmp_path):
             json.dumps(dict(decision=i, player=SEATS[0])) + "\n" for i in (1, 2, 3, 4)
         )
     )
-    observed = finish.scan(tmp_path, 0, True)
+    choices = []
+    observed = finish.scan(tmp_path, 0, True, choices=choices)
+    assert choices == [(False, "cancel", True), (False, "white", True)]
+    assert observed == finish.scan(tmp_path, 0, True)
     assert observed["in_range"] == observed["offered"] == 2
     assert observed["decision"] == 2 and observed["choice"] == "cancel"
+
+
+def test_first_in_range_selection_precedes_menu_filter():
+    from target_scope import summarize
+
+    summary = list(
+        summarize(
+            "phase",
+            [
+                [],
+                [(True, "cancel", True), (False, "white", True)],
+                [
+                    (False, "red", False),
+                    (False, "red", False),
+                    (True, "white_field", True),
+                ],
+            ],
+        )
+    )
+    all_rows, players, _, first, players_first, other_first = summary
+    assert all_rows["games"] == 3 and all_rows["reached"] == 2
+    assert players["red"] == 2 and players["games_red"] == 1
+    assert first["reached"] == 2 and first["white"] == 0
+    assert players_first["decisions"] == 0
+    assert other_first["cancel"] == other_first["white_field"] == 1
 
 
 def test_folders_include_late_blocks(monkeypatch, tmp_path):
