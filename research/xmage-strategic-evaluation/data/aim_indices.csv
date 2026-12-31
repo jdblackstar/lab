@@ -1,0 +1,2343 @@
+phase,seed,role,decision,order,index,answers
+formatB,8101,2,7,self other cancel,1,3
+formatB,8101,2,103,other_field own_field self other cancel,3,5
+formatB,8101,2,407,other_field self other cancel,2,4
+formatB,8101,3,28,other_field self other cancel,0,4
+formatB,8101,3,64,self other cancel,1,3
+formatB,8101,3,343,other_field other_field other_field other_field self other cancel,6,7
+formatB,8101,3,347,other_field other_field other_field other_field self other cancel,5,7
+formatB,8102,2,167,other_field self other cancel,2,4
+formatB,8102,2,235,other_field self other cancel,3,4
+formatB,8102,2,237,other_field self other cancel,2,4
+formatB,8102,2,289,other_field other_field self other cancel,1,5
+formatB,8102,3,134,other_field own_field self other cancel,3,5
+formatB,8102,3,202,other_field self other cancel,1,4
+formatB,8102,3,253,other_field self other cancel,2,4
+formatB,8103,2,7,self other cancel,1,3
+formatB,8103,2,46,self other cancel,1,3
+formatB,8103,2,175,self other cancel,1,3
+formatB,8103,3,26,self other cancel,1,3
+formatB,8103,3,63,self other cancel,1,3
+formatB,8103,3,198,other_field self other cancel,0,4
+formatB,8104,2,43,self other cancel,1,3
+formatB,8104,2,80,other_field self other cancel,3,4
+formatB,8104,2,82,other_field self other cancel,3,4
+formatB,8104,2,84,other_field self other cancel,0,4
+formatB,8104,2,95,self other cancel,1,3
+formatB,8104,3,55,self other cancel,1,3
+formatB,8104,3,102,other_field self other cancel,0,4
+formatB,8104,3,144,self other cancel,1,3
+formatB,8105,2,7,self other cancel,1,3
+formatB,8105,2,46,self other cancel,1,3
+formatB,8105,2,91,self other cancel,2,3
+formatB,8105,2,93,self other cancel,1,3
+formatB,8105,2,337,other_field other_field self other cancel,1,5
+formatB,8105,2,450,own_field other_field other_field self other cancel,0,6
+formatB,8105,2,742,other_field own_field other_field self other cancel,1,6
+formatB,8105,3,26,self other cancel,1,3
+formatB,8105,3,60,self other cancel,1,3
+formatB,8105,3,98,self other cancel,1,3
+formatB,8105,3,299,other_field self other cancel,3,4
+formatB,8105,3,301,other_field self other cancel,3,4
+formatB,8105,3,305,other_field self other cancel,3,4
+formatB,8105,3,307,other_field self other cancel,0,4
+formatB,8105,3,411,own_field other_field other_field self other cancel,1,6
+formatB,8106,2,7,self other cancel,1,3
+formatB,8106,2,46,self other cancel,1,3
+formatB,8106,2,265,other_field other_field self other cancel,3,5
+formatB,8106,3,24,self other cancel,1,3
+formatB,8106,3,70,other_field self other cancel,3,4
+formatB,8106,3,74,other_field self other cancel,0,4
+formatB,8106,3,230,own_field other_field self other cancel,1,5
+formatB,8107,2,51,own_field self other cancel,3,4
+formatB,8107,2,53,own_field self other cancel,3,4
+formatB,8107,2,55,own_field self other cancel,3,4
+formatB,8107,2,57,own_field self other cancel,3,4
+formatB,8107,2,59,own_field self other cancel,0,4
+formatB,8107,3,65,other_field self other cancel,3,4
+formatB,8107,3,67,other_field self other cancel,3,4
+formatB,8107,3,69,other_field self other cancel,3,4
+formatB,8107,3,71,other_field self other cancel,0,4
+formatB,8107,3,588,own_field other_field own_field other_field self other cancel,0,7
+formatB,8108,2,7,self other cancel,1,3
+formatB,8108,2,146,other_field other_field self other cancel,1,5
+formatB,8108,2,383,own_field self other cancel,3,4
+formatB,8108,2,385,own_field self other cancel,3,4
+formatB,8108,2,387,own_field self other cancel,0,4
+formatB,8108,2,546,own_field other_field self other cancel,0,5
+formatB,8108,3,24,self other cancel,1,3
+formatB,8108,3,125,other_field self other cancel,0,4
+formatB,8108,3,392,own_field own_field other_field self other cancel,0,6
+formatB,8109,2,7,self other cancel,1,3
+formatB,8109,2,46,self other cancel,1,3
+formatB,8109,3,24,self other cancel,1,3
+formatB,8109,3,63,self other cancel,1,3
+formatB,8109,3,785,other_field other_field own_field self other cancel,2,6
+formatB,8110,2,45,other_field self other cancel,0,4
+formatB,8110,2,90,other_field other_field self other cancel,0,5
+formatB,8110,2,194,other_field self other cancel,2,4
+formatB,8110,3,71,other_field other_field self other cancel,0,5
+formatB,8110,3,112,other_field self other cancel,0,4
+formatB,8110,3,173,other_field self other cancel,3,4
+formatB,8110,3,175,other_field self other cancel,0,4
+formatB,8110,3,639,other_field own_field self other cancel,3,5
+formatB,8111,3,76,other_field self other cancel,2,4
+formatB,8111,3,668,own_field own_field other_field self other cancel,4,6
+formatB,8112,2,7,self other cancel,1,3
+formatB,8112,2,144,other_field other_field other_field self other cancel,2,6
+formatB,8112,3,28,other_field self other cancel,0,4
+formatB,8112,3,112,other_field other_field self other cancel,1,5
+formatB,8113,2,439,own_field own_field other_field other_field other_field other_field self other cancel,0,9
+formatB,8113,3,437,own_field own_field own_field other_field other_field own_field other_field other_field other_field self other cancel,0,12
+formatB,8114,2,145,other_field own_field self other cancel,4,5
+formatB,8114,2,147,other_field own_field self other cancel,0,5
+formatB,8114,2,310,own_field other_field self other cancel,1,5
+formatB,8114,2,401,own_field self other cancel,3,4
+formatB,8114,2,403,own_field self other cancel,3,4
+formatB,8114,2,405,own_field self other cancel,3,4
+formatB,8114,2,407,own_field self other cancel,0,4
+formatB,8114,2,560,other_field self other cancel,0,4
+formatB,8114,3,289,other_field other_field other_field own_field self other cancel,0,7
+formatB,8114,3,391,other_field other_field self other cancel,0,5
+formatB,8114,3,548,other_field other_field self other cancel,0,5
+formatB,8115,2,498,other_field own_field own_field self other cancel,4,6
+formatB,8115,3,536,own_field other_field own_field other_field self other cancel,5,7
+formatB,8116,2,57,other_field own_field self other cancel,0,5
+formatB,8116,2,108,other_field own_field other_field self other cancel,3,6
+formatB,8116,2,280,other_field own_field self other cancel,0,5
+formatB,8116,2,547,own_field own_field other_field self other cancel,4,6
+formatB,8116,3,82,other_field own_field other_field self other cancel,0,6
+formatB,8116,3,133,own_field self other cancel,3,4
+formatB,8116,3,137,own_field self other cancel,2,4
+formatB,8116,3,255,other_field own_field own_field self other cancel,0,6
+formatB,8116,3,560,own_field other_field self other cancel,3,5
+formatB,8117,2,167,own_field own_field self other cancel,4,5
+formatB,8117,2,169,own_field own_field self other cancel,1,5
+formatB,8117,2,294,own_field other_field self other cancel,3,5
+formatB,8117,2,352,own_field self other cancel,2,4
+formatB,8117,3,147,other_field own_field own_field self other cancel,5,6
+formatB,8117,3,149,other_field own_field own_field self other cancel,0,6
+formatB,8117,3,273,own_field own_field other_field self other cancel,1,6
+formatB,8117,3,327,own_field self other cancel,3,4
+formatB,8117,3,329,own_field self other cancel,3,4
+formatB,8117,3,331,own_field self other cancel,3,4
+formatB,8117,3,333,own_field self other cancel,2,4
+formatB,8118,2,46,own_field self other cancel,3,4
+formatB,8118,2,48,own_field self other cancel,3,4
+formatB,8118,2,50,own_field self other cancel,0,4
+formatB,8118,2,177,own_field self other cancel,2,4
+formatB,8118,2,593,other_field own_field own_field other_field self other cancel,1,7
+formatB,8118,2,703,other_field own_field self other cancel,0,5
+formatB,8118,2,869,other_field own_field self other cancel,1,5
+formatB,8118,3,69,own_field self other cancel,3,4
+formatB,8118,3,71,own_field self other cancel,3,4
+formatB,8118,3,73,own_field self other cancel,3,4
+formatB,8118,3,75,own_field self other cancel,3,4
+formatB,8118,3,77,own_field self other cancel,3,4
+formatB,8118,3,79,own_field self other cancel,0,4
+formatB,8118,3,140,own_field self other cancel,0,4
+formatB,8118,3,557,own_field own_field other_field self other cancel,0,6
+formatB,8118,3,690,own_field own_field other_field self other cancel,5,6
+formatB,8118,3,692,own_field own_field other_field self other cancel,5,6
+formatB,8118,3,694,own_field own_field other_field self other cancel,0,6
+formatB,8119,2,55,own_field other_field self other cancel,1,5
+formatB,8119,2,302,own_field own_field other_field self other cancel,0,6
+formatB,8119,2,412,own_field other_field other_field self other cancel,1,6
+formatB,8119,3,69,self other cancel,1,3
+formatB,8119,3,248,own_field self other cancel,0,4
+formatB,8119,3,346,other_field self other cancel,0,4
+formatB,8119,3,466,other_field own_field other_field self other cancel,0,6
+formatB,8120,2,9,self other cancel,1,3
+formatB,8120,2,268,own_field own_field other_field self other cancel,0,6
+formatB,8120,3,28,other_field self other cancel,0,4
+formatB,8120,3,232,own_field own_field self other cancel,0,5
+formatB,8121,2,296,own_field self other cancel,3,4
+formatB,8121,2,298,own_field self other cancel,0,4
+formatB,8121,2,662,other_field other_field self other cancel,1,5
+formatB,8121,2,665,other_field other_field self other cancel,1,5
+formatB,8121,2,884,other_field own_field self other cancel,1,5
+formatB,8121,3,253,other_field self other cancel,3,4
+formatB,8121,3,255,other_field self other cancel,2,4
+formatB,8123,2,7,self other cancel,1,3
+formatB,8123,2,645,own_field other_field other_field other_field self other cancel,0,7
+formatB,8123,3,28,other_field self other cancel,0,4
+formatB,8124,2,7,self other cancel,1,3
+formatB,8124,2,95,other_field other_field self other cancel,0,5
+formatB,8124,2,403,own_field other_field self other cancel,0,5
+formatB,8124,3,72,own_field other_field self other cancel,1,5
+formatB,8124,3,130,own_field self other cancel,3,4
+formatB,8124,3,132,own_field self other cancel,3,4
+formatB,8124,3,134,own_field self other cancel,3,4
+formatB,8124,3,136,own_field self other cancel,3,4
+formatB,8124,3,138,own_field self other cancel,0,4
+formatB,8124,3,380,own_field self other cancel,0,4
+formatB,8124,3,552,other_field other_field self other cancel,0,5
+formatB,8125,2,41,self other cancel,1,3
+formatB,8125,2,81,other_field self other cancel,3,4
+formatB,8125,2,85,other_field self other cancel,0,4
+formatB,8125,3,63,other_field self other cancel,0,4
+formatB,8125,3,98,self other cancel,1,3
+formatB,8126,2,108,own_field own_field self other cancel,1,5
+formatB,8126,2,210,own_field other_field self other cancel,1,5
+formatB,8126,3,80,own_field self other cancel,2,4
+formatB,8126,3,184,own_field other_field self other cancel,1,5
+formatB,8127,2,46,own_field self other cancel,3,4
+formatB,8127,2,50,own_field self other cancel,0,4
+formatB,8127,2,279,own_field own_field other_field self other cancel,5,6
+formatB,8127,2,281,own_field own_field other_field self other cancel,0,6
+formatB,8127,2,341,other_field own_field other_field other_field self other cancel,3,7
+formatB,8127,2,407,other_field own_field other_field other_field self other cancel,0,7
+formatB,8127,3,24,self other cancel,1,3
+formatB,8127,3,337,own_field own_field other_field own_field other_field self other cancel,0,8
+formatB,8127,3,416,own_field own_field other_field self other cancel,0,6
+formatB,8127,3,464,own_field other_field self other cancel,1,5
+formatB,8128,2,50,own_field other_field self other cancel,1,5
+formatB,8128,2,280,own_field other_field self other cancel,3,5
+formatB,8128,2,484,own_field own_field other_field other_field self other cancel,0,7
+formatB,8128,3,69,own_field self other cancel,3,4
+formatB,8128,3,71,own_field self other cancel,3,4
+formatB,8128,3,73,own_field self other cancel,3,4
+formatB,8128,3,75,own_field self other cancel,3,4
+formatB,8128,3,77,own_field self other cancel,3,4
+formatB,8128,3,79,own_field self other cancel,3,4
+formatB,8128,3,81,own_field self other cancel,3,4
+formatB,8128,3,83,own_field self other cancel,3,4
+formatB,8128,3,85,own_field self other cancel,0,4
+formatB,8128,3,275,other_field own_field other_field other_field self other cancel,0,7
+formatB,8128,3,478,own_field other_field own_field self other cancel,0,6
+formatB,8129,2,55,own_field other_field self other cancel,1,5
+formatB,8129,2,341,own_field other_field self other cancel,1,5
+formatB,8129,2,410,own_field own_field other_field self other cancel,0,6
+formatB,8129,3,79,other_field self other cancel,3,4
+formatB,8129,3,81,other_field self other cancel,3,4
+formatB,8129,3,83,other_field self other cancel,0,4
+formatB,8129,3,267,own_field other_field self other cancel,1,5
+formatB,8129,3,326,own_field other_field other_field self other cancel,1,6
+formatB,8130,2,7,self other cancel,1,3
+formatB,8130,2,93,other_field self other cancel,3,4
+formatB,8130,2,95,other_field self other cancel,3,4
+formatB,8130,2,97,other_field self other cancel,0,4
+formatB,8130,2,204,other_field other_field self other cancel,0,5
+formatB,8130,3,28,other_field self other cancel,0,4
+formatB,8130,3,67,self other cancel,1,3
+formatB,8130,3,162,other_field other_field self other cancel,1,5
+formatB,8131,2,7,self other cancel,1,3
+formatB,8131,2,105,own_field self other cancel,3,4
+formatB,8131,2,107,own_field self other cancel,3,4
+formatB,8131,2,109,own_field self other cancel,0,4
+formatB,8131,2,160,other_field other_field self other cancel,0,5
+formatB,8131,2,269,other_field other_field self other cancel,0,5
+formatB,8131,3,28,other_field self other cancel,3,4
+formatB,8131,3,30,other_field self other cancel,0,4
+formatB,8131,3,74,other_field self other cancel,0,4
+formatB,8131,3,116,self other cancel,1,3
+formatB,8131,3,277,other_field own_field own_field self other cancel,0,6
+formatB,8132,2,52,own_field other_field self other cancel,3,5
+formatB,8132,2,104,own_field other_field self other cancel,3,5
+formatB,8132,2,229,own_field own_field other_field self other cancel,4,6
+formatB,8132,2,352,own_field other_field other_field own_field self other cancel,3,7
+formatB,8132,3,28,other_field self other cancel,2,4
+formatB,8132,3,132,own_field other_field self other cancel,3,5
+formatB,8132,3,282,own_field own_field other_field other_field own_field self other cancel,7,8
+formatB,8132,3,286,own_field own_field other_field other_field own_field self other cancel,4,8
+formatB,8132,3,351,own_field own_field other_field other_field other_field self other cancel,6,8
+formatB,8133,2,9,self other cancel,1,3
+formatB,8133,2,47,other_field self other cancel,3,4
+formatB,8133,2,49,other_field self other cancel,3,4
+formatB,8133,2,56,other_field self other cancel,0,4
+formatB,8133,3,75,own_field self other cancel,3,4
+formatB,8133,3,79,own_field self other cancel,0,4
+formatB,8133,3,89,own_field self other cancel,3,4
+formatB,8133,3,91,own_field self other cancel,3,4
+formatB,8133,3,93,own_field self other cancel,0,4
+formatB,8134,2,217,own_field other_field self other cancel,1,5
+formatB,8134,3,73,other_field self other cancel,0,4
+formatB,8134,3,117,other_field self other cancel,3,4
+formatB,8134,3,119,other_field self other cancel,3,4
+formatB,8134,3,121,other_field self other cancel,2,4
+formatB,8134,3,181,other_field self other cancel,1,4
+formatB,8135,2,41,self other cancel,1,3
+formatB,8135,3,57,self other cancel,1,3
+formatB,8137,2,42,other_field self other cancel,3,4
+formatB,8137,2,44,other_field self other cancel,0,4
+formatB,8137,3,28,other_field self other cancel,0,4
+formatB,8138,2,9,self other cancel,1,3
+formatB,8138,2,45,other_field self other cancel,0,4
+formatB,8138,2,420,own_field other_field self other cancel,1,5
+formatB,8138,3,30,other_field self other cancel,3,4
+formatB,8138,3,38,other_field self other cancel,0,4
+formatB,8138,3,64,self other cancel,1,3
+formatB,8139,2,54,own_field other_field self other cancel,3,5
+formatB,8139,2,100,own_field self other cancel,3,4
+formatB,8139,2,102,own_field self other cancel,2,4
+formatB,8139,3,28,other_field self other cancel,2,4
+formatB,8139,3,77,other_field self other cancel,2,4
+formatB,8140,2,47,other_field self other cancel,3,4
+formatB,8140,2,49,other_field self other cancel,2,4
+formatB,8140,2,94,other_field other_field self other cancel,4,5
+formatB,8140,2,96,other_field other_field self other cancel,3,5
+formatB,8140,2,272,other_field other_field other_field self other cancel,4,6
+formatB,8140,3,72,other_field other_field self other cancel,3,5
+formatB,8140,3,120,other_field other_field self other cancel,3,5
+formatB,8140,3,230,other_field other_field other_field other_field self other cancel,0,7
+formatB,8141,2,7,self other cancel,1,3
+formatB,8141,2,220,own_field own_field other_field own_field self other cancel,3,7
+formatB,8141,3,24,self other cancel,1,3
+formatB,8141,3,260,own_field own_field other_field self other cancel,4,6
+formatB,8143,2,7,self other cancel,1,3
+formatB,8143,2,411,own_field other_field own_field own_field self other cancel,2,7
+formatB,8143,3,28,other_field self other cancel,0,4
+formatB,8143,3,394,own_field own_field own_field own_field other_field self other cancel,1,8
+formatB,8144,2,50,other_field own_field self other cancel,0,5
+formatB,8144,2,62,own_field self other cancel,0,4
+formatB,8144,2,110,own_field self other cancel,3,4
+formatB,8144,2,112,own_field self other cancel,3,4
+formatB,8144,2,114,own_field self other cancel,3,4
+formatB,8144,2,116,own_field self other cancel,3,4
+formatB,8144,2,118,own_field self other cancel,0,4
+formatB,8144,2,217,own_field other_field self other cancel,3,5
+formatB,8144,2,434,other_field other_field other_field self other cancel,0,6
+formatB,8144,2,487,other_field other_field self other cancel,4,5
+formatB,8144,2,489,other_field other_field self other cancel,3,5
+formatB,8144,3,28,other_field self other cancel,3,4
+formatB,8144,3,76,own_field other_field self other cancel,1,5
+formatB,8144,3,88,own_field self other cancel,0,4
+formatB,8144,3,136,own_field self other cancel,0,4
+formatB,8144,3,180,self other cancel,0,3
+formatB,8144,3,357,other_field self other cancel,3,4
+formatB,8144,3,359,other_field self other cancel,2,4
+formatB,8144,3,417,other_field self other cancel,2,4
+formatB,8145,2,7,self other cancel,1,3
+formatB,8145,3,75,own_field self other cancel,0,4
+formatB,8145,3,458,own_field own_field own_field self other cancel,4,6
+formatB,8146,2,294,other_field self other cancel,3,4
+formatB,8146,2,296,other_field self other cancel,2,4
+formatB,8146,2,770,own_field own_field self other cancel,2,5
+formatB,8146,3,270,other_field self other cancel,2,4
+formatB,8147,2,7,self other cancel,1,3
+formatB,8147,2,50,other_field self other cancel,0,4
+formatB,8147,2,85,self other cancel,0,3
+formatB,8147,3,28,other_field self other cancel,0,4
+formatB,8147,3,67,self other cancel,1,3
+formatB,8147,3,102,self other cancel,0,3
+formatB,8148,2,7,self other cancel,1,3
+formatB,8148,2,47,other_field self other cancel,2,4
+formatB,8148,2,447,own_field other_field other_field self other cancel,4,6
+formatB,8148,3,30,other_field self other cancel,0,4
+formatB,8148,3,69,other_field self other cancel,2,4
+formatB,8148,3,124,other_field self other cancel,3,4
+formatB,8148,3,414,other_field other_field other_field self other cancel,0,6
+formatB,8148,3,522,other_field other_field other_field self other cancel,5,6
+formatB,8148,3,524,other_field other_field other_field self other cancel,4,6
+formatB,8149,3,74,other_field self other cancel,2,4
+formatB,8150,2,97,other_field self other cancel,0,4
+formatB,8150,2,103,self other cancel,1,3
+formatB,8150,3,69,other_field other_field self other cancel,0,5
+formatB,8150,3,171,other_field self other cancel,0,4
+formatB,8151,2,211,other_field other_field self other cancel,3,5
+formatB,8151,2,322,other_field other_field other_field self other cancel,2,6
+formatB,8151,2,629,own_field own_field self other cancel,1,5
+formatB,8151,3,190,other_field other_field own_field self other cancel,5,6
+formatB,8151,3,192,other_field other_field own_field self other cancel,2,6
+formatB,8151,3,318,other_field other_field other_field other_field self other cancel,0,7
+formatB,8151,3,618,own_field other_field own_field other_field own_field self other cancel,6,8
+formatB,8152,2,209,other_field self other cancel,3,4
+formatB,8152,2,213,other_field self other cancel,2,4
+formatB,8152,2,218,other_field self other cancel,2,4
+formatB,8152,3,172,other_field other_field other_field self other cancel,3,6
+formatB,8152,3,179,other_field other_field other_field self other cancel,4,6
+formatB,8154,2,7,self other cancel,1,3
+formatB,8154,2,163,other_field self other cancel,2,4
+formatB,8154,3,24,self other cancel,1,3
+formatB,8154,3,195,other_field self other cancel,2,4
+formatB,8154,3,682,own_field other_field other_field other_field self other cancel,5,7
+formatB,8155,2,7,self other cancel,1,3
+formatB,8155,3,28,other_field self other cancel,2,4
+formatB,8155,3,205,other_field own_field self other cancel,1,5
+formatB,8155,3,389,own_field other_field own_field own_field own_field other_field self other cancel,0,9
+formatB,8155,3,456,other_field own_field own_field other_field own_field other_field self other cancel,0,9
+formatB,8156,2,7,self other cancel,1,3
+formatB,8156,2,103,other_field own_field other_field self other cancel,0,6
+formatB,8156,2,153,own_field self other cancel,0,4
+formatB,8156,2,386,own_field own_field self other cancel,1,5
+formatB,8156,2,594,own_field own_field own_field other_field other_field self other cancel,3,8
+formatB,8156,3,28,other_field self other cancel,0,4
+formatB,8156,3,123,other_field self other cancel,3,4
+formatB,8156,3,129,other_field self other cancel,0,4
+formatB,8156,3,167,other_field self other cancel,3,4
+formatB,8156,3,169,other_field self other cancel,0,4
+formatB,8156,3,361,own_field own_field own_field self other cancel,1,6
+formatB,8157,2,42,other_field self other cancel,0,4
+formatB,8157,2,136,other_field other_field self other cancel,0,5
+formatB,8157,2,202,other_field other_field self other cancel,0,5
+formatB,8157,3,30,other_field self other cancel,0,4
+formatB,8157,3,128,other_field other_field other_field self other cancel,5,6
+formatB,8157,3,130,other_field other_field other_field self other cancel,0,6
+formatB,8157,3,186,other_field other_field self other cancel,0,5
+formatB,8158,2,7,self other cancel,1,3
+formatB,8158,2,246,other_field own_field own_field self other cancel,4,6
+formatB,8158,2,304,other_field own_field own_field self other cancel,4,6
+formatB,8158,3,26,self other cancel,1,3
+formatB,8159,2,7,self other cancel,1,3
+formatB,8159,2,41,self other cancel,1,3
+formatB,8159,2,211,own_field self other cancel,2,4
+formatB,8159,3,24,self other cancel,1,3
+formatB,8159,3,58,self other cancel,1,3
+formatB,8159,3,183,other_field self other cancel,3,4
+formatB,8159,3,187,other_field self other cancel,0,4
+formatB,8160,2,7,self other cancel,1,3
+formatB,8160,2,298,own_field own_field other_field self other cancel,4,6
+formatB,8160,2,409,own_field own_field own_field own_field self other cancel,0,7
+formatB,8160,3,28,other_field self other cancel,3,4
+formatB,8160,3,30,other_field self other cancel,2,4
+formatB,8160,3,309,own_field other_field other_field self other cancel,4,6
+formatB,8161,2,7,self other cancel,1,3
+formatB,8161,2,50,other_field self other cancel,0,4
+formatB,8161,3,28,other_field self other cancel,0,4
+formatB,8161,3,72,other_field self other cancel,0,4
+formatB,8161,3,613,own_field own_field own_field self other cancel,1,6
+formatB,8161,3,800,own_field own_field other_field self other cancel,4,6
+formatB,8162,2,7,self other cancel,1,3
+formatB,8162,2,91,self other cancel,1,3
+formatB,8162,2,169,self other cancel,1,3
+formatB,8162,3,28,other_field self other cancel,3,4
+formatB,8162,3,32,other_field self other cancel,3,4
+formatB,8162,3,34,other_field self other cancel,0,4
+formatB,8162,3,71,self other cancel,1,3
+formatB,8162,3,144,self other cancel,1,3
+formatB,8163,2,7,self other cancel,1,3
+formatB,8163,2,162,other_field own_field self other cancel,0,5
+formatB,8163,3,28,other_field self other cancel,3,4
+formatB,8163,3,32,other_field self other cancel,3,4
+formatB,8163,3,34,other_field self other cancel,0,4
+formatB,8163,3,205,own_field own_field other_field self other cancel,1,6
+formatB,8164,2,286,own_field own_field other_field self other cancel,2,6
+formatB,8164,3,242,own_field own_field other_field self other cancel,2,6
+formatB,8165,2,45,other_field self other cancel,3,4
+formatB,8165,2,47,other_field self other cancel,0,4
+formatB,8165,2,84,self other cancel,1,3
+formatB,8165,2,309,own_field own_field other_field self other cancel,5,6
+formatB,8165,2,311,own_field own_field other_field self other cancel,0,6
+formatB,8165,2,705,other_field own_field other_field self other cancel,1,6
+formatB,8165,3,72,other_field self other cancel,3,4
+formatB,8165,3,74,other_field self other cancel,0,4
+formatB,8165,3,124,other_field self other cancel,0,4
+formatB,8165,3,275,other_field self other cancel,3,4
+formatB,8165,3,277,other_field self other cancel,0,4
+formatB,8165,3,683,other_field other_field self other cancel,0,5
+formatB,8166,2,51,own_field self other cancel,2,4
+formatB,8166,2,178,other_field own_field other_field self other cancel,0,6
+formatB,8166,3,73,own_field other_field self other cancel,1,5
+formatB,8166,3,123,own_field self other cancel,2,4
+formatB,8167,2,7,self other cancel,1,3
+formatB,8167,2,50,other_field self other cancel,0,4
+formatB,8167,2,92,other_field self other cancel,0,4
+formatB,8167,2,258,own_field own_field self other cancel,4,5
+formatB,8167,2,260,own_field own_field self other cancel,0,5
+formatB,8167,3,28,other_field self other cancel,0,4
+formatB,8167,3,69,other_field self other cancel,0,4
+formatB,8167,3,122,own_field self other cancel,3,4
+formatB,8167,3,124,own_field self other cancel,3,4
+formatB,8167,3,126,own_field self other cancel,3,4
+formatB,8167,3,128,own_field self other cancel,3,4
+formatB,8167,3,130,own_field self other cancel,3,4
+formatB,8167,3,134,own_field self other cancel,3,4
+formatB,8167,3,136,own_field self other cancel,0,4
+formatB,8167,3,240,other_field self other cancel,3,4
+formatB,8167,3,246,other_field self other cancel,0,4
+formatB,8168,2,282,other_field other_field other_field other_field self other cancel,0,7
+formatB,8168,3,260,other_field other_field other_field self other cancel,0,6
+formatB,8169,2,7,self other cancel,1,3
+formatB,8169,2,262,own_field other_field other_field other_field other_field own_field self other cancel,5,9
+formatB,8169,2,389,own_field other_field self other cancel,3,5
+formatB,8169,2,601,own_field self other cancel,3,4
+formatB,8169,2,603,own_field self other cancel,2,4
+formatB,8169,3,24,self other cancel,1,3
+formatB,8169,3,247,other_field own_field other_field self other cancel,1,6
+formatB,8169,3,370,other_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8170,2,182,own_field own_field other_field self other cancel,0,6
+formatB,8170,2,424,other_field own_field other_field self other cancel,0,6
+formatB,8170,2,486,own_field own_field other_field other_field self other cancel,0,7
+formatB,8170,2,534,own_field other_field other_field self other cancel,2,6
+formatB,8170,3,173,own_field self other cancel,0,4
+formatB,8170,3,383,other_field own_field self other cancel,0,5
+formatB,8170,3,439,own_field other_field own_field self other cancel,4,6
+formatB,8170,3,495,own_field other_field own_field self other cancel,1,6
+formatB,8171,2,7,self other cancel,1,3
+formatB,8171,2,175,self other cancel,2,3
+formatB,8171,2,177,self other cancel,0,3
+formatB,8171,2,349,other_field own_field self other cancel,0,5
+formatB,8171,3,26,self other cancel,1,3
+formatB,8171,3,160,other_field self other cancel,0,4
+formatB,8171,3,317,other_field other_field other_field self other cancel,4,6
+formatB,8172,2,155,other_field other_field own_field self other cancel,2,6
+formatB,8172,3,128,other_field other_field own_field self other cancel,0,6
+formatB,8173,2,7,self other cancel,1,3
+formatB,8173,2,326,own_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8173,3,28,other_field self other cancel,0,4
+formatB,8173,3,291,other_field other_field other_field other_field self other cancel,1,7
+formatB,8174,2,9,self other cancel,1,3
+formatB,8174,2,102,own_field self other cancel,2,4
+formatB,8174,2,206,other_field own_field other_field self other cancel,0,6
+formatB,8174,3,28,other_field self other cancel,0,4
+formatB,8174,3,71,other_field self other cancel,0,4
+formatB,8174,3,107,self other cancel,1,3
+formatB,8175,2,136,own_field self other cancel,3,4
+formatB,8175,2,138,own_field self other cancel,2,4
+formatB,8175,2,189,own_field self other cancel,2,4
+formatB,8175,2,305,own_field other_field own_field self other cancel,4,6
+formatB,8175,3,152,own_field self other cancel,3,4
+formatB,8175,3,154,own_field self other cancel,2,4
+formatB,8175,3,198,own_field self other cancel,1,4
+formatB,8175,3,205,own_field self other cancel,2,4
+formatB,8176,2,144,other_field other_field self other cancel,0,5
+formatB,8176,2,252,other_field other_field own_field other_field self other cancel,5,7
+formatB,8176,2,427,other_field other_field other_field other_field own_field other_field self other cancel,0,9
+formatB,8176,3,74,other_field self other cancel,3,4
+formatB,8176,3,76,other_field self other cancel,3,4
+formatB,8176,3,170,other_field other_field other_field self other cancel,4,6
+formatB,8176,3,224,other_field other_field other_field self other cancel,0,6
+formatB,8176,3,401,other_field other_field own_field other_field self other cancel,6,7
+formatB,8176,3,403,other_field other_field own_field other_field self other cancel,5,7
+formatB,8177,2,7,self other cancel,1,3
+formatB,8177,2,151,other_field self other cancel,2,4
+formatB,8177,2,461,own_field own_field own_field other_field other_field self other cancel,0,8
+formatB,8177,3,28,other_field self other cancel,3,4
+formatB,8177,3,30,other_field self other cancel,3,4
+formatB,8177,3,32,other_field self other cancel,2,4
+formatB,8177,3,134,other_field other_field other_field own_field self other cancel,0,7
+formatB,8177,3,409,own_field other_field other_field other_field self other cancel,0,7
+formatB,8178,2,96,other_field other_field other_field self other cancel,0,6
+formatB,8178,2,151,other_field other_field other_field self other cancel,0,6
+formatB,8178,2,219,other_field other_field self other cancel,3,5
+formatB,8178,3,127,other_field other_field other_field other_field self other cancel,0,7
+formatB,8178,3,189,other_field other_field other_field self other cancel,0,6
+formatB,8178,3,254,other_field other_field other_field other_field self other cancel,0,7
+formatB,8179,2,142,other_field self other cancel,3,4
+formatB,8179,2,144,other_field self other cancel,3,4
+formatB,8179,2,146,other_field self other cancel,0,4
+formatB,8179,2,157,self other cancel,1,3
+formatB,8179,2,308,other_field self other cancel,0,4
+formatB,8179,3,121,other_field self other cancel,0,4
+formatB,8179,3,165,other_field self other cancel,3,4
+formatB,8179,3,167,other_field self other cancel,0,4
+formatB,8179,3,282,self other cancel,1,3
+formatB,8180,2,9,self other cancel,1,3
+formatB,8180,2,45,other_field self other cancel,3,4
+formatB,8180,2,47,other_field self other cancel,0,4
+formatB,8180,2,57,self other cancel,1,3
+formatB,8180,2,276,other_field other_field other_field self other cancel,1,6
+formatB,8180,3,30,other_field self other cancel,0,4
+formatB,8180,3,67,other_field self other cancel,3,4
+formatB,8180,3,69,other_field self other cancel,3,4
+formatB,8180,3,71,other_field self other cancel,3,4
+formatB,8180,3,73,other_field self other cancel,0,4
+formatB,8180,3,83,self other cancel,1,3
+formatB,8180,3,230,other_field own_field self other cancel,1,5
+formatB,8181,2,41,self other cancel,1,3
+formatB,8181,2,91,other_field self other cancel,3,4
+formatB,8181,2,93,other_field self other cancel,0,4
+formatB,8181,3,65,other_field self other cancel,3,4
+formatB,8181,3,67,other_field self other cancel,0,4
+formatB,8181,3,118,other_field self other cancel,0,4
+formatB,8182,2,50,own_field other_field self other cancel,1,5
+formatB,8182,2,103,own_field self other cancel,0,4
+formatB,8182,3,71,self other cancel,1,3
+formatB,8182,3,116,other_field self other cancel,0,4
+formatB,8182,3,505,other_field other_field self other cancel,4,5
+formatB,8182,3,507,other_field other_field self other cancel,3,5
+formatB,8183,2,45,other_field self other cancel,3,4
+formatB,8183,2,47,other_field self other cancel,3,4
+formatB,8183,2,49,other_field self other cancel,3,4
+formatB,8183,2,51,other_field self other cancel,2,4
+formatB,8183,3,74,other_field self other cancel,3,4
+formatB,8183,3,76,other_field self other cancel,2,4
+formatB,8184,2,216,own_field own_field other_field self other cancel,0,6
+formatB,8184,3,174,own_field other_field self other cancel,0,5
+formatB,8184,3,482,other_field other_field own_field self other cancel,5,6
+formatB,8184,3,484,other_field other_field own_field self other cancel,0,6
+formatB,8185,2,7,self other cancel,1,3
+formatB,8185,2,560,other_field other_field own_field self other cancel,1,6
+formatB,8185,2,699,other_field other_field self other cancel,4,5
+formatB,8185,2,701,other_field other_field self other cancel,2,5
+formatB,8185,3,28,other_field self other cancel,0,4
+formatB,8185,3,507,own_field own_field own_field self other cancel,0,6
+formatB,8185,3,666,own_field other_field other_field self other cancel,2,6
+formatB,8186,2,283,own_field other_field own_field other_field own_field self other cancel,4,8
+formatB,8186,3,328,own_field other_field own_field other_field other_field other_field self other cancel,0,9
+formatB,8187,2,55,own_field other_field self other cancel,1,5
+formatB,8187,2,98,own_field self other cancel,0,4
+formatB,8187,2,340,own_field self other cancel,3,4
+formatB,8187,2,342,own_field self other cancel,3,4
+formatB,8187,2,344,own_field self other cancel,3,4
+formatB,8187,2,346,own_field self other cancel,3,4
+formatB,8187,2,348,own_field self other cancel,3,4
+formatB,8187,2,350,own_field self other cancel,3,4
+formatB,8187,2,352,own_field self other cancel,0,4
+formatB,8187,2,586,own_field self other cancel,3,4
+formatB,8187,2,588,own_field self other cancel,3,4
+formatB,8187,2,590,own_field self other cancel,3,4
+formatB,8187,2,592,own_field self other cancel,0,4
+formatB,8187,3,76,self other cancel,1,3
+formatB,8187,3,109,self other cancel,1,3
+formatB,8187,3,349,own_field own_field other_field self other cancel,2,6
+formatB,8188,2,50,other_field own_field self other cancel,0,5
+formatB,8188,2,174,own_field other_field self other cancel,3,5
+formatB,8188,2,288,own_field other_field self other cancel,3,5
+formatB,8188,3,28,other_field self other cancel,3,4
+formatB,8188,3,30,other_field self other cancel,3,4
+formatB,8188,3,32,other_field self other cancel,3,4
+formatB,8188,3,34,other_field self other cancel,3,4
+formatB,8188,3,36,other_field self other cancel,3,4
+formatB,8188,3,38,other_field self other cancel,3,4
+formatB,8188,3,40,other_field self other cancel,0,4
+formatB,8188,3,205,own_field other_field self other cancel,1,5
+formatB,8188,3,266,own_field other_field self other cancel,3,5
+formatB,8189,2,46,own_field self other cancel,0,4
+formatB,8189,2,321,own_field self other cancel,3,4
+formatB,8189,2,323,own_field self other cancel,3,4
+formatB,8189,2,325,own_field self other cancel,3,4
+formatB,8189,2,327,own_field self other cancel,3,4
+formatB,8189,2,329,own_field self other cancel,3,4
+formatB,8189,2,331,own_field self other cancel,3,4
+formatB,8189,2,333,own_field self other cancel,3,4
+formatB,8189,2,335,own_field self other cancel,3,4
+formatB,8189,2,337,own_field self other cancel,3,4
+formatB,8189,2,339,own_field self other cancel,0,4
+formatB,8189,2,450,other_field own_field other_field self other cancel,0,6
+formatB,8189,3,24,self other cancel,1,3
+formatB,8189,3,304,other_field other_field self other cancel,0,5
+formatB,8189,3,422,own_field own_field self other cancel,0,5
+formatB,8190,2,81,other_field self other cancel,0,4
+formatB,8190,2,387,other_field other_field other_field other_field other_field other_field self other cancel,4,9
+formatB,8190,3,65,other_field self other cancel,0,4
+formatB,8190,3,320,other_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8191,2,41,self other cancel,1,3
+formatB,8191,3,63,other_field self other cancel,0,4
+formatB,8192,2,7,self other cancel,1,3
+formatB,8192,2,100,other_field own_field self other cancel,0,5
+formatB,8192,3,28,other_field self other cancel,2,4
+formatB,8192,3,79,other_field self other cancel,2,4
+formatB,8193,2,145,own_field own_field other_field self other cancel,4,6
+formatB,8193,2,292,own_field own_field own_field self other cancel,4,6
+formatB,8193,2,536,own_field other_field self other cancel,3,5
+formatB,8193,2,634,own_field own_field other_field self other cancel,0,6
+formatB,8193,3,116,own_field own_field self other cancel,4,5
+formatB,8193,3,118,own_field own_field self other cancel,3,5
+formatB,8193,3,281,other_field own_field self other cancel,0,5
+formatB,8193,3,484,own_field other_field own_field other_field self other cancel,0,7
+formatB,8193,3,584,other_field own_field self other cancel,0,5
+formatB,8194,2,129,other_field other_field own_field self other cancel,4,6
+formatB,8194,2,236,other_field other_field other_field other_field self other cancel,5,7
+formatB,8194,3,222,other_field other_field other_field other_field other_field own_field self other cancel,4,9
+formatB,8194,3,283,other_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8195,2,88,other_field self other cancel,0,4
+formatB,8195,2,348,other_field self other cancel,3,4
+formatB,8195,2,350,other_field self other cancel,3,4
+formatB,8195,2,352,other_field self other cancel,3,4
+formatB,8195,2,354,other_field self other cancel,3,4
+formatB,8195,2,359,other_field self other cancel,0,4
+formatB,8195,2,555,own_field other_field other_field self other cancel,0,6
+formatB,8195,3,74,other_field self other cancel,0,4
+formatB,8195,3,235,other_field self other cancel,0,4
+formatB,8195,3,432,other_field self other cancel,0,4
+formatB,8195,3,614,own_field own_field self other cancel,3,5
+formatB,8195,3,769,other_field own_field own_field own_field self other cancel,5,7
+formatB,8196,2,97,other_field other_field other_field own_field self other cancel,0,7
+formatB,8196,2,398,other_field other_field other_field other_field other_field self other cancel,1,8
+formatB,8197,2,45,other_field self other cancel,0,4
+formatB,8197,2,341,own_field own_field other_field other_field self other cancel,0,7
+formatB,8197,3,74,other_field self other cancel,0,4
+formatB,8198,2,105,other_field other_field other_field self other cancel,0,6
+formatB,8198,2,148,other_field other_field other_field self other cancel,0,6
+formatB,8198,2,202,other_field other_field other_field self other cancel,0,6
+formatB,8198,3,123,other_field other_field other_field self other cancel,0,6
+formatB,8198,3,179,other_field other_field other_field other_field self other cancel,0,7
+formatB,8198,3,239,other_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8199,2,7,self other cancel,2,3
+formatB,8199,2,9,self other cancel,1,3
+formatB,8199,2,272,own_field own_field own_field self other cancel,3,6
+formatB,8199,3,24,self other cancel,1,3
+formatB,8199,3,244,own_field self other cancel,3,4
+formatB,8199,3,246,own_field self other cancel,3,4
+formatB,8199,3,248,own_field self other cancel,2,4
+formatB,8199,3,667,other_field other_field own_field other_field other_field other_field self other cancel,7,9
+formatB,8200,2,195,own_field self other cancel,2,4
+formatB,8200,2,393,other_field other_field other_field self other cancel,2,6
+formatB,8200,2,487,other_field other_field self other cancel,3,5
+formatB,8200,3,195,own_field other_field own_field self other cancel,1,6
+formatB,8200,3,384,other_field own_field self other cancel,0,5
+formatB,8200,3,465,self other cancel,0,3
+formatB,8201,2,51,own_field self other cancel,0,4
+formatB,8201,2,429,own_field other_field other_field other_field other_field self other cancel,0,8
+formatB,8201,3,74,own_field self other cancel,0,4
+formatB,8202,2,7,self other cancel,1,3
+formatB,8202,2,83,own_field self other cancel,3,4
+formatB,8202,2,85,own_field self other cancel,2,4
+formatB,8202,3,24,self other cancel,1,3
+formatB,8202,3,110,other_field own_field self other cancel,0,5
+formatB,8203,2,45,other_field self other cancel,0,4
+formatB,8203,2,205,self other cancel,0,3
+formatB,8203,2,546,own_field own_field own_field other_field other_field self other cancel,0,8
+formatB,8203,3,68,other_field self other cancel,0,4
+formatB,8203,3,226,self other cancel,1,3
+formatB,8203,3,472,own_field own_field own_field self other cancel,0,6
+formatB,8204,2,45,other_field self other cancel,0,4
+formatB,8204,2,95,other_field self other cancel,3,4
+formatB,8204,2,97,other_field self other cancel,0,4
+formatB,8204,3,128,other_field self other cancel,3,4
+formatB,8204,3,130,other_field self other cancel,0,4
+formatB,8205,2,134,own_field other_field self other cancel,3,5
+formatB,8206,2,7,self other cancel,1,3
+formatB,8206,3,28,other_field self other cancel,0,4
+formatB,8206,3,482,own_field self other cancel,2,4
+formatB,8206,3,517,own_field self other cancel,1,4
+formatB,8206,3,554,own_field self other cancel,2,4
+formatB,8206,3,715,other_field own_field other_field self other cancel,0,6
+formatB,8206,3,817,own_field other_field own_field self other cancel,4,6
+formatB,8207,2,41,self other cancel,1,3
+formatB,8207,3,63,other_field self other cancel,3,4
+formatB,8207,3,120,other_field other_field self other cancel,0,5
+formatB,8207,3,414,own_field own_field other_field other_field self other cancel,1,7
+formatB,8208,2,217,own_field other_field other_field self other cancel,0,6
+formatB,8208,3,72,other_field own_field self other cancel,0,5
+formatB,8209,2,7,self other cancel,2,3
+formatB,8209,2,9,self other cancel,1,3
+formatB,8209,2,49,other_field self other cancel,3,4
+formatB,8209,2,51,other_field self other cancel,3,4
+formatB,8209,2,53,other_field self other cancel,2,4
+formatB,8209,3,28,other_field self other cancel,0,4
+formatB,8209,3,62,self other cancel,1,3
+formatB,8210,2,53,own_field self other cancel,0,4
+formatB,8210,2,312,other_field other_field other_field self other cancel,5,6
+formatB,8210,2,314,other_field other_field other_field self other cancel,5,6
+formatB,8210,2,316,other_field other_field other_field self other cancel,2,6
+formatB,8210,2,638,other_field other_field other_field self other cancel,0,6
+formatB,8210,3,74,own_field self other cancel,3,4
+formatB,8210,3,82,own_field self other cancel,0,4
+formatB,8210,3,295,other_field other_field other_field self other cancel,2,6
+formatB,8210,3,565,own_field other_field other_field self other cancel,0,6
+formatB,8211,2,9,self other cancel,1,3
+formatB,8211,2,97,other_field self other cancel,0,4
+formatB,8211,2,325,own_field other_field other_field other_field self other cancel,0,7
+formatB,8211,3,24,self other cancel,1,3
+formatB,8211,3,67,other_field self other cancel,0,4
+formatB,8211,3,288,other_field other_field other_field self other cancel,0,6
+formatB,8212,2,7,self other cancel,1,3
+formatB,8212,2,50,other_field self other cancel,3,4
+formatB,8212,2,52,other_field self other cancel,3,4
+formatB,8212,2,54,other_field self other cancel,0,4
+formatB,8212,3,28,other_field self other cancel,3,4
+formatB,8212,3,30,other_field self other cancel,3,4
+formatB,8212,3,32,other_field self other cancel,3,4
+formatB,8212,3,34,other_field self other cancel,3,4
+formatB,8212,3,36,other_field self other cancel,3,4
+formatB,8212,3,38,other_field self other cancel,0,4
+formatB,8212,3,76,self other cancel,1,3
+formatB,8212,3,476,other_field own_field own_field self other cancel,4,6
+formatB,8213,2,7,self other cancel,1,3
+formatB,8213,2,46,self other cancel,1,3
+formatB,8213,3,24,self other cancel,1,3
+formatB,8213,3,68,other_field self other cancel,0,4
+formatB,8214,2,55,own_field other_field self other cancel,0,5
+formatB,8214,3,78,other_field self other cancel,0,4
+formatB,8214,3,860,other_field own_field own_field other_field own_field own_field self other cancel,1,9
+formatB,8215,2,107,own_field self other cancel,0,4
+formatB,8215,2,152,other_field self other cancel,3,4
+formatB,8215,2,154,other_field self other cancel,3,4
+formatB,8215,2,156,other_field self other cancel,0,4
+formatB,8215,2,634,own_field self other cancel,1,4
+formatB,8215,3,80,own_field self other cancel,0,4
+formatB,8215,3,125,other_field self other cancel,0,4
+formatB,8217,2,214,other_field other_field self other cancel,0,5
+formatB,8217,2,268,other_field other_field self other cancel,0,5
+formatB,8217,2,323,other_field other_field other_field self other cancel,4,6
+formatB,8217,3,189,other_field own_field other_field self other cancel,0,6
+formatB,8217,3,252,other_field own_field other_field self other cancel,0,6
+formatB,8217,3,262,other_field own_field other_field self other cancel,0,6
+formatB,8217,3,397,other_field own_field own_field other_field other_field other_field self other cancel,0,9
+formatB,8218,2,358,other_field other_field own_field other_field self other cancel,1,7
+formatB,8218,3,333,other_field other_field own_field other_field self other cancel,1,7
+formatB,8218,3,501,other_field other_field own_field self other cancel,4,6
+formatB,8219,2,7,self other cancel,1,3
+formatB,8219,2,50,other_field self other cancel,0,4
+formatB,8219,2,206,own_field own_field other_field self other cancel,0,6
+formatB,8219,2,295,own_field self other cancel,3,4
+formatB,8219,2,297,own_field self other cancel,3,4
+formatB,8219,2,299,own_field self other cancel,0,4
+formatB,8219,2,482,own_field self other cancel,0,4
+formatB,8219,2,812,own_field other_field self other cancel,0,5
+formatB,8219,2,993,other_field own_field other_field own_field self other cancel,0,7
+formatB,8219,3,28,other_field self other cancel,0,4
+formatB,8219,3,67,self other cancel,1,3
+formatB,8219,3,148,other_field self other cancel,2,4
+formatB,8219,3,284,own_field own_field self other cancel,0,5
+formatB,8220,2,167,other_field other_field self other cancel,3,5
+formatB,8220,2,239,own_field other_field other_field other_field self other cancel,5,7
+formatB,8220,3,134,other_field other_field self other cancel,0,5
+formatB,8220,3,213,other_field own_field other_field other_field self other cancel,0,7
+formatB,8221,2,155,own_field other_field self other cancel,0,5
+formatB,8221,3,132,other_field self other cancel,2,4
+formatB,8222,2,99,other_field own_field self other cancel,1,5
+formatB,8222,2,153,other_field self other cancel,0,4
+formatB,8222,3,74,own_field self other cancel,3,4
+formatB,8222,3,76,own_field self other cancel,2,4
+formatB,8222,3,135,other_field own_field self other cancel,0,5
+formatB,8222,3,185,own_field other_field self other cancel,1,5
+formatB,8224,2,50,own_field other_field self other cancel,1,5
+formatB,8224,2,103,own_field self other cancel,3,4
+formatB,8224,2,105,own_field self other cancel,0,4
+formatB,8224,2,262,other_field own_field self other cancel,0,5
+formatB,8224,2,521,own_field other_field own_field self other cancel,4,6
+formatB,8224,3,69,self other cancel,1,3
+formatB,8224,3,108,self other cancel,1,3
+formatB,8224,3,268,other_field self other cancel,0,4
+formatB,8225,2,7,self other cancel,1,3
+formatB,8225,2,339,own_field other_field own_field other_field self other cancel,2,7
+formatB,8225,3,28,other_field self other cancel,0,4
+formatB,8225,3,296,own_field own_field other_field self other cancel,1,6
+formatB,8226,2,7,self other cancel,1,3
+formatB,8226,2,213,own_field own_field own_field other_field self other cancel,1,7
+formatB,8226,2,520,own_field other_field self other cancel,3,5
+formatB,8226,2,578,own_field other_field other_field self other cancel,1,6
+formatB,8226,3,28,other_field self other cancel,0,4
+formatB,8226,3,191,own_field own_field self other cancel,1,5
+formatB,8226,3,484,own_field other_field self other cancel,3,5
+formatB,8226,3,542,own_field other_field other_field self other cancel,1,6
+formatB,8227,2,348,own_field other_field other_field other_field self other cancel,2,7
+formatB,8227,2,485,own_field other_field own_field other_field other_field self other cancel,2,8
+formatB,8227,3,343,other_field other_field own_field other_field own_field self other cancel,4,8
+formatB,8227,3,476,other_field other_field own_field own_field other_field other_field other_field self other cancel,5,10
+formatB,8228,2,45,other_field self other cancel,2,4
+formatB,8228,2,158,other_field other_field other_field self other cancel,4,6
+formatB,8228,2,261,other_field other_field other_field self other cancel,0,6
+formatB,8228,2,425,own_field other_field other_field other_field other_field self other cancel,5,8
+formatB,8228,3,76,other_field other_field self other cancel,0,5
+formatB,8228,3,191,other_field other_field self other cancel,3,5
+formatB,8228,3,246,other_field other_field self other cancel,3,5
+formatB,8228,3,352,other_field other_field self other cancel,0,5
+formatB,8228,3,514,other_field other_field other_field other_field other_field self other cancel,3,8
+formatT,8101,2,7,self other cancel,1,3
+formatT,8101,2,103,other_field own_field self other cancel,1,5
+formatT,8101,2,375,other_field other_field other_field other_field other_field self other cancel,0,8
+formatT,8101,3,28,other_field self other cancel,0,4
+formatT,8101,3,64,self other cancel,0,3
+formatT,8101,3,343,other_field other_field other_field other_field self other cancel,4,7
+formatT,8102,2,151,other_field self other cancel,0,4
+formatT,8102,2,190,self other cancel,0,3
+formatT,8102,2,243,other_field self other cancel,0,4
+formatT,8102,3,249,other_field own_field self other cancel,0,5
+formatT,8102,3,252,other_field own_field self other cancel,0,5
+formatT,8102,3,261,own_field self other cancel,0,4
+formatT,8103,2,7,self other cancel,1,3
+formatT,8103,2,46,self other cancel,0,3
+formatT,8103,2,175,self other cancel,0,3
+formatT,8103,3,26,self other cancel,1,3
+formatT,8103,3,63,self other cancel,0,3
+formatT,8103,3,202,other_field self other cancel,0,4
+formatT,8104,2,41,self other cancel,1,3
+formatT,8104,2,80,other_field self other cancel,0,4
+formatT,8104,2,91,self other cancel,1,3
+formatT,8104,3,55,self other cancel,0,3
+formatT,8104,3,107,other_field self other cancel,0,4
+formatT,8104,3,142,self other cancel,0,3
+formatT,8105,2,7,self other cancel,1,3
+formatT,8105,2,46,self other cancel,1,3
+formatT,8105,2,91,self other cancel,0,3
+formatT,8105,2,327,other_field other_field self other cancel,0,5
+formatT,8105,2,442,own_field other_field other_field self other cancel,0,6
+formatT,8105,3,24,self other cancel,1,3
+formatT,8105,3,65,self other cancel,0,3
+formatT,8105,3,292,other_field self other cancel,0,4
+formatT,8105,3,394,other_field other_field self other cancel,0,5
+formatT,8105,3,613,own_field other_field own_field self other cancel,0,6
+formatT,8106,2,7,self other cancel,1,3
+formatT,8106,2,46,self other cancel,0,3
+formatT,8106,2,213,other_field self other cancel,0,4
+formatT,8106,3,24,self other cancel,1,3
+formatT,8106,3,68,other_field self other cancel,0,4
+formatT,8106,3,228,own_field other_field self other cancel,1,5
+formatT,8107,2,51,own_field self other cancel,0,4
+formatT,8107,3,69,own_field other_field self other cancel,0,5
+formatT,8108,2,7,self other cancel,1,3
+formatT,8108,2,153,other_field other_field self other cancel,0,5
+formatT,8108,2,384,other_field other_field other_field other_field other_field self other cancel,0,8
+formatT,8108,3,24,self other cancel,1,3
+formatT,8108,3,125,other_field self other cancel,0,4
+formatT,8108,3,388,own_field own_field other_field self other cancel,0,6
+formatT,8109,2,7,self other cancel,1,3
+formatT,8109,2,46,self other cancel,1,3
+formatT,8109,3,26,self other cancel,0,3
+formatT,8109,3,63,self other cancel,0,3
+formatT,8110,2,45,other_field self other cancel,0,4
+formatT,8110,2,90,other_field other_field self other cancel,0,5
+formatT,8110,2,194,other_field self other cancel,0,4
+formatT,8110,2,658,self other cancel,0,3
+formatT,8110,3,71,other_field other_field self other cancel,0,5
+formatT,8110,3,112,other_field self other cancel,0,4
+formatT,8110,3,170,other_field self other cancel,0,4
+formatT,8110,3,635,other_field own_field self other cancel,0,5
+formatT,8110,3,925,own_field own_field other_field self other cancel,0,6
+formatT,8110,3,1075,own_field other_field self other cancel,0,5
+formatT,8111,2,45,other_field self other cancel,0,4
+formatT,8111,3,74,other_field self other cancel,0,4
+formatT,8111,3,618,own_field own_field other_field self other cancel,0,6
+formatT,8112,2,7,self other cancel,1,3
+formatT,8112,2,147,own_field other_field other_field self other cancel,0,6
+formatT,8112,3,28,other_field self other cancel,0,4
+formatT,8112,3,112,other_field other_field self other cancel,0,5
+formatT,8112,3,569,own_field own_field other_field self other cancel,0,6
+formatT,8113,2,443,own_field own_field own_field other_field self other cancel,1,7
+formatT,8113,2,604,own_field own_field own_field self other cancel,0,6
+formatT,8113,3,437,own_field own_field own_field other_field other_field own_field other_field other_field other_field self other cancel,5,12
+formatT,8114,2,147,other_field own_field self other cancel,0,5
+formatT,8114,2,306,own_field other_field self other cancel,1,5
+formatT,8114,2,395,own_field self other cancel,0,4
+formatT,8114,2,550,other_field self other cancel,0,4
+formatT,8114,3,287,other_field other_field other_field own_field self other cancel,3,7
+formatT,8114,3,386,other_field other_field other_field self other cancel,0,6
+formatT,8115,3,509,own_field other_field own_field own_field self other cancel,0,7
+formatT,8116,2,55,other_field own_field self other cancel,0,5
+formatT,8116,2,171,other_field own_field self other cancel,0,5
+formatT,8116,2,289,other_field self other cancel,0,4
+formatT,8116,3,82,other_field own_field other_field self other cancel,0,6
+formatT,8116,3,133,own_field self other cancel,0,4
+formatT,8116,3,228,other_field own_field self other cancel,0,5
+formatT,8116,3,553,own_field self other cancel,0,4
+formatT,8117,2,164,own_field self other cancel,0,4
+formatT,8117,2,274,other_field other_field self other cancel,0,5
+formatT,8117,2,326,other_field self other cancel,0,4
+formatT,8117,2,416,self other cancel,0,3
+formatT,8117,3,147,other_field own_field own_field self other cancel,0,6
+formatT,8117,3,269,own_field other_field self other cancel,0,5
+formatT,8117,3,321,other_field self other cancel,0,4
+formatT,8117,3,359,self other cancel,0,3
+formatT,8118,2,46,own_field self other cancel,0,4
+formatT,8118,2,155,own_field self other cancel,0,4
+formatT,8118,3,69,own_field self other cancel,0,4
+formatT,8118,3,170,own_field self other cancel,0,4
+formatT,8118,3,520,own_field other_field self other cancel,0,5
+formatT,8118,3,639,other_field self other cancel,0,4
+formatT,8118,3,777,self other cancel,0,3
+formatT,8119,2,50,own_field other_field self other cancel,1,5
+formatT,8119,2,296,own_field own_field other_field self other cancel,0,6
+formatT,8119,2,408,own_field other_field other_field self other cancel,1,6
+formatT,8119,3,28,other_field self other cancel,0,4
+formatT,8119,3,250,self other cancel,0,3
+formatT,8119,3,341,own_field other_field self other cancel,0,5
+formatT,8119,3,468,other_field own_field other_field self other cancel,0,6
+formatT,8120,2,7,self other cancel,1,3
+formatT,8120,2,255,own_field own_field self other cancel,1,5
+formatT,8120,3,28,other_field self other cancel,0,4
+formatT,8120,3,240,own_field own_field self other cancel,0,5
+formatT,8121,2,277,own_field self other cancel,0,4
+formatT,8121,2,629,other_field other_field self other cancel,0,5
+formatT,8121,2,634,other_field self other cancel,0,4
+formatT,8121,3,231,other_field other_field self other cancel,0,5
+formatT,8121,3,626,own_field self other cancel,0,4
+formatT,8121,3,630,own_field self other cancel,0,4
+formatT,8123,2,7,self other cancel,1,3
+formatT,8123,2,645,own_field other_field other_field other_field self other cancel,0,7
+formatT,8123,3,28,other_field self other cancel,0,4
+formatT,8124,2,7,self other cancel,1,3
+formatT,8124,2,106,own_field other_field self other cancel,0,5
+formatT,8124,2,316,self other cancel,0,3
+formatT,8124,2,471,other_field self other cancel,0,4
+formatT,8124,3,72,own_field other_field self other cancel,1,5
+formatT,8124,3,130,own_field self other cancel,0,4
+formatT,8124,3,362,own_field self other cancel,0,4
+formatT,8124,3,534,other_field other_field self other cancel,0,5
+formatT,8125,2,41,self other cancel,0,3
+formatT,8125,2,83,other_field self other cancel,0,4
+formatT,8125,3,65,other_field self other cancel,0,4
+formatT,8125,3,98,self other cancel,0,3
+formatT,8126,2,122,own_field own_field self other cancel,1,5
+formatT,8126,2,211,own_field other_field self other cancel,0,5
+formatT,8126,3,80,own_field self other cancel,0,4
+formatT,8126,3,168,other_field self other cancel,0,4
+formatT,8127,2,46,own_field self other cancel,0,4
+formatT,8127,2,275,own_field own_field other_field self other cancel,0,6
+formatT,8127,2,335,other_field own_field other_field other_field self other cancel,1,7
+formatT,8127,2,400,other_field other_field other_field self other cancel,0,6
+formatT,8127,3,24,self other cancel,1,3
+formatT,8127,3,337,own_field own_field other_field own_field other_field self other cancel,0,8
+formatT,8127,3,412,own_field own_field other_field self other cancel,0,6
+formatT,8127,3,464,own_field other_field self other cancel,0,5
+formatT,8128,2,50,own_field other_field self other cancel,0,5
+formatT,8128,2,281,other_field other_field other_field other_field own_field self other cancel,4,8
+formatT,8128,3,69,own_field self other cancel,0,4
+formatT,8128,3,253,other_field own_field own_field other_field other_field other_field own_field self other cancel,6,10
+formatT,8129,2,57,own_field other_field self other cancel,1,5
+formatT,8129,2,339,own_field other_field self other cancel,1,5
+formatT,8129,2,408,own_field own_field other_field self other cancel,0,6
+formatT,8129,3,79,other_field self other cancel,0,4
+formatT,8129,3,263,own_field other_field self other cancel,0,5
+formatT,8129,3,332,other_field other_field other_field self other cancel,0,6
+formatT,8130,2,7,self other cancel,1,3
+formatT,8130,2,93,other_field self other cancel,0,4
+formatT,8130,2,200,other_field other_field self other cancel,0,5
+formatT,8130,3,28,other_field self other cancel,0,4
+formatT,8130,3,67,self other cancel,1,3
+formatT,8130,3,162,other_field other_field self other cancel,0,5
+formatT,8131,2,7,self other cancel,1,3
+formatT,8131,2,105,own_field self other cancel,0,4
+formatT,8131,2,156,other_field other_field self other cancel,0,5
+formatT,8131,2,271,other_field other_field self other cancel,0,5
+formatT,8131,3,28,other_field self other cancel,0,4
+formatT,8131,3,135,own_field other_field self other cancel,1,5
+formatT,8131,3,188,other_field own_field self other cancel,0,5
+formatT,8131,3,283,own_field other_field own_field self other cancel,0,6
+formatT,8132,2,52,own_field other_field self other cancel,0,5
+formatT,8132,2,162,own_field other_field self other cancel,0,5
+formatT,8132,2,299,own_field other_field other_field self other cancel,0,6
+formatT,8132,2,372,other_field other_field own_field other_field other_field self other cancel,2,8
+formatT,8132,3,28,other_field self other cancel,0,4
+formatT,8132,3,205,own_field other_field self other cancel,1,5
+formatT,8132,3,303,own_field other_field own_field self other cancel,2,6
+formatT,8133,2,50,other_field own_field self other cancel,0,5
+formatT,8133,2,62,own_field self other cancel,0,4
+formatT,8133,2,684,other_field self other cancel,0,4
+formatT,8133,3,75,own_field self other cancel,0,4
+formatT,8133,3,89,own_field self other cancel,0,4
+formatT,8134,2,52,own_field other_field self other cancel,0,5
+formatT,8134,2,216,other_field own_field self other cancel,0,5
+formatT,8134,3,73,other_field self other cancel,0,4
+formatT,8134,3,176,own_field self other cancel,0,4
+formatT,8134,3,219,self other cancel,0,3
+formatT,8135,2,41,self other cancel,1,3
+formatT,8135,3,100,own_field self other cancel,0,4
+formatT,8135,3,611,own_field own_field other_field other_field self other cancel,0,7
+formatT,8135,3,804,own_field other_field self other cancel,0,5
+formatT,8137,2,42,other_field self other cancel,0,4
+formatT,8137,3,28,other_field self other cancel,0,4
+formatT,8138,2,7,self other cancel,1,3
+formatT,8138,2,45,other_field self other cancel,0,4
+formatT,8138,2,408,own_field other_field self other cancel,0,5
+formatT,8138,3,28,other_field self other cancel,0,4
+formatT,8138,3,62,self other cancel,0,3
+formatT,8138,3,477,self other cancel,0,3
+formatT,8138,3,761,other_field self other cancel,0,4
+formatT,8139,2,52,own_field other_field self other cancel,1,5
+formatT,8139,2,98,own_field self other cancel,0,4
+formatT,8139,3,28,other_field self other cancel,0,4
+formatT,8139,3,64,self other cancel,1,3
+formatT,8140,2,45,other_field self other cancel,0,4
+formatT,8140,2,86,other_field self other cancel,0,4
+formatT,8140,2,243,other_field other_field own_field self other cancel,0,6
+formatT,8140,3,72,other_field other_field self other cancel,0,5
+formatT,8140,3,119,other_field self other cancel,0,4
+formatT,8140,3,218,other_field other_field self other cancel,0,5
+formatT,8140,3,610,own_field other_field own_field self other cancel,3,6
+formatT,8141,2,7,self other cancel,1,3
+formatT,8141,2,210,own_field own_field other_field own_field self other cancel,3,7
+formatT,8141,3,69,own_field self other cancel,0,4
+formatT,8141,3,260,own_field own_field other_field self other cancel,2,6
+formatT,8143,2,7,self other cancel,1,3
+formatT,8143,2,463,own_field other_field own_field own_field other_field self other cancel,2,8
+formatT,8143,3,30,other_field self other cancel,0,4
+formatT,8143,3,378,own_field own_field other_field self other cancel,0,6
+formatT,8144,2,50,other_field own_field self other cancel,0,5
+formatT,8144,2,64,own_field self other cancel,0,4
+formatT,8144,2,110,own_field self other cancel,0,4
+formatT,8144,2,209,own_field other_field self other cancel,0,5
+formatT,8144,2,391,other_field other_field self other cancel,0,5
+formatT,8144,2,453,other_field other_field self other cancel,0,5
+formatT,8144,3,76,own_field other_field self other cancel,0,5
+formatT,8144,3,86,own_field other_field self other cancel,1,5
+formatT,8144,3,134,own_field self other cancel,0,4
+formatT,8144,3,178,self other cancel,0,3
+formatT,8144,3,350,self other cancel,0,3
+formatT,8144,3,406,other_field other_field self other cancel,0,5
+formatT,8145,2,7,self other cancel,1,3
+formatT,8145,2,500,own_field own_field other_field self other cancel,0,6
+formatT,8145,3,75,own_field self other cancel,0,4
+formatT,8145,3,495,own_field own_field other_field self other cancel,3,6
+formatT,8146,2,288,other_field self other cancel,0,4
+formatT,8146,3,311,other_field own_field other_field self other cancel,1,6
+formatT,8147,2,7,self other cancel,1,3
+formatT,8147,2,50,other_field self other cancel,0,4
+formatT,8147,2,85,self other cancel,0,3
+formatT,8147,3,28,other_field self other cancel,0,4
+formatT,8147,3,67,self other cancel,1,3
+formatT,8147,3,102,self other cancel,0,3
+formatT,8148,2,9,self other cancel,1,3
+formatT,8148,2,47,other_field self other cancel,0,4
+formatT,8148,2,100,own_field self other cancel,0,4
+formatT,8148,2,149,other_field self other cancel,0,4
+formatT,8148,2,435,other_field self other cancel,0,4
+formatT,8148,2,519,other_field self other cancel,0,4
+formatT,8148,3,32,other_field self other cancel,0,4
+formatT,8148,3,67,other_field self other cancel,0,4
+formatT,8148,3,418,own_field other_field other_field self other cancel,1,6
+formatT,8148,3,528,own_field other_field other_field self other cancel,3,6
+formatT,8149,3,74,other_field self other cancel,0,4
+formatT,8150,2,88,other_field self other cancel,0,4
+formatT,8150,2,99,self other cancel,0,3
+formatT,8150,3,69,other_field other_field self other cancel,0,5
+formatT,8150,3,120,other_field self other cancel,0,4
+formatT,8151,2,218,other_field other_field own_field self other cancel,2,6
+formatT,8151,2,329,other_field other_field other_field self other cancel,0,6
+formatT,8151,2,613,own_field own_field own_field self other cancel,1,6
+formatT,8151,3,190,other_field other_field own_field self other cancel,2,6
+formatT,8151,3,314,other_field other_field other_field other_field self other cancel,3,7
+formatT,8152,2,147,other_field other_field other_field self other cancel,0,6
+formatT,8152,2,200,other_field other_field self other cancel,0,5
+formatT,8152,3,172,other_field other_field other_field self other cancel,0,6
+formatT,8152,3,179,other_field other_field self other cancel,0,5
+formatT,8153,2,651,other_field other_field own_field other_field other_field self other cancel,0,8
+formatT,8154,2,7,self other cancel,1,3
+formatT,8154,2,213,other_field self other cancel,0,4
+formatT,8154,2,700,own_field other_field other_field self other cancel,0,6
+formatT,8154,3,24,self other cancel,1,3
+formatT,8154,3,191,other_field self other cancel,0,4
+formatT,8154,3,674,own_field other_field other_field self other cancel,0,6
+formatT,8155,2,7,self other cancel,1,3
+formatT,8155,2,216,own_field other_field self other cancel,0,5
+formatT,8155,2,398,own_field other_field other_field other_field self other cancel,0,7
+formatT,8155,2,454,other_field other_field self other cancel,0,5
+formatT,8155,3,77,own_field self other cancel,0,4
+formatT,8155,3,167,self other cancel,0,3
+formatT,8155,3,354,own_field own_field other_field other_field self other cancel,0,7
+formatT,8155,3,419,own_field other_field other_field self other cancel,0,6
+formatT,8156,2,7,self other cancel,1,3
+formatT,8156,2,103,other_field own_field other_field self other cancel,0,6
+formatT,8156,2,153,own_field self other cancel,0,4
+formatT,8156,2,392,own_field own_field own_field self other cancel,2,6
+formatT,8156,2,598,own_field own_field own_field other_field self other cancel,0,7
+formatT,8156,3,30,other_field self other cancel,0,4
+formatT,8156,3,75,other_field other_field self other cancel,0,5
+formatT,8156,3,115,other_field self other cancel,0,4
+formatT,8156,3,367,own_field own_field own_field own_field self other cancel,0,7
+formatT,8157,2,42,other_field self other cancel,0,4
+formatT,8157,2,134,other_field other_field self other cancel,0,5
+formatT,8157,2,200,other_field other_field self other cancel,0,5
+formatT,8157,3,30,other_field self other cancel,0,4
+formatT,8157,3,72,other_field self other cancel,0,4
+formatT,8157,3,172,other_field other_field self other cancel,0,5
+formatT,8158,2,7,self other cancel,1,3
+formatT,8158,2,246,other_field own_field own_field self other cancel,0,6
+formatT,8158,2,297,own_field own_field self other cancel,0,5
+formatT,8158,3,24,self other cancel,1,3
+formatT,8158,3,210,other_field own_field own_field self other cancel,0,6
+formatT,8159,2,9,self other cancel,1,3
+formatT,8159,2,41,self other cancel,1,3
+formatT,8159,2,205,own_field self other cancel,0,4
+formatT,8159,3,26,self other cancel,1,3
+formatT,8159,3,58,self other cancel,1,3
+formatT,8159,3,172,own_field self other cancel,0,4
+formatT,8160,2,9,self other cancel,1,3
+formatT,8160,2,288,own_field other_field self other cancel,0,5
+formatT,8160,2,397,own_field own_field own_field self other cancel,2,6
+formatT,8160,2,743,own_field own_field self other cancel,0,5
+formatT,8160,3,28,other_field self other cancel,0,4
+formatT,8160,3,275,own_field other_field self other cancel,1,5
+formatT,8160,3,401,own_field other_field own_field self other cancel,2,6
+formatT,8160,3,713,own_field other_field other_field other_field other_field self other cancel,0,8
+formatT,8160,3,903,other_field other_field own_field self other cancel,2,6
+formatT,8161,2,7,self other cancel,1,3
+formatT,8161,2,50,other_field self other cancel,0,4
+formatT,8161,3,28,other_field self other cancel,0,4
+formatT,8161,3,72,other_field self other cancel,0,4
+formatT,8161,3,575,own_field own_field other_field other_field own_field self other cancel,1,8
+formatT,8161,3,772,own_field own_field own_field self other cancel,1,6
+formatT,8162,2,7,self other cancel,1,3
+formatT,8162,2,50,other_field self other cancel,0,4
+formatT,8162,2,191,own_field own_field self other cancel,0,5
+formatT,8162,3,28,other_field self other cancel,0,4
+formatT,8162,3,110,own_field self other cancel,0,4
+formatT,8162,3,172,own_field self other cancel,0,4
+formatT,8163,2,7,self other cancel,1,3
+formatT,8163,2,52,other_field self other cancel,0,4
+formatT,8163,3,28,other_field self other cancel,0,4
+formatT,8163,3,125,own_field other_field self other cancel,0,5
+formatT,8164,2,281,own_field own_field other_field other_field self other cancel,0,7
+formatT,8164,3,240,own_field own_field other_field self other cancel,2,6
+formatT,8165,2,45,other_field self other cancel,0,4
+formatT,8165,2,82,self other cancel,1,3
+formatT,8165,2,307,own_field own_field other_field self other cancel,0,6
+formatT,8165,2,699,other_field own_field other_field self other cancel,1,6
+formatT,8165,3,72,other_field self other cancel,0,4
+formatT,8165,3,117,other_field self other cancel,0,4
+formatT,8165,3,273,other_field self other cancel,0,4
+formatT,8165,3,679,other_field other_field self other cancel,0,5
+formatT,8166,2,51,own_field self other cancel,0,4
+formatT,8166,2,216,other_field self other cancel,0,4
+formatT,8166,2,758,own_field own_field own_field own_field own_field self other cancel,0,8
+formatT,8166,3,73,own_field other_field self other cancel,1,5
+formatT,8166,3,118,own_field self other cancel,0,4
+formatT,8166,3,727,own_field other_field own_field self other cancel,0,6
+formatT,8167,2,7,self other cancel,1,3
+formatT,8167,2,52,other_field self other cancel,0,4
+formatT,8167,2,92,other_field self other cancel,0,4
+formatT,8167,2,265,own_field own_field self other cancel,0,5
+formatT,8167,3,28,other_field self other cancel,0,4
+formatT,8167,3,69,other_field self other cancel,0,4
+formatT,8167,3,122,own_field self other cancel,0,4
+formatT,8167,3,228,other_field self other cancel,0,4
+formatT,8168,2,282,other_field other_field other_field other_field self other cancel,0,7
+formatT,8168,3,254,other_field other_field other_field self other cancel,0,6
+formatT,8169,2,7,self other cancel,1,3
+formatT,8169,2,261,own_field other_field other_field other_field own_field self other cancel,4,8
+formatT,8169,2,374,own_field other_field self other cancel,0,5
+formatT,8169,2,599,own_field self other cancel,0,4
+formatT,8169,3,24,self other cancel,1,3
+formatT,8169,3,245,other_field own_field other_field self other cancel,1,6
+formatT,8169,3,371,other_field other_field other_field other_field other_field self other cancel,5,8
+formatT,8170,2,188,own_field own_field other_field self other cancel,0,6
+formatT,8170,2,425,other_field other_field own_field self other cancel,0,6
+formatT,8170,2,485,own_field other_field own_field other_field self other cancel,0,7
+formatT,8170,2,533,other_field own_field other_field self other cancel,0,6
+formatT,8170,3,173,own_field self other cancel,0,4
+formatT,8170,3,383,other_field own_field self other cancel,0,5
+formatT,8170,3,437,own_field other_field own_field self other cancel,2,6
+formatT,8170,3,493,own_field other_field self other cancel,0,5
+formatT,8170,3,693,other_field other_field self other cancel,0,5
+formatT,8171,2,7,self other cancel,1,3
+formatT,8171,2,175,self other cancel,0,3
+formatT,8171,2,347,other_field own_field self other cancel,0,5
+formatT,8171,3,26,self other cancel,1,3
+formatT,8171,3,160,other_field self other cancel,0,4
+formatT,8171,3,317,other_field other_field other_field self other cancel,3,6
+formatT,8172,2,153,other_field other_field own_field self other cancel,2,6
+formatT,8172,3,126,other_field other_field own_field self other cancel,2,6
+formatT,8173,2,7,self other cancel,1,3
+formatT,8173,2,50,other_field self other cancel,0,4
+formatT,8173,2,326,own_field other_field other_field other_field other_field self other cancel,0,8
+formatT,8173,3,30,other_field self other cancel,0,4
+formatT,8173,3,76,other_field self other cancel,0,4
+formatT,8173,3,267,other_field other_field self other cancel,0,5
+formatT,8174,2,7,self other cancel,1,3
+formatT,8174,2,154,own_field self other cancel,0,4
+formatT,8174,2,198,other_field other_field self other cancel,0,5
+formatT,8174,3,28,other_field self other cancel,0,4
+formatT,8174,3,71,other_field self other cancel,0,4
+formatT,8174,3,107,self other cancel,0,3
+formatT,8175,2,134,own_field self other cancel,0,4
+formatT,8175,2,173,self other cancel,0,3
+formatT,8175,2,303,other_field own_field other_field self other cancel,0,6
+formatT,8175,3,152,own_field self other cancel,0,4
+formatT,8175,3,190,self other cancel,0,3
+formatT,8175,3,197,self other cancel,0,3
+formatT,8176,2,144,other_field other_field self other cancel,0,5
+formatT,8176,2,252,other_field other_field own_field other_field self other cancel,2,7
+formatT,8176,2,419,other_field other_field other_field other_field own_field other_field self other cancel,4,9
+formatT,8176,3,68,other_field self other cancel,0,4
+formatT,8176,3,158,other_field self other cancel,0,4
+formatT,8176,3,249,other_field other_field self other cancel,0,5
+formatT,8176,3,363,other_field own_field other_field self other cancel,0,6
+formatT,8177,2,7,self other cancel,1,3
+formatT,8177,2,151,other_field self other cancel,0,4
+formatT,8177,2,423,other_field other_field other_field self other cancel,0,6
+formatT,8177,3,30,other_field self other cancel,0,4
+formatT,8177,3,125,other_field other_field own_field self other cancel,0,6
+formatT,8177,3,413,own_field self other cancel,0,4
+formatT,8178,2,51,other_field self other cancel,0,4
+formatT,8178,2,88,other_field other_field self other cancel,0,5
+formatT,8178,2,210,other_field other_field self other cancel,0,5
+formatT,8178,3,76,other_field other_field other_field self other cancel,0,6
+formatT,8178,3,126,other_field other_field other_field self other cancel,0,6
+formatT,8178,3,252,other_field other_field other_field other_field self other cancel,0,7
+formatT,8179,2,144,other_field self other cancel,0,4
+formatT,8179,2,153,self other cancel,0,3
+formatT,8179,2,304,other_field self other cancel,0,4
+formatT,8179,3,121,other_field self other cancel,0,4
+formatT,8179,3,163,other_field self other cancel,0,4
+formatT,8179,3,264,self other cancel,0,3
+formatT,8180,2,9,self other cancel,1,3
+formatT,8180,2,45,other_field self other cancel,0,4
+formatT,8180,2,55,self other cancel,1,3
+formatT,8180,2,274,other_field other_field other_field self other cancel,1,6
+formatT,8180,3,28,other_field self other cancel,0,4
+formatT,8180,3,67,other_field self other cancel,0,4
+formatT,8180,3,116,own_field self other cancel,0,4
+formatT,8180,3,232,other_field own_field self other cancel,0,5
+formatT,8180,3,467,own_field other_field other_field self other cancel,0,6
+formatT,8181,2,80,other_field self other cancel,0,4
+formatT,8181,3,111,other_field self other cancel,0,4
+formatT,8182,2,50,own_field other_field self other cancel,1,5
+formatT,8182,2,103,own_field self other cancel,0,4
+formatT,8182,3,74,self other cancel,0,3
+formatT,8182,3,117,other_field self other cancel,0,4
+formatT,8182,3,521,other_field own_field other_field self other cancel,0,6
+formatT,8183,2,45,other_field self other cancel,0,4
+formatT,8183,3,74,other_field self other cancel,0,4
+formatT,8184,2,216,own_field own_field other_field self other cancel,0,6
+formatT,8184,3,170,own_field other_field self other cancel,0,5
+formatT,8184,3,480,other_field other_field own_field self other cancel,0,6
+formatT,8185,2,7,self other cancel,1,3
+formatT,8185,2,560,other_field other_field own_field self other cancel,1,6
+formatT,8185,2,699,other_field other_field self other cancel,0,5
+formatT,8185,3,30,other_field self other cancel,0,4
+formatT,8185,3,498,own_field own_field own_field self other cancel,0,6
+formatT,8185,3,657,own_field other_field other_field self other cancel,3,6
+formatT,8186,2,283,own_field other_field own_field other_field own_field self other cancel,0,8
+formatT,8186,3,258,own_field other_field own_field other_field self other cancel,0,7
+formatT,8187,2,55,own_field other_field self other cancel,0,5
+formatT,8187,2,105,other_field self other cancel,0,4
+formatT,8187,2,311,own_field own_field self other cancel,0,5
+formatT,8187,2,582,own_field self other cancel,0,4
+formatT,8187,3,74,self other cancel,1,3
+formatT,8187,3,109,self other cancel,0,3
+formatT,8187,3,279,own_field other_field self other cancel,0,5
+formatT,8187,3,531,own_field other_field self other cancel,0,5
+formatT,8188,2,50,other_field own_field self other cancel,0,5
+formatT,8188,2,169,other_field self other cancel,0,4
+formatT,8188,2,268,other_field other_field self other cancel,0,5
+formatT,8188,3,28,other_field self other cancel,0,4
+formatT,8188,3,193,own_field other_field self other cancel,0,5
+formatT,8188,3,252,other_field self other cancel,0,4
+formatT,8189,2,46,own_field self other cancel,0,4
+formatT,8189,2,359,own_field other_field other_field self other cancel,0,6
+formatT,8189,2,498,other_field other_field other_field self other cancel,1,6
+formatT,8189,3,24,self other cancel,1,3
+formatT,8189,3,304,other_field other_field self other cancel,0,5
+formatT,8189,3,413,own_field self other cancel,0,4
+formatT,8190,2,81,other_field self other cancel,0,4
+formatT,8190,2,328,other_field other_field other_field other_field self other cancel,0,7
+formatT,8190,3,65,other_field self other cancel,0,4
+formatT,8191,2,41,self other cancel,1,3
+formatT,8191,3,65,other_field self other cancel,0,4
+formatT,8192,2,7,self other cancel,1,3
+formatT,8192,2,100,other_field own_field self other cancel,0,5
+formatT,8192,3,28,other_field self other cancel,0,4
+formatT,8192,3,117,own_field self other cancel,0,4
+formatT,8193,2,151,own_field own_field other_field self other cancel,3,6
+formatT,8193,2,300,own_field own_field own_field self other cancel,0,6
+formatT,8193,2,528,own_field other_field self other cancel,1,5
+formatT,8193,2,626,own_field own_field other_field self other cancel,0,6
+formatT,8193,3,121,own_field own_field self other cancel,0,5
+formatT,8193,3,333,other_field own_field own_field self other cancel,0,6
+formatT,8193,3,525,own_field other_field self other cancel,1,5
+formatT,8193,3,617,own_field other_field self other cancel,1,5
+formatT,8194,2,241,other_field other_field other_field self other cancel,0,6
+formatT,8194,2,301,other_field other_field other_field self other cancel,2,6
+formatT,8194,3,113,other_field other_field own_field self other cancel,0,6
+formatT,8194,3,232,other_field other_field other_field self other cancel,2,6
+formatT,8195,2,91,other_field self other cancel,0,4
+formatT,8195,2,246,other_field self other cancel,0,4
+formatT,8195,2,445,own_field other_field other_field self other cancel,0,6
+formatT,8195,3,74,other_field self other cancel,0,4
+formatT,8195,3,235,other_field self other cancel,0,4
+formatT,8195,3,427,other_field self other cancel,0,4
+formatT,8195,3,612,own_field own_field self other cancel,0,5
+formatT,8195,3,767,other_field own_field own_field own_field self other cancel,0,7
+formatT,8196,2,45,other_field self other cancel,0,4
+formatT,8196,2,347,other_field own_field other_field other_field other_field other_field self other cancel,0,9
+formatT,8196,3,123,other_field other_field other_field other_field self other cancel,0,7
+formatT,8197,2,45,other_field self other cancel,0,4
+formatT,8197,2,343,own_field own_field other_field other_field self other cancel,0,7
+formatT,8197,3,74,other_field self other cancel,0,4
+formatT,8197,3,309,other_field own_field own_field own_field other_field other_field self other cancel,0,9
+formatT,8198,2,103,other_field other_field other_field self other cancel,0,6
+formatT,8198,2,148,other_field other_field other_field self other cancel,0,6
+formatT,8198,2,202,other_field other_field other_field self other cancel,0,6
+formatT,8198,3,123,other_field other_field other_field self other cancel,0,6
+formatT,8198,3,179,other_field other_field other_field other_field self other cancel,0,7
+formatT,8198,3,239,other_field other_field other_field other_field other_field self other cancel,5,8
+formatT,8199,2,7,self other cancel,1,3
+formatT,8199,2,271,own_field own_field own_field self other cancel,0,6
+formatT,8199,3,24,self other cancel,1,3
+formatT,8199,3,240,own_field self other cancel,0,4
+formatT,8199,3,659,other_field other_field own_field other_field other_field other_field self other cancel,4,9
+formatT,8200,2,204,self other cancel,0,3
+formatT,8200,2,376,other_field other_field other_field other_field self other cancel,0,7
+formatT,8200,3,193,own_field other_field own_field self other cancel,2,6
+formatT,8200,3,377,own_field other_field self other cancel,0,5
+formatT,8200,3,464,other_field self other cancel,0,4
+formatT,8201,2,51,own_field self other cancel,0,4
+formatT,8201,3,74,own_field self other cancel,0,4
+formatT,8202,2,7,self other cancel,1,3
+formatT,8202,2,83,own_field self other cancel,0,4
+formatT,8202,3,24,self other cancel,1,3
+formatT,8202,3,108,other_field own_field self other cancel,0,5
+formatT,8203,2,45,other_field self other cancel,0,4
+formatT,8203,2,205,self other cancel,0,3
+formatT,8203,2,483,own_field own_field other_field self other cancel,0,6
+formatT,8203,3,118,other_field self other cancel,0,4
+formatT,8203,3,192,self other cancel,0,3
+formatT,8203,3,481,own_field own_field own_field other_field other_field self other cancel,0,8
+formatT,8204,2,45,other_field self other cancel,0,4
+formatT,8204,2,95,other_field self other cancel,0,4
+formatT,8204,3,79,other_field self other cancel,0,4
+formatT,8204,3,124,self other cancel,0,3
+formatT,8204,3,569,own_field other_field other_field self other cancel,0,6
+formatT,8205,2,75,self other cancel,0,3
+formatT,8205,3,619,own_field own_field own_field other_field self other cancel,0,7
+formatT,8206,2,7,self other cancel,1,3
+formatT,8206,3,30,other_field self other cancel,0,4
+formatT,8206,3,456,own_field other_field other_field self other cancel,3,6
+formatT,8206,3,508,own_field other_field self other cancel,0,5
+formatT,8206,3,574,own_field other_field self other cancel,0,5
+formatT,8206,3,745,own_field own_field other_field other_field self other cancel,0,7
+formatT,8207,2,43,self other cancel,1,3
+formatT,8207,3,114,other_field other_field self other cancel,0,5
+formatT,8207,3,413,own_field other_field self other cancel,0,5
+formatT,8208,2,94,other_field self other cancel,0,4
+formatT,8208,2,610,own_field own_field other_field own_field self other cancel,1,7
+formatT,8208,3,72,other_field own_field self other cancel,0,5
+formatT,8208,3,591,own_field own_field other_field other_field self other cancel,0,7
+formatT,8209,2,7,self other cancel,1,3
+formatT,8209,2,47,other_field self other cancel,0,4
+formatT,8209,3,28,other_field self other cancel,0,4
+formatT,8209,3,62,self other cancel,0,3
+formatT,8210,2,51,own_field self other cancel,0,4
+formatT,8210,2,312,other_field other_field other_field self other cancel,2,6
+formatT,8210,2,636,other_field other_field other_field self other cancel,0,6
+formatT,8210,3,78,own_field self other cancel,0,4
+formatT,8210,3,302,own_field other_field other_field self other cancel,0,6
+formatT,8210,3,630,own_field other_field other_field other_field self other cancel,0,7
+formatT,8211,2,7,self other cancel,1,3
+formatT,8211,2,97,other_field self other cancel,0,4
+formatT,8211,2,325,own_field other_field other_field other_field self other cancel,0,7
+formatT,8211,2,746,own_field own_field other_field self other cancel,0,6
+formatT,8211,2,1039,own_field own_field own_field self other cancel,0,6
+formatT,8211,3,24,self other cancel,1,3
+formatT,8211,3,232,other_field other_field other_field self other cancel,0,6
+formatT,8211,3,675,own_field own_field self other cancel,0,5
+formatT,8212,2,7,self other cancel,1,3
+formatT,8212,2,50,other_field self other cancel,0,4
+formatT,8212,2,493,other_field other_field other_field own_field own_field self other cancel,3,8
+formatT,8212,3,28,other_field self other cancel,0,4
+formatT,8212,3,66,self other cancel,0,3
+formatT,8212,3,410,own_field own_field self other cancel,0,5
+formatT,8213,2,7,self other cancel,1,3
+formatT,8213,2,46,self other cancel,1,3
+formatT,8213,3,24,self other cancel,1,3
+formatT,8213,3,68,other_field self other cancel,0,4
+formatT,8214,2,57,own_field other_field self other cancel,0,5
+formatT,8214,3,78,other_field self other cancel,0,4
+formatT,8214,3,845,other_field own_field own_field other_field own_field own_field self other cancel,6,9
+formatT,8215,2,108,own_field self other cancel,0,4
+formatT,8215,2,153,other_field self other cancel,0,4
+formatT,8215,2,628,own_field self other cancel,0,4
+formatT,8215,3,74,self other cancel,1,3
+formatT,8215,3,117,other_field self other cancel,0,4
+formatT,8217,2,212,other_field other_field self other cancel,0,5
+formatT,8217,2,269,other_field other_field self other cancel,0,5
+formatT,8217,2,279,other_field other_field self other cancel,0,5
+formatT,8217,2,405,own_field other_field other_field other_field other_field self other cancel,0,8
+formatT,8217,3,194,other_field other_field self other cancel,0,5
+formatT,8217,3,246,other_field other_field self other cancel,0,5
+formatT,8217,3,301,other_field other_field other_field self other cancel,0,6
+formatT,8217,3,373,other_field other_field other_field other_field other_field self other cancel,5,8
+formatT,8218,2,358,other_field other_field own_field other_field self other cancel,2,7
+formatT,8218,3,341,other_field own_field other_field self other cancel,0,6
+formatT,8218,3,501,other_field own_field self other cancel,0,5
+formatT,8218,3,550,self other cancel,0,3
+formatT,8218,3,717,other_field self other cancel,0,4
+formatT,8219,2,7,self other cancel,1,3
+formatT,8219,2,50,other_field self other cancel,0,4
+formatT,8219,2,205,own_field own_field other_field other_field self other cancel,1,7
+formatT,8219,2,324,own_field other_field self other cancel,0,5
+formatT,8219,2,526,own_field other_field other_field self other cancel,0,6
+formatT,8219,3,28,other_field self other cancel,0,4
+formatT,8219,3,67,self other cancel,1,3
+formatT,8219,3,161,own_field other_field self other cancel,0,5
+formatT,8219,3,291,own_field own_field self other cancel,1,5
+formatT,8219,3,473,own_field own_field self other cancel,0,5
+formatT,8219,3,797,own_field other_field own_field own_field self other cancel,0,7
+formatT,8220,2,165,other_field other_field self other cancel,0,5
+formatT,8220,2,237,own_field other_field other_field other_field self other cancel,0,7
+formatT,8220,3,134,other_field other_field self other cancel,0,5
+formatT,8220,3,213,other_field own_field other_field other_field self other cancel,0,7
+formatT,8221,2,161,other_field own_field self other cancel,0,5
+formatT,8221,3,132,other_field self other cancel,0,4
+formatT,8222,2,51,own_field self other cancel,0,4
+formatT,8222,2,143,other_field self other cancel,0,4
+formatT,8222,2,151,self other cancel,0,3
+formatT,8222,3,74,own_field self other cancel,0,4
+formatT,8222,3,125,other_field self other cancel,0,4
+formatT,8222,3,167,other_field self other cancel,0,4
+formatT,8224,2,50,own_field other_field self other cancel,0,5
+formatT,8224,2,99,self other cancel,0,3
+formatT,8224,2,261,other_field own_field self other cancel,0,5
+formatT,8224,2,520,own_field other_field own_field self other cancel,0,6
+formatT,8224,3,69,self other cancel,1,3
+formatT,8224,3,108,self other cancel,0,3
+formatT,8224,3,268,other_field self other cancel,0,4
+formatT,8225,2,7,self other cancel,1,3
+formatT,8225,2,339,own_field other_field self other cancel,0,5
+formatT,8225,3,28,other_field self other cancel,0,4
+formatT,8225,3,270,own_field self other cancel,0,4
+formatT,8226,2,7,self other cancel,0,3
+formatT,8226,2,229,other_field own_field own_field own_field self other cancel,0,7
+formatT,8226,3,28,other_field self other cancel,0,4
+formatT,8226,3,176,own_field own_field self other cancel,1,5
+formatT,8226,3,486,own_field other_field self other cancel,1,5
+formatT,8226,3,531,own_field other_field self other cancel,1,5
+formatT,8227,2,346,own_field own_field own_field other_field self other cancel,2,7
+formatT,8227,2,477,own_field own_field other_field other_field self other cancel,0,7
+formatT,8227,3,294,other_field own_field self other cancel,0,5
+formatT,8227,3,420,own_field own_field other_field self other cancel,0,6
+formatT,8228,2,45,other_field self other cancel,0,4
+formatT,8228,2,151,other_field other_field self other cancel,2,5
+formatT,8228,2,252,other_field other_field self other cancel,0,5
+formatT,8228,2,404,other_field other_field other_field self other cancel,0,6
+formatT,8228,3,128,other_field other_field other_field own_field self other cancel,3,7
+formatT,8228,3,201,other_field other_field own_field self other cancel,2,6
+formatT,8228,3,317,other_field other_field own_field self other cancel,0,6
+formatT,8228,3,447,other_field self other cancel,0,4
+formatT,8228,3,555,own_field other_field other_field self other cancel,1,6
+targetBaseK,12001,2,41,self other cancel,1,3
+targetBaseK,12001,2,131,other_field self other cancel,2,4
+targetBaseK,12001,2,249,other_field own_field other_field self other cancel,0,6
+targetBaseK,12001,3,102,other_field self other cancel,2,4
+targetBaseK,12001,3,204,own_field self other cancel,3,4
+targetBaseK,12001,3,206,own_field self other cancel,1,4
+targetBaseK,12001,3,563,other_field other_field self other cancel,3,5
+targetBaseK,12002,2,141,other_field other_field self other cancel,0,5
+targetBaseK,12002,2,238,other_field other_field self other cancel,0,5
+targetBaseK,12002,2,361,other_field other_field other_field self other cancel,0,6
+targetBaseK,12002,3,79,other_field self other cancel,0,4
+targetBaseK,12002,3,211,other_field other_field self other cancel,0,5
+targetBaseK,12002,3,305,other_field other_field other_field self other cancel,2,6
+targetBaseK,12003,2,238,other_field other_field own_field self other cancel,1,6
+targetBaseK,12003,2,866,other_field other_field own_field own_field self other cancel,5,7
+targetBaseK,12003,3,207,self other cancel,1,3
+targetBaseK,12004,2,7,self other cancel,1,3
+targetBaseK,12004,2,102,other_field own_field self other cancel,3,5
+targetBaseK,12004,2,157,own_field other_field own_field self other cancel,1,6
+targetBaseK,12004,3,28,other_field self other cancel,3,4
+targetBaseK,12004,3,30,other_field self other cancel,2,4
+targetBaseK,12004,3,128,own_field other_field self other cancel,1,5
+targetBaseK,12004,3,176,own_field self other cancel,3,4
+targetBaseK,12004,3,178,own_field self other cancel,3,4
+targetBaseK,12004,3,180,own_field self other cancel,2,4
+targetBaseK,12005,2,349,other_field other_field other_field other_field self other cancel,0,7
+targetBaseK,12005,2,488,other_field other_field other_field other_field self other cancel,5,7
+targetBaseK,12005,3,308,own_field other_field other_field self other cancel,4,6
+targetBaseK,12005,3,448,other_field other_field other_field self other cancel,3,6
+targetBaseK,12005,3,497,other_field other_field other_field other_field self other cancel,6,7
+targetBaseK,12005,3,499,other_field other_field other_field other_field self other cancel,0,7
+targetBaseK,12006,2,165,own_field other_field self other cancel,1,5
+targetBaseK,12006,3,120,own_field other_field self other cancel,1,5
+targetBaseK,12007,2,7,self other cancel,1,3
+targetBaseK,12007,2,45,other_field self other cancel,0,4
+targetBaseK,12007,2,84,self other cancel,1,3
+targetBaseK,12007,2,99,self other cancel,1,3
+targetBaseK,12007,3,28,other_field self other cancel,0,4
+targetBaseK,12007,3,62,self other cancel,0,3
+targetBaseK,12007,3,74,self other cancel,1,3
+targetBaseK,12007,3,114,other_field self other cancel,3,4
+targetBaseK,12007,3,118,other_field self other cancel,3,4
+targetBaseK,12007,3,120,other_field self other cancel,3,4
+targetBaseK,12007,3,122,other_field self other cancel,3,4
+targetBaseK,12007,3,124,other_field self other cancel,0,4
+targetBaseK,12008,2,43,self other cancel,1,3
+targetBaseK,12008,2,141,other_field other_field own_field self other cancel,0,6
+targetBaseK,12008,2,425,own_field own_field own_field other_field self other cancel,4,7
+targetBaseK,12008,3,62,other_field self other cancel,2,4
+targetBaseK,12008,3,118,other_field other_field self other cancel,0,5
+targetBaseK,12008,3,408,own_field other_field other_field other_field other_field self other cancel,6,8
+targetBaseK,12009,2,7,self other cancel,1,3
+targetBaseK,12009,2,41,self other cancel,1,3
+targetBaseK,12009,3,24,self other cancel,1,3
+targetBaseK,12009,3,58,self other cancel,1,3
+targetBaseK,12010,2,7,self other cancel,1,3
+targetBaseK,12010,2,543,own_field other_field other_field other_field self other cancel,4,7
+targetBaseK,12010,3,24,self other cancel,1,3
+targetBaseK,12011,2,7,self other cancel,1,3
+targetBaseK,12011,2,50,other_field self other cancel,0,4
+targetBaseK,12011,2,236,other_field self other cancel,3,4
+targetBaseK,12011,2,238,other_field self other cancel,0,4
+targetBaseK,12011,3,29,self other cancel,1,3
+targetBaseK,12011,3,66,other_field self other cancel,0,4
+targetBaseK,12011,3,285,other_field self other cancel,2,4
+targetBaseK,12012,2,113,own_field self other cancel,3,4
+targetBaseK,12012,2,115,own_field self other cancel,3,4
+targetBaseK,12012,2,121,own_field self other cancel,2,4
+targetBaseK,12012,3,82,own_field self other cancel,3,4
+targetBaseK,12012,3,84,own_field self other cancel,3,4
+targetBaseK,12012,3,86,own_field self other cancel,2,4
+targetBaseK,12012,3,679,own_field own_field own_field other_field self other cancel,0,7
+targetBaseK,12013,2,221,own_field other_field self other cancel,3,5
+targetBaseK,12013,3,185,other_field self other cancel,1,4
+targetBaseK,12014,2,7,self other cancel,1,3
+targetBaseK,12014,2,50,other_field self other cancel,0,4
+targetBaseK,12014,3,24,self other cancel,1,3
+targetBaseK,12014,3,67,other_field self other cancel,3,4
+targetBaseK,12014,3,69,other_field self other cancel,3,4
+targetBaseK,12014,3,71,other_field self other cancel,0,4
+targetBaseK,12015,2,45,other_field self other cancel,3,4
+targetBaseK,12015,2,47,other_field self other cancel,2,4
+targetBaseK,12015,2,328,other_field other_field own_field own_field self other cancel,0,7
+targetBaseK,12015,3,72,other_field other_field self other cancel,4,5
+targetBaseK,12015,3,74,other_field other_field self other cancel,4,5
+targetBaseK,12015,3,76,other_field other_field self other cancel,3,5
+targetBaseK,12015,3,313,other_field other_field other_field own_field self other cancel,2,7
+targetBaseK,12016,2,11,self other cancel,1,3
+targetBaseK,12016,2,41,self other cancel,1,3
+targetBaseK,12016,3,24,self other cancel,1,3
+targetBaseK,12016,3,63,other_field self other cancel,3,4
+targetBaseK,12016,3,67,other_field self other cancel,3,4
+targetBaseK,12016,3,69,other_field self other cancel,0,4
+targetBaseK,12017,2,7,self other cancel,1,3
+targetBaseK,12017,2,95,other_field own_field self other cancel,0,5
+targetBaseK,12017,3,32,other_field self other cancel,0,4
+targetBaseK,12017,3,67,self other cancel,1,3
+targetBaseK,12017,3,305,other_field other_field own_field self other cancel,2,6
+targetBaseK,12017,3,438,own_field other_field other_field own_field other_field self other cancel,6,8
+targetBaseK,12018,2,7,self other cancel,2,3
+targetBaseK,12018,2,11,self other cancel,1,3
+targetBaseK,12018,2,45,self other cancel,1,3
+targetBaseK,12018,2,96,own_field other_field self other cancel,1,5
+targetBaseK,12018,2,252,other_field own_field own_field self other cancel,4,6
+targetBaseK,12018,3,69,own_field self other cancel,3,4
+targetBaseK,12018,3,71,own_field self other cancel,3,4
+targetBaseK,12018,3,73,own_field self other cancel,2,4
+targetBaseK,12018,3,91,own_field self other cancel,2,4
+targetBaseK,12018,3,127,own_field self other cancel,2,4
+targetBaseK,12018,3,224,own_field self other cancel,2,4
+targetBaseK,12019,3,676,own_field own_field other_field self other cancel,4,6
+targetBaseK,12020,2,51,own_field self other cancel,2,4
+targetBaseK,12020,2,196,self other cancel,1,3
+targetBaseK,12020,2,510,other_field other_field other_field other_field other_field own_field other_field self other cancel,3,10
+targetBaseK,12020,3,68,own_field self other cancel,2,4
+targetBaseK,12020,3,280,other_field other_field self other cancel,3,5
+targetBaseK,12020,3,476,other_field own_field other_field other_field own_field self other cancel,3,8
+targetBaseK,12020,3,604,other_field other_field other_field self other cancel,0,6
+targetBaseK,12021,2,107,own_field own_field self other cancel,3,5
+targetBaseK,12021,3,65,own_field self other cancel,2,4
+targetBaseK,12023,2,43,self other cancel,1,3
+targetBaseK,12023,2,177,self other cancel,0,3
+targetBaseK,12023,2,366,own_field other_field other_field self other cancel,5,6
+targetBaseK,12023,2,368,own_field other_field other_field self other cancel,0,6
+targetBaseK,12023,2,478,own_field own_field other_field other_field other_field self other cancel,4,8
+targetBaseK,12023,3,134,own_field self other cancel,3,4
+targetBaseK,12023,3,136,own_field self other cancel,3,4
+targetBaseK,12023,3,138,own_field self other cancel,3,4
+targetBaseK,12023,3,140,own_field self other cancel,0,4
+targetBaseK,12023,3,321,own_field other_field other_field self other cancel,1,6
+targetBaseK,12023,3,429,own_field self other cancel,3,4
+targetBaseK,12023,3,433,own_field self other cancel,0,4
+targetBaseK,12024,2,338,own_field other_field other_field self other cancel,0,6
+targetBaseK,12024,2,433,other_field other_field self other cancel,4,5
+targetBaseK,12024,2,435,other_field other_field self other cancel,4,5
+targetBaseK,12024,2,437,other_field other_field self other cancel,4,5
+targetBaseK,12024,2,439,other_field other_field self other cancel,1,5
+targetBaseK,12024,2,482,other_field self other cancel,3,4
+targetBaseK,12024,2,484,other_field self other cancel,2,4
+targetBaseK,12024,2,561,own_field other_field self other cancel,0,5
+targetBaseK,12024,3,336,other_field other_field other_field other_field self other cancel,2,7
+targetBaseK,12025,2,40,self other cancel,1,3
+targetBaseK,12025,2,84,other_field self other cancel,3,4
+targetBaseK,12025,2,86,other_field self other cancel,0,4
+targetBaseK,12025,3,24,self other cancel,1,3
+targetBaseK,12025,3,68,other_field self other cancel,0,4
+targetBaseK,12025,3,463,other_field own_field own_field other_field other_field self other cancel,4,8
+targetBaseK,12025,3,829,own_field other_field own_field own_field other_field self other cancel,6,8
+targetBaseK,12026,2,7,self other cancel,1,3
+targetBaseK,12026,2,97,other_field self other cancel,3,4
+targetBaseK,12026,2,101,other_field self other cancel,2,4
+targetBaseK,12026,3,24,self other cancel,1,3
+targetBaseK,12026,3,66,other_field self other cancel,2,4
+targetBaseK,12026,3,467,own_field other_field other_field own_field self other cancel,5,7
+targetBaseK,12026,3,649,own_field other_field other_field other_field self other cancel,1,7
+targetBaseK,12028,2,104,own_field other_field own_field self other cancel,5,6
+targetBaseK,12028,2,108,own_field other_field own_field self other cancel,4,6
+targetBaseK,12028,3,127,own_field other_field own_field self other cancel,4,6
+targetBaseK,12028,3,485,own_field other_field self other cancel,4,5
+targetBaseK,12028,3,487,own_field other_field self other cancel,3,5
+targetBaseK,12028,3,653,own_field own_field own_field other_field self other cancel,0,7
+targetBaseK,12029,2,45,other_field self other cancel,3,4
+targetBaseK,12029,2,47,other_field self other cancel,2,4
+targetBaseK,12029,2,141,other_field other_field other_field self other cancel,5,6
+targetBaseK,12029,2,143,other_field other_field other_field self other cancel,0,6
+targetBaseK,12029,2,151,other_field other_field self other cancel,3,5
+targetBaseK,12029,3,120,other_field other_field other_field own_field self other cancel,3,7
+targetBaseK,12029,3,129,other_field other_field other_field self other cancel,4,6
+targetBaseK,12029,3,186,other_field other_field other_field self other cancel,4,6
+targetBaseK,12030,2,7,self other cancel,1,3
+targetBaseK,12030,2,411,other_field other_field self other cancel,4,5
+targetBaseK,12030,2,413,other_field other_field self other cancel,4,5
+targetBaseK,12030,2,415,other_field other_field self other cancel,3,5
+targetBaseK,12030,3,28,other_field self other cancel,2,4
+targetBaseK,12031,2,7,self other cancel,1,3
+targetBaseK,12031,2,43,self other cancel,1,3
+targetBaseK,12031,2,84,other_field self other cancel,0,4
+targetBaseK,12031,2,300,other_field other_field self other cancel,0,5
+targetBaseK,12031,3,24,self other cancel,1,3
+targetBaseK,12031,3,63,self other cancel,1,3
+targetBaseK,12031,3,274,other_field other_field other_field self other cancel,2,6
+targetBaseK,12032,2,9,self other cancel,1,3
+targetBaseK,12032,2,282,own_field own_field other_field self other cancel,4,6
+targetBaseK,12032,3,24,self other cancel,1,3
+targetBaseK,12032,3,236,other_field self other cancel,3,4
+targetBaseK,12032,3,238,other_field self other cancel,3,4
+targetBaseK,12032,3,240,other_field self other cancel,3,4
+targetBaseK,12032,3,242,other_field self other cancel,2,4
+targetBaseK,12033,2,277,own_field own_field other_field own_field self other cancel,3,7
+targetBaseK,12033,3,250,own_field own_field own_field self other cancel,4,6
+targetBaseK,12034,2,362,own_field own_field own_field other_field self other cancel,2,7
+targetBaseK,12034,2,413,own_field own_field self other cancel,4,5
+targetBaseK,12034,2,415,own_field own_field self other cancel,3,5
+targetBaseK,12034,3,307,own_field own_field own_field other_field self other cancel,0,7
+targetBaseK,12034,3,364,own_field own_field self other cancel,3,5
+targetBaseK,12035,2,108,self other cancel,1,3
+targetBaseK,12035,2,282,self other cancel,1,3
+targetBaseK,12035,2,340,other_field self other cancel,2,4
+targetBaseK,12035,2,410,other_field self other cancel,2,4
+targetBaseK,12035,3,262,self other cancel,1,3
+targetBaseK,12035,3,298,self other cancel,2,3
+targetBaseK,12035,3,375,other_field self other cancel,2,4
+targetBaseK,12035,3,428,other_field self other cancel,3,4
+targetBaseK,12035,3,430,other_field self other cancel,2,4
+targetBaseK,12036,2,224,own_field own_field self other cancel,1,5
+targetBaseK,12036,2,272,own_field other_field self other cancel,3,5
+targetBaseK,12036,3,192,other_field other_field self other cancel,3,5
+targetBaseK,12036,3,254,other_field self other cancel,2,4
+targetBaseK,12036,3,699,other_field own_field other_field self other cancel,4,6
+targetBaseK,12037,2,325,own_field other_field other_field other_field self other cancel,0,7
+targetBaseK,12037,2,520,own_field other_field other_field own_field other_field other_field self other cancel,3,9
+targetBaseK,12037,3,278,own_field other_field other_field self other cancel,0,6
+targetBaseK,12037,3,481,other_field other_field own_field other_field self other cancel,0,7
+targetBaseK,12038,2,7,self other cancel,1,3
+targetBaseK,12038,3,24,self other cancel,1,3
+targetBaseK,12039,2,38,self other cancel,1,3
+targetBaseK,12039,3,24,self other cancel,1,3
+targetBaseK,12040,2,158,own_field other_field own_field other_field self other cancel,2,7
+targetBaseK,12040,3,78,own_field self other cancel,2,4
+targetBaseK,12040,3,172,own_field other_field other_field self other cancel,4,6
+targetBaseP,12001,2,41,self other cancel,1,3
+targetBaseP,12001,2,119,other_field self other cancel,2,4
+targetBaseP,12001,2,212,own_field self other cancel,3,4
+targetBaseP,12001,2,216,own_field self other cancel,2,4
+targetBaseP,12001,2,585,other_field self other cancel,2,4
+targetBaseP,12001,3,121,other_field other_field self other cancel,4,5
+targetBaseP,12001,3,123,other_field other_field self other cancel,2,5
+targetBaseP,12001,3,238,other_field other_field self other cancel,0,5
+targetBaseP,12001,3,618,other_field other_field self other cancel,2,5
+targetBaseP,12002,2,88,self other cancel,0,3
+targetBaseP,12002,2,170,other_field self other cancel,1,4
+targetBaseP,12002,2,340,other_field other_field self other cancel,0,5
+targetBaseP,12002,3,77,other_field other_field self other cancel,1,5
+targetBaseP,12002,3,275,other_field other_field other_field other_field self other cancel,0,7
+targetBaseP,12002,3,325,other_field other_field other_field other_field self other cancel,1,7
+targetBaseP,12002,3,771,own_field own_field own_field self other cancel,4,6
+targetBaseP,12002,3,916,own_field own_field other_field own_field self other cancel,5,7
+targetBaseP,12003,2,65,other_field self other cancel,2,4
+targetBaseP,12003,2,322,other_field other_field own_field self other cancel,0,6
+targetBaseP,12003,3,241,other_field other_field self other cancel,3,5
+targetBaseP,12004,2,11,self other cancel,1,3
+targetBaseP,12004,2,91,self other cancel,1,3
+targetBaseP,12004,2,131,self other cancel,1,3
+targetBaseP,12004,3,30,other_field self other cancel,3,4
+targetBaseP,12004,3,32,other_field self other cancel,2,4
+targetBaseP,12004,3,130,self other cancel,1,3
+targetBaseP,12004,3,182,own_field self other cancel,3,4
+targetBaseP,12004,3,184,own_field self other cancel,3,4
+targetBaseP,12004,3,189,own_field self other cancel,2,4
+targetBaseP,12005,2,354,own_field other_field other_field other_field self other cancel,2,7
+targetBaseP,12005,3,330,other_field other_field self other cancel,1,5
+targetBaseP,12005,3,446,other_field other_field self other cancel,1,5
+targetBaseP,12005,3,499,other_field self other cancel,2,4
+targetBaseP,12006,2,89,own_field self other cancel,3,4
+targetBaseP,12006,2,91,own_field self other cancel,3,4
+targetBaseP,12006,2,93,own_field self other cancel,0,4
+targetBaseP,12006,3,170,own_field self other cancel,2,4
+targetBaseP,12007,2,12,self other cancel,1,3
+targetBaseP,12007,2,50,other_field self other cancel,3,4
+targetBaseP,12007,2,52,other_field self other cancel,0,4
+targetBaseP,12007,2,95,other_field self other cancel,3,4
+targetBaseP,12007,2,97,other_field self other cancel,3,4
+targetBaseP,12007,2,99,other_field self other cancel,3,4
+targetBaseP,12007,2,103,other_field self other cancel,0,4
+targetBaseP,12007,2,112,self other cancel,1,3
+targetBaseP,12007,3,33,self other cancel,1,3
+targetBaseP,12007,3,67,self other cancel,1,3
+targetBaseP,12007,3,77,self other cancel,1,3
+targetBaseP,12007,3,119,other_field self other cancel,0,4
+targetBaseP,12008,2,45,other_field self other cancel,2,4
+targetBaseP,12008,2,151,other_field other_field own_field self other cancel,0,6
+targetBaseP,12008,3,58,self other cancel,1,3
+targetBaseP,12008,3,95,self other cancel,1,3
+targetBaseP,12008,3,362,own_field other_field own_field self other cancel,4,6
+targetBaseP,12009,2,7,self other cancel,1,3
+targetBaseP,12009,2,41,self other cancel,1,3
+targetBaseP,12009,2,771,own_field own_field self other cancel,3,5
+targetBaseP,12009,3,35,other_field self other cancel,0,4
+targetBaseP,12009,3,67,self other cancel,1,3
+targetBaseP,12010,2,7,self other cancel,1,3
+targetBaseP,12010,2,554,other_field other_field other_field self other cancel,0,6
+targetBaseP,12010,2,672,other_field own_field self other cancel,3,5
+targetBaseP,12010,2,785,own_field other_field own_field self other cancel,0,6
+targetBaseP,12010,3,33,other_field self other cancel,3,4
+targetBaseP,12010,3,35,other_field self other cancel,2,4
+targetBaseP,12010,3,596,own_field other_field other_field own_field other_field other_field self other cancel,2,9
+targetBaseP,12010,3,715,own_field other_field own_field other_field other_field other_field self other cancel,3,9
+targetBaseP,12010,3,835,own_field own_field other_field other_field other_field other_field other_field other_field self other cancel,2,11
+targetBaseP,12011,2,12,self other cancel,1,3
+targetBaseP,12011,2,57,other_field self other cancel,0,4
+targetBaseP,12011,2,251,other_field other_field self other cancel,4,5
+targetBaseP,12011,2,253,other_field other_field self other cancel,0,5
+targetBaseP,12011,3,37,self other cancel,1,3
+targetBaseP,12011,3,271,self other cancel,1,3
+targetBaseP,12012,2,171,own_field other_field self other cancel,3,5
+targetBaseP,12012,3,75,own_field self other cancel,3,4
+targetBaseP,12012,3,77,own_field self other cancel,3,4
+targetBaseP,12012,3,79,own_field self other cancel,0,4
+targetBaseP,12013,2,208,other_field own_field self other cancel,3,5
+targetBaseP,12013,2,834,other_field other_field own_field other_field other_field self other cancel,6,8
+targetBaseP,12013,3,177,other_field self other cancel,2,4
+targetBaseP,12013,3,711,other_field other_field own_field other_field other_field self other cancel,7,8
+targetBaseP,12013,3,713,other_field other_field own_field other_field other_field self other cancel,7,8
+targetBaseP,12013,3,715,other_field other_field own_field other_field other_field self other cancel,0,8
+targetBaseP,12013,3,874,own_field other_field other_field other_field self other cancel,5,7
+targetBaseP,12014,2,7,self other cancel,1,3
+targetBaseP,12014,2,50,other_field self other cancel,0,4
+targetBaseP,12014,2,602,own_field own_field own_field own_field other_field other_field other_field self other cancel,2,10
+targetBaseP,12014,3,24,self other cancel,1,3
+targetBaseP,12014,3,67,other_field self other cancel,3,4
+targetBaseP,12014,3,69,other_field self other cancel,0,4
+targetBaseP,12014,3,532,own_field own_field other_field own_field other_field other_field other_field other_field self other cancel,2,11
+targetBaseP,12014,3,753,own_field own_field self other cancel,0,5
+targetBaseP,12014,3,859,own_field self other cancel,2,4
+targetBaseP,12014,3,950,self other cancel,0,3
+targetBaseP,12015,2,60,self other cancel,1,3
+targetBaseP,12015,2,279,own_field other_field own_field own_field self other cancel,0,7
+targetBaseP,12015,3,68,other_field self other cancel,3,4
+targetBaseP,12015,3,70,other_field self other cancel,2,4
+targetBaseP,12015,3,320,own_field other_field own_field own_field other_field other_field self other cancel,1,9
+targetBaseP,12016,2,60,own_field self other cancel,0,4
+targetBaseP,12016,2,72,own_field self other cancel,0,4
+targetBaseP,12016,3,68,own_field other_field self other cancel,1,5
+targetBaseP,12016,3,80,own_field self other cancel,0,4
+targetBaseP,12017,2,7,self other cancel,1,3
+targetBaseP,12017,2,95,other_field own_field self other cancel,0,5
+targetBaseP,12017,2,335,own_field own_field own_field self other cancel,0,6
+targetBaseP,12017,3,43,self other cancel,1,3
+targetBaseP,12017,3,81,self other cancel,1,3
+targetBaseP,12017,3,272,own_field self other cancel,2,4
+targetBaseP,12018,2,9,self other cancel,1,3
+targetBaseP,12018,2,43,self other cancel,1,3
+targetBaseP,12018,2,94,own_field other_field self other cancel,3,5
+targetBaseP,12018,2,252,other_field own_field own_field self other cancel,4,6
+targetBaseP,12018,3,26,self other cancel,1,3
+targetBaseP,12018,3,60,self other cancel,1,3
+targetBaseP,12018,3,120,own_field other_field self other cancel,1,5
+targetBaseP,12018,3,231,own_field self other cancel,2,4
+targetBaseP,12019,2,709,other_field other_field own_field other_field self other cancel,0,7
+targetBaseP,12020,2,100,own_field other_field own_field self other cancel,4,6
+targetBaseP,12020,2,271,other_field other_field self other cancel,3,5
+targetBaseP,12020,2,530,own_field other_field own_field other_field other_field self other cancel,4,8
+targetBaseP,12020,3,133,own_field other_field own_field self other cancel,2,6
+targetBaseP,12020,3,329,own_field other_field self other cancel,3,5
+targetBaseP,12020,3,492,own_field other_field self other cancel,3,5
+targetBaseP,12021,2,109,own_field own_field self other cancel,1,5
+targetBaseP,12021,3,65,own_field self other cancel,3,4
+targetBaseP,12021,3,67,own_field self other cancel,3,4
+targetBaseP,12021,3,69,own_field self other cancel,3,4
+targetBaseP,12021,3,71,own_field self other cancel,3,4
+targetBaseP,12021,3,78,own_field self other cancel,2,4
+targetBaseP,12021,3,521,other_field other_field self other cancel,0,5
+targetBaseP,12021,3,631,own_field other_field other_field other_field other_field self other cancel,6,8
+targetBaseP,12021,3,739,other_field other_field other_field other_field other_field self other cancel,7,8
+targetBaseP,12021,3,741,other_field other_field other_field other_field other_field self other cancel,6,8
+targetBaseP,12021,3,791,other_field other_field other_field other_field other_field self other cancel,0,8
+targetBaseP,12023,2,41,self other cancel,1,3
+targetBaseP,12023,2,166,own_field self other cancel,3,4
+targetBaseP,12023,2,168,own_field self other cancel,3,4
+targetBaseP,12023,2,170,own_field self other cancel,3,4
+targetBaseP,12023,2,172,own_field self other cancel,3,4
+targetBaseP,12023,2,174,own_field self other cancel,3,4
+targetBaseP,12023,2,176,own_field self other cancel,3,4
+targetBaseP,12023,2,178,own_field self other cancel,3,4
+targetBaseP,12023,2,180,own_field self other cancel,3,4
+targetBaseP,12023,2,182,own_field self other cancel,0,4
+targetBaseP,12023,2,385,other_field self other cancel,3,4
+targetBaseP,12023,2,389,other_field self other cancel,2,4
+targetBaseP,12023,2,485,own_field other_field other_field self other cancel,2,6
+targetBaseP,12023,3,75,self other cancel,1,3
+targetBaseP,12023,3,149,other_field self other cancel,3,4
+targetBaseP,12023,3,153,other_field self other cancel,0,4
+targetBaseP,12023,3,346,own_field own_field other_field self other cancel,0,6
+targetBaseP,12023,3,451,own_field self other cancel,3,4
+targetBaseP,12023,3,453,own_field self other cancel,0,4
+targetBaseP,12024,2,362,own_field other_field other_field other_field self other cancel,0,7
+targetBaseP,12024,2,456,other_field other_field other_field other_field self other cancel,0,7
+targetBaseP,12024,2,500,other_field other_field other_field other_field self other cancel,0,7
+targetBaseP,12024,2,590,own_field other_field other_field other_field other_field self other cancel,1,8
+targetBaseP,12024,3,296,own_field other_field self other cancel,1,5
+targetBaseP,12024,3,403,own_field other_field other_field self other cancel,0,6
+targetBaseP,12024,3,456,other_field other_field other_field self other cancel,2,6
+targetBaseP,12024,3,551,own_field other_field other_field other_field other_field other_field self other cancel,0,9
+targetBaseP,12025,2,40,self other cancel,1,3
+targetBaseP,12025,2,84,other_field self other cancel,0,4
+targetBaseP,12025,2,545,own_field other_field other_field own_field other_field other_field other_field other_field self other cancel,0,11
+targetBaseP,12025,3,30,other_field self other cancel,0,4
+targetBaseP,12025,3,74,other_field self other cancel,0,4
+targetBaseP,12025,3,441,other_field own_field self other cancel,3,5
+targetBaseP,12025,3,805,own_field own_field own_field self other cancel,0,6
+targetBaseP,12026,2,14,self other cancel,1,3
+targetBaseP,12026,2,102,other_field other_field self other cancel,3,5
+targetBaseP,12026,2,441,other_field own_field other_field self other cancel,0,6
+targetBaseP,12026,2,612,own_field other_field self other cancel,3,5
+targetBaseP,12026,2,880,own_field own_field other_field other_field self other cancel,5,7
+targetBaseP,12026,3,30,other_field self other cancel,3,4
+targetBaseP,12026,3,32,other_field self other cancel,2,4
+targetBaseP,12026,3,82,other_field other_field self other cancel,3,5
+targetBaseP,12026,3,464,own_field own_field other_field other_field self other cancel,0,7
+targetBaseP,12028,2,123,other_field own_field self other cancel,1,5
+targetBaseP,12028,2,502,own_field own_field self other cancel,3,5
+targetBaseP,12028,3,122,own_field own_field self other cancel,1,5
+targetBaseP,12028,3,453,own_field self other cancel,2,4
+targetBaseP,12028,3,618,own_field self other cancel,2,4
+targetBaseP,12029,2,93,other_field self other cancel,2,4
+targetBaseP,12029,2,147,other_field other_field other_field self other cancel,4,6
+targetBaseP,12029,2,155,other_field other_field other_field self other cancel,4,6
+targetBaseP,12029,3,129,other_field other_field own_field self other cancel,0,6
+targetBaseP,12029,3,138,other_field own_field self other cancel,0,5
+targetBaseP,12029,3,186,other_field own_field self other cancel,0,5
+targetBaseP,12030,2,12,self other cancel,1,3
+targetBaseP,12030,2,423,own_field other_field other_field other_field other_field self other cancel,0,8
+targetBaseP,12030,2,531,other_field other_field other_field other_field other_field other_field self other cancel,7,9
+targetBaseP,12030,2,580,other_field other_field other_field other_field other_field other_field self other cancel,6,9
+targetBaseP,12030,3,26,self other cancel,1,3
+targetBaseP,12030,3,409,own_field other_field other_field own_field own_field self other cancel,3,8
+targetBaseP,12030,3,506,own_field other_field self other cancel,3,5
+targetBaseP,12030,3,554,own_field other_field self other cancel,3,5
+targetBaseP,12030,3,704,other_field own_field own_field other_field other_field self other cancel,6,8
+targetBaseP,12031,2,21,self other cancel,1,3
+targetBaseP,12031,2,66,self other cancel,1,3
+targetBaseP,12031,2,320,other_field other_field self other cancel,0,5
+targetBaseP,12031,3,38,self other cancel,1,3
+targetBaseP,12031,3,72,self other cancel,1,3
+targetBaseP,12031,3,121,own_field self other cancel,3,4
+targetBaseP,12031,3,123,own_field self other cancel,0,4
+targetBaseP,12031,3,268,other_field other_field self other cancel,3,5
+targetBaseP,12032,2,7,self other cancel,1,3
+targetBaseP,12032,2,295,own_field own_field other_field self other cancel,4,6
+targetBaseP,12032,3,24,self other cancel,1,3
+targetBaseP,12032,3,268,own_field own_field other_field self other cancel,4,6
+targetBaseP,12033,2,287,own_field own_field other_field own_field self other cancel,3,7
+targetBaseP,12035,2,112,self other cancel,1,3
+targetBaseP,12035,2,449,other_field self other cancel,2,4
+targetBaseP,12035,2,508,other_field self other cancel,3,4
+targetBaseP,12035,2,510,other_field self other cancel,2,4
+targetBaseP,12035,3,100,self other cancel,1,3
+targetBaseP,12035,3,266,self other cancel,1,3
+targetBaseP,12035,3,300,self other cancel,1,3
+targetBaseP,12035,3,408,other_field self other cancel,2,4
+targetBaseP,12036,2,212,own_field other_field own_field self other cancel,4,6
+targetBaseP,12036,2,260,own_field self other cancel,2,4
+targetBaseP,12036,3,187,other_field other_field own_field self other cancel,0,6
+targetBaseP,12036,3,250,other_field self other cancel,3,4
+targetBaseP,12036,3,252,other_field self other cancel,2,4
+targetBaseP,12036,3,728,other_field other_field self other cancel,3,5
+targetBaseP,12037,2,280,own_field other_field own_field self other cancel,0,6
+targetBaseP,12037,3,265,own_field own_field self other cancel,4,5
+targetBaseP,12037,3,267,own_field own_field self other cancel,0,5
+targetBaseP,12038,2,7,self other cancel,1,3
+targetBaseP,12038,3,37,self other cancel,1,3
+targetBaseP,12039,2,44,other_field self other cancel,0,4
+targetBaseP,12039,3,32,other_field self other cancel,0,4
+targetBaseP,12039,3,567,own_field own_field self other cancel,0,5
+targetBaseP,12040,2,51,own_field self other cancel,3,4
+targetBaseP,12040,2,53,own_field self other cancel,2,4
+targetBaseP,12040,2,101,own_field other_field self other cancel,1,5
+targetBaseP,12040,2,217,own_field other_field self other cancel,3,5
+targetBaseP,12040,2,505,other_field own_field other_field self other cancel,4,6
+targetBaseP,12040,3,231,other_field other_field other_field self other cancel,0,6
+targetBaseP,12040,3,492,own_field other_field self other cancel,3,5
+targetNewK,12001,2,41,self other cancel,1,3
+targetNewK,12001,2,125,other_field self other cancel,0,4
+targetNewK,12001,2,231,own_field other_field self other cancel,0,5
+targetNewK,12001,2,567,other_field self other cancel,0,4
+targetNewK,12001,2,883,own_field own_field self other cancel,1,5
+targetNewK,12001,3,58,self other cancel,0,3
+targetNewK,12001,3,153,other_field self other cancel,0,4
+targetNewK,12001,3,213,own_field other_field self other cancel,0,5
+targetNewK,12002,2,92,other_field self other cancel,0,4
+targetNewK,12002,2,235,other_field other_field other_field self other cancel,0,6
+targetNewK,12002,2,353,other_field other_field other_field self other cancel,0,6
+targetNewK,12002,3,72,other_field other_field self other cancel,0,5
+targetNewK,12002,3,269,other_field other_field other_field other_field self other cancel,3,7
+targetNewK,12003,2,41,self other cancel,1,3
+targetNewK,12003,2,228,self other cancel,1,3
+targetNewK,12003,2,828,other_field own_field other_field self other cancel,0,6
+targetNewK,12003,3,68,other_field self other cancel,0,4
+targetNewK,12003,3,190,own_field self other cancel,0,4
+targetNewK,12004,2,7,self other cancel,1,3
+targetNewK,12004,2,91,self other cancel,0,3
+targetNewK,12004,2,131,self other cancel,1,3
+targetNewK,12004,3,28,other_field self other cancel,0,4
+targetNewK,12004,3,67,self other cancel,1,3
+targetNewK,12004,3,102,self other cancel,0,3
+targetNewK,12005,2,349,other_field other_field other_field other_field self other cancel,4,7
+targetNewK,12005,3,308,own_field other_field other_field self other cancel,0,6
+targetNewK,12005,3,452,other_field other_field other_field other_field self other cancel,4,7
+targetNewK,12006,2,153,own_field self other cancel,0,4
+targetNewK,12006,3,172,own_field self other cancel,1,4
+targetNewK,12007,2,7,self other cancel,1,3
+targetNewK,12007,2,43,self other cancel,0,3
+targetNewK,12007,2,80,self other cancel,0,3
+targetNewK,12007,2,91,self other cancel,0,3
+targetNewK,12007,3,28,other_field self other cancel,0,4
+targetNewK,12007,3,64,self other cancel,0,3
+targetNewK,12007,3,72,self other cancel,0,3
+targetNewK,12007,3,116,other_field self other cancel,0,4
+targetNewK,12008,2,45,other_field self other cancel,0,4
+targetNewK,12008,2,141,other_field own_field self other cancel,0,5
+targetNewK,12008,2,486,own_field other_field own_field own_field other_field own_field other_field self other cancel,5,10
+targetNewK,12008,3,62,other_field self other cancel,0,4
+targetNewK,12008,3,109,other_field self other cancel,0,4
+targetNewK,12008,3,398,own_field other_field other_field self other cancel,0,6
+targetNewK,12009,2,7,self other cancel,1,3
+targetNewK,12009,2,41,self other cancel,1,3
+targetNewK,12009,3,26,self other cancel,1,3
+targetNewK,12009,3,58,self other cancel,0,3
+targetNewK,12009,3,728,other_field own_field other_field self other cancel,3,6
+targetNewK,12010,2,7,self other cancel,1,3
+targetNewK,12010,2,528,other_field other_field other_field self other cancel,0,6
+targetNewK,12010,3,26,self other cancel,0,3
+targetNewK,12011,2,7,self other cancel,1,3
+targetNewK,12011,2,48,self other cancel,0,3
+targetNewK,12011,2,361,other_field other_field other_field other_field other_field self other cancel,5,8
+targetNewK,12011,3,27,self other cancel,1,3
+targetNewK,12011,3,66,other_field self other cancel,0,4
+targetNewK,12011,3,100,self other cancel,0,3
+targetNewK,12011,3,293,other_field other_field self other cancel,0,5
+targetNewK,12012,2,152,own_field self other cancel,0,4
+targetNewK,12012,2,601,other_field own_field other_field self other cancel,0,6
+targetNewK,12012,2,706,own_field own_field other_field self other cancel,0,6
+targetNewK,12012,3,76,own_field self other cancel,0,4
+targetNewK,12012,3,559,own_field other_field self other cancel,0,5
+targetNewK,12012,3,659,own_field other_field self other cancel,0,5
+targetNewK,12013,2,217,other_field self other cancel,0,4
+targetNewK,12013,3,185,other_field self other cancel,0,4
+targetNewK,12014,2,7,self other cancel,1,3
+targetNewK,12014,2,46,self other cancel,1,3
+targetNewK,12014,3,24,self other cancel,1,3
+targetNewK,12014,3,67,other_field self other cancel,0,4
+targetNewK,12015,2,45,other_field self other cancel,0,4
+targetNewK,12015,2,338,other_field other_field own_field other_field own_field own_field self other cancel,3,9
+targetNewK,12015,3,72,other_field other_field self other cancel,0,5
+targetNewK,12015,3,318,other_field own_field self other cancel,0,5
+targetNewK,12016,2,9,self other cancel,1,3
+targetNewK,12016,2,41,self other cancel,1,3
+targetNewK,12016,3,69,own_field self other cancel,0,4
+targetNewK,12016,3,81,own_field self other cancel,0,4
+targetNewK,12017,2,7,self other cancel,1,3
+targetNewK,12017,2,93,other_field own_field self other cancel,1,5
+targetNewK,12017,2,360,own_field other_field own_field self other cancel,0,6
+targetNewK,12017,2,530,own_field other_field own_field other_field self other cancel,0,7
+targetNewK,12017,3,75,other_field own_field self other cancel,0,5
+targetNewK,12017,3,126,own_field self other cancel,0,4
+targetNewK,12017,3,299,other_field own_field self other cancel,1,5
+targetNewK,12017,3,458,own_field other_field own_field other_field self other cancel,0,7
+targetNewK,12018,2,7,self other cancel,1,3
+targetNewK,12018,2,43,self other cancel,1,3
+targetNewK,12018,2,94,own_field other_field self other cancel,1,5
+targetNewK,12018,2,246,own_field own_field self other cancel,1,5
+targetNewK,12018,3,26,self other cancel,1,3
+targetNewK,12018,3,58,self other cancel,0,3
+targetNewK,12018,3,118,own_field other_field self other cancel,1,5
+targetNewK,12018,3,217,own_field self other cancel,0,4
+targetNewK,12018,3,399,own_field own_field self other cancel,0,5
+targetNewK,12020,2,51,own_field self other cancel,0,4
+targetNewK,12020,2,210,other_field other_field self other cancel,0,5
+targetNewK,12020,2,514,own_field own_field other_field other_field own_field other_field self other cancel,4,9
+targetNewK,12020,3,111,own_field own_field self other cancel,0,5
+targetNewK,12020,3,238,other_field other_field self other cancel,0,5
+targetNewK,12020,3,473,other_field other_field other_field own_field self other cancel,3,7
+targetNewK,12021,2,107,own_field own_field self other cancel,1,5
+targetNewK,12021,3,65,own_field self other cancel,0,4
+targetNewK,12023,2,163,self other cancel,0,3
+targetNewK,12023,2,351,own_field other_field other_field self other cancel,0,6
+targetNewK,12023,2,468,own_field other_field other_field other_field self other cancel,0,7
+targetNewK,12023,3,134,own_field self other cancel,0,4
+targetNewK,12023,3,313,own_field other_field other_field self other cancel,0,6
+targetNewK,12023,3,423,own_field other_field other_field self other cancel,0,6
+targetNewK,12025,2,40,self other cancel,1,3
+targetNewK,12025,2,84,other_field self other cancel,0,4
+targetNewK,12025,3,26,self other cancel,1,3
+targetNewK,12025,3,68,other_field self other cancel,0,4
+targetNewK,12026,2,7,self other cancel,1,3
+targetNewK,12026,2,96,other_field other_field self other cancel,0,5
+targetNewK,12026,2,456,own_field other_field own_field self other cancel,0,6
+targetNewK,12026,2,631,own_field other_field other_field self other cancel,1,6
+targetNewK,12026,3,28,other_field self other cancel,0,4
+targetNewK,12026,3,70,self other cancel,0,3
+targetNewK,12026,3,454,own_field other_field own_field other_field self other cancel,0,7
+targetNewK,12028,2,109,own_field other_field own_field self other cancel,1,6
+targetNewK,12028,3,129,own_field self other cancel,0,4
+targetNewK,12028,3,483,own_field other_field self other cancel,0,5
+targetNewK,12028,3,637,own_field own_field other_field self other cancel,1,6
+targetNewK,12029,2,89,other_field other_field self other cancel,0,5
+targetNewK,12029,2,139,other_field other_field self other cancel,0,5
+targetNewK,12029,2,147,other_field self other cancel,0,4
+targetNewK,12029,3,119,other_field other_field other_field own_field self other cancel,3,7
+targetNewK,12029,3,130,other_field other_field other_field self other cancel,3,6
+targetNewK,12029,3,188,other_field other_field other_field self other cancel,3,6
+targetNewK,12030,2,7,self other cancel,0,3
+targetNewK,12030,2,398,other_field other_field other_field self other cancel,0,6
+targetNewK,12030,3,28,other_field self other cancel,0,4
+targetNewK,12030,3,398,other_field own_field other_field self other cancel,0,6
+targetNewK,12031,2,7,self other cancel,1,3
+targetNewK,12031,2,41,self other cancel,0,3
+targetNewK,12031,2,80,self other cancel,1,3
+targetNewK,12031,2,310,other_field other_field other_field other_field own_field self other cancel,4,8
+targetNewK,12031,3,24,self other cancel,1,3
+targetNewK,12031,3,58,self other cancel,0,3
+targetNewK,12031,3,284,other_field other_field self other cancel,0,5
+targetNewK,12032,2,7,self other cancel,1,3
+targetNewK,12032,2,267,own_field own_field self other cancel,0,5
+targetNewK,12032,3,26,self other cancel,1,3
+targetNewK,12032,3,249,own_field own_field other_field self other cancel,1,6
+targetNewK,12033,3,247,own_field own_field self other cancel,1,5
+targetNewK,12033,3,358,own_field own_field own_field other_field self other cancel,0,7
+targetNewK,12033,3,543,own_field other_field other_field self other cancel,1,6
+targetNewK,12034,2,356,own_field own_field own_field own_field own_field other_field self other cancel,4,9
+targetNewK,12034,3,308,own_field own_field own_field self other cancel,0,6
+targetNewK,12034,3,374,own_field own_field own_field other_field self other cancel,0,7
+targetNewK,12035,2,108,self other cancel,1,3
+targetNewK,12035,2,586,own_field other_field other_field self other cancel,0,6
+targetNewK,12035,2,856,other_field other_field other_field self other cancel,0,6
+targetNewK,12035,3,305,own_field self other cancel,0,4
+targetNewK,12035,3,446,self other cancel,0,3
+targetNewK,12035,3,542,own_field self other cancel,0,4
+targetNewK,12035,3,804,own_field other_field own_field other_field self other cancel,0,7
+targetNewK,12036,2,220,other_field other_field own_field self other cancel,2,6
+targetNewK,12036,2,276,other_field other_field other_field other_field self other cancel,4,7
+targetNewK,12036,3,199,own_field other_field other_field self other cancel,0,6
+targetNewK,12036,3,247,own_field other_field other_field self other cancel,0,6
+targetNewK,12036,3,700,own_field own_field other_field self other cancel,3,6
+targetNewK,12037,2,294,own_field other_field other_field self other cancel,0,6
+targetNewK,12037,2,505,other_field other_field own_field other_field other_field self other cancel,0,8
+targetNewK,12037,3,277,own_field other_field other_field self other cancel,0,6
+targetNewK,12037,3,479,other_field other_field own_field other_field self other cancel,2,7
+targetNewK,12038,2,7,self other cancel,1,3
+targetNewK,12038,3,24,self other cancel,1,3
+targetNewK,12039,2,38,self other cancel,1,3
+targetNewK,12039,3,24,self other cancel,1,3
+targetNewK,12040,2,94,own_field own_field self other cancel,1,5
+targetNewK,12040,2,202,own_field other_field other_field other_field self other cancel,0,7
+targetNewK,12040,3,78,own_field self other cancel,0,4
+targetNewK,12040,3,116,other_field self other cancel,0,4
+targetNewK,12040,3,178,other_field other_field self other cancel,0,5
+targetNewK,12040,3,418,own_field other_field self other cancel,1,5
+targetNewP,12001,2,41,self other cancel,1,3
+targetNewP,12001,2,131,other_field self other cancel,0,4
+targetNewP,12001,2,223,own_field self other cancel,0,4
+targetNewP,12001,2,561,other_field self other cancel,0,4
+targetNewP,12001,2,877,own_field own_field self other cancel,0,5
+targetNewP,12001,2,1197,own_field self other cancel,0,4
+targetNewP,12001,3,76,other_field self other cancel,0,4
+targetNewP,12001,3,172,other_field other_field self other cancel,0,5
+targetNewP,12001,3,230,own_field other_field self other cancel,0,5
+targetNewP,12001,3,556,other_field other_field self other cancel,0,5
+targetNewP,12001,3,910,own_field own_field other_field self other cancel,0,6
+targetNewP,12002,2,89,other_field other_field self other cancel,0,5
+targetNewP,12002,2,265,other_field other_field self other cancel,0,5
+targetNewP,12002,2,382,other_field other_field other_field other_field self other cancel,0,7
+targetNewP,12002,3,78,other_field other_field other_field self other cancel,0,6
+targetNewP,12003,2,56,other_field self other cancel,0,4
+targetNewP,12003,2,238,other_field self other cancel,0,4
+targetNewP,12003,2,820,other_field other_field self other cancel,0,5
+targetNewP,12003,3,78,other_field self other cancel,0,4
+targetNewP,12003,3,213,self other cancel,0,3
+targetNewP,12004,2,9,self other cancel,1,3
+targetNewP,12004,2,103,other_field own_field other_field self other cancel,0,6
+targetNewP,12004,2,173,own_field other_field self other cancel,0,5
+targetNewP,12004,3,30,other_field self other cancel,0,4
+targetNewP,12004,3,73,other_field self other cancel,0,4
+targetNewP,12004,3,115,other_field self other cancel,0,4
+targetNewP,12005,2,327,own_field other_field other_field other_field self other cancel,0,7
+targetNewP,12005,2,505,other_field other_field other_field other_field other_field self other cancel,5,8
+targetNewP,12005,3,343,other_field self other cancel,0,4
+targetNewP,12006,2,154,other_field other_field self other cancel,0,5
+targetNewP,12006,2,693,other_field other_field other_field own_field self other cancel,3,7
+targetNewP,12006,3,169,other_field self other cancel,0,4
+targetNewP,12007,2,9,self other cancel,1,3
+targetNewP,12007,2,47,other_field self other cancel,0,4
+targetNewP,12007,2,91,other_field self other cancel,0,4
+targetNewP,12007,2,102,self other cancel,0,3
+targetNewP,12007,3,28,other_field self other cancel,0,4
+targetNewP,12007,3,62,self other cancel,0,3
+targetNewP,12007,3,72,self other cancel,0,3
+targetNewP,12007,3,114,other_field self other cancel,0,4
+targetNewP,12008,2,45,other_field self other cancel,0,4
+targetNewP,12008,2,143,other_field own_field self other cancel,0,5
+targetNewP,12008,2,473,own_field own_field other_field other_field other_field other_field self other cancel,0,9
+targetNewP,12008,2,899,other_field other_field other_field other_field other_field other_field own_field other_field other_field other_field self other cancel,6,13
+targetNewP,12008,3,132,other_field other_field own_field self other cancel,0,6
+targetNewP,12008,3,143,other_field own_field self other cancel,0,5
+targetNewP,12008,3,410,other_field other_field own_field other_field self other cancel,1,7
+targetNewP,12008,3,829,other_field other_field other_field other_field other_field other_field other_field own_field other_field other_field other_field self other cancel,6,14
+targetNewP,12009,2,7,self other cancel,1,3
+targetNewP,12009,2,41,self other cancel,0,3
+targetNewP,12009,3,24,self other cancel,1,3
+targetNewP,12009,3,58,self other cancel,1,3
+targetNewP,12009,3,690,own_field other_field self other cancel,0,5
+targetNewP,12009,3,769,other_field other_field self other cancel,2,5
+targetNewP,12010,2,7,self other cancel,1,3
+targetNewP,12010,2,593,other_field other_field other_field self other cancel,0,6
+targetNewP,12010,2,697,own_field other_field other_field self other cancel,0,6
+targetNewP,12010,2,803,own_field other_field other_field self other cancel,0,6
+targetNewP,12010,3,28,other_field self other cancel,0,4
+targetNewP,12010,3,556,own_field other_field self other cancel,0,5
+targetNewP,12010,3,656,own_field own_field self other cancel,0,5
+targetNewP,12011,2,9,self other cancel,1,3
+targetNewP,12011,2,54,other_field self other cancel,0,4
+targetNewP,12011,2,95,other_field other_field self other cancel,0,5
+targetNewP,12011,2,412,other_field other_field self other cancel,0,5
+targetNewP,12011,3,23,self other cancel,0,3
+targetNewP,12011,3,66,other_field self other cancel,0,4
+targetNewP,12011,3,100,self other cancel,0,3
+targetNewP,12011,3,307,other_field other_field self other cancel,0,5
+targetNewP,12012,2,107,own_field self other cancel,0,4
+targetNewP,12012,2,583,own_field other_field other_field own_field own_field other_field other_field other_field other_field self other cancel,3,12
+targetNewP,12012,2,700,own_field other_field own_field other_field other_field other_field other_field other_field other_field self other cancel,0,12
+targetNewP,12012,2,796,other_field own_field other_field other_field other_field other_field other_field other_field self other cancel,8,11
+targetNewP,12012,3,75,own_field self other cancel,0,4
+targetNewP,12013,2,237,other_field self other cancel,0,4
+targetNewP,12013,3,165,other_field other_field own_field self other cancel,0,6
+targetNewP,12014,2,12,self other cancel,1,3
+targetNewP,12014,2,55,other_field self other cancel,0,4
+targetNewP,12014,3,30,other_field self other cancel,0,4
+targetNewP,12014,3,69,self other cancel,0,3
+targetNewP,12015,2,45,other_field self other cancel,0,4
+targetNewP,12015,2,340,own_field other_field self other cancel,1,5
+targetNewP,12015,3,76,other_field other_field other_field self other cancel,3,6
+targetNewP,12015,3,351,other_field other_field own_field self other cancel,0,6
+targetNewP,12015,3,627,own_field own_field own_field self other cancel,2,6
+targetNewP,12016,2,46,own_field self other cancel,0,4
+targetNewP,12016,2,60,own_field self other cancel,0,4
+targetNewP,12016,3,76,other_field self other cancel,0,4
+targetNewP,12016,3,86,self other cancel,1,3
+targetNewP,12016,3,676,own_field other_field own_field other_field other_field other_field self other cancel,2,9
+targetNewP,12016,3,915,own_field own_field other_field own_field other_field other_field other_field other_field other_field self other cancel,3,12
+targetNewP,12017,2,7,self other cancel,1,3
+targetNewP,12017,2,50,other_field self other cancel,0,4
+targetNewP,12017,2,364,own_field other_field self other cancel,0,5
+targetNewP,12017,2,519,own_field other_field own_field other_field other_field self other cancel,0,8
+targetNewP,12017,3,29,self other cancel,0,3
+targetNewP,12017,3,139,other_field self other cancel,0,4
+targetNewP,12017,3,291,own_field other_field own_field self other cancel,0,6
+targetNewP,12017,3,448,other_field other_field own_field self other cancel,0,6
+targetNewP,12018,2,27,self other cancel,1,3
+targetNewP,12018,2,67,other_field self other cancel,0,4
+targetNewP,12018,2,113,own_field self other cancel,0,4
+targetNewP,12018,2,267,own_field self other cancel,0,4
+targetNewP,12018,2,449,own_field other_field self other cancel,0,5
+targetNewP,12018,2,833,other_field other_field other_field self other cancel,0,6
+targetNewP,12018,2,881,other_field other_field other_field self other cancel,3,6
+targetNewP,12018,3,46,self other cancel,1,3
+targetNewP,12018,3,78,self other cancel,0,3
+targetNewP,12018,3,134,own_field self other cancel,0,4
+targetNewP,12018,3,220,other_field self other cancel,0,4
+targetNewP,12018,3,420,other_field self other cancel,0,4
+targetNewP,12018,3,730,other_field other_field self other cancel,0,5
+targetNewP,12018,3,769,other_field other_field self other cancel,0,5
+targetNewP,12019,2,697,other_field other_field self other cancel,0,5
+targetNewP,12019,3,678,other_field other_field other_field own_field other_field self other cancel,3,8
+targetNewP,12020,2,107,own_field other_field self other cancel,0,5
+targetNewP,12020,2,279,other_field other_field other_field self other cancel,0,6
+targetNewP,12020,2,491,own_field own_field other_field other_field own_field other_field self other cancel,0,9
+targetNewP,12020,2,638,own_field own_field self other cancel,0,5
+targetNewP,12020,3,124,own_field other_field own_field self other cancel,1,6
+targetNewP,12020,3,244,own_field other_field other_field own_field self other cancel,3,7
+targetNewP,12020,3,499,own_field other_field own_field self other cancel,3,6
+targetNewP,12020,3,615,other_field self other cancel,0,4
+targetNewP,12020,3,699,other_field other_field self other cancel,0,5
+targetNewP,12021,2,175,own_field own_field self other cancel,1,5
+targetNewP,12021,3,89,own_field other_field self other cancel,0,5
+targetNewP,12021,3,460,own_field own_field own_field other_field other_field self other cancel,2,8
+targetNewP,12021,3,588,own_field other_field other_field other_field self other cancel,0,7
+targetNewP,12021,3,708,own_field other_field other_field other_field self other cancel,0,7
+targetNewP,12021,3,758,other_field other_field other_field self other cancel,0,6
+targetNewP,12023,2,175,self other cancel,0,3
+targetNewP,12023,2,355,other_field self other cancel,0,4
+targetNewP,12023,2,498,other_field self other cancel,0,4
+targetNewP,12023,3,85,other_field other_field self other cancel,0,5
+targetNewP,12023,3,176,other_field other_field self other cancel,0,5
+targetNewP,12023,3,378,own_field other_field other_field self other cancel,0,6
+targetNewP,12023,3,488,other_field own_field other_field self other cancel,0,6
+targetNewP,12024,2,370,own_field other_field self other cancel,0,5
+targetNewP,12024,2,476,other_field other_field other_field other_field self other cancel,0,7
+targetNewP,12024,2,524,other_field other_field other_field other_field self other cancel,0,7
+targetNewP,12024,3,332,own_field other_field other_field other_field self other cancel,0,7
+targetNewP,12025,2,49,self other cancel,1,3
+targetNewP,12025,2,92,other_field self other cancel,0,4
+targetNewP,12025,2,540,other_field own_field other_field other_field self other cancel,0,7
+targetNewP,12025,2,816,own_field own_field own_field other_field self other cancel,1,7
+targetNewP,12025,3,29,self other cancel,1,3
+targetNewP,12025,3,73,other_field self other cancel,0,4
+targetNewP,12025,3,487,own_field other_field own_field other_field other_field self other cancel,5,8
+targetNewP,12026,2,7,self other cancel,1,3
+targetNewP,12026,2,94,other_field other_field self other cancel,0,5
+targetNewP,12026,2,521,own_field other_field other_field self other cancel,0,6
+targetNewP,12026,2,673,other_field other_field self other cancel,0,5
+targetNewP,12026,3,28,other_field self other cancel,0,4
+targetNewP,12026,3,72,other_field self other cancel,0,4
+targetNewP,12026,3,474,other_field other_field self other cancel,0,5
+targetNewP,12026,3,622,other_field other_field self other cancel,1,5
+targetNewP,12028,2,97,own_field own_field self other cancel,1,5
+targetNewP,12028,2,494,own_field own_field other_field self other cancel,2,6
+targetNewP,12028,2,661,own_field own_field own_field self other cancel,0,6
+targetNewP,12028,3,77,own_field self other cancel,0,4
+targetNewP,12028,3,506,other_field other_field other_field other_field self other cancel,0,7
+targetNewP,12029,2,47,other_field self other cancel,0,4
+targetNewP,12029,2,152,other_field self other cancel,0,4
+targetNewP,12029,2,156,other_field self other cancel,0,4
+targetNewP,12029,3,77,self other cancel,1,3
+targetNewP,12029,3,112,self other cancel,0,3
+targetNewP,12029,3,123,self other cancel,0,3
+targetNewP,12030,2,12,self other cancel,1,3
+targetNewP,12030,2,393,own_field other_field other_field own_field other_field self other cancel,0,8
+targetNewP,12030,2,508,other_field other_field other_field own_field other_field other_field self other cancel,3,9
+targetNewP,12030,2,543,other_field other_field other_field other_field other_field self other cancel,0,8
+targetNewP,12030,2,714,other_field other_field other_field other_field other_field other_field self other cancel,6,9
+targetNewP,12030,3,28,other_field self other cancel,0,4
+targetNewP,12030,3,396,own_field own_field other_field self other cancel,0,6
+targetNewP,12030,3,526,other_field own_field other_field self other cancel,0,6
+targetNewP,12030,3,586,other_field other_field self other cancel,0,5
+targetNewP,12031,2,12,self other cancel,1,3
+targetNewP,12031,2,47,self other cancel,1,3
+targetNewP,12031,2,265,other_field other_field self other cancel,0,5
+targetNewP,12031,3,33,self other cancel,1,3
+targetNewP,12031,3,66,self other cancel,0,3
+targetNewP,12031,3,114,own_field self other cancel,0,4
+targetNewP,12031,3,231,other_field self other cancel,0,4
+targetNewP,12032,2,16,self other cancel,1,3
+targetNewP,12032,2,273,own_field own_field other_field self other cancel,0,6
+targetNewP,12032,3,24,self other cancel,1,3
+targetNewP,12032,3,242,other_field self other cancel,0,4
+targetNewP,12032,3,993,own_field other_field own_field self other cancel,0,6
+targetNewP,12032,3,1043,own_field other_field own_field other_field self other cancel,0,7
+targetNewP,12033,3,286,own_field self other cancel,0,4
+targetNewP,12033,3,397,own_field own_field own_field other_field self other cancel,0,7
+targetNewP,12033,3,578,own_field own_field other_field self other cancel,0,6
+targetNewP,12034,2,363,own_field other_field own_field self other cancel,0,6
+targetNewP,12034,2,408,other_field own_field self other cancel,0,5
+targetNewP,12035,2,278,self other cancel,1,3
+targetNewP,12035,3,262,self other cancel,0,3
+targetNewP,12035,3,444,other_field self other cancel,0,4
+targetNewP,12035,3,638,own_field own_field self other cancel,0,5
+targetNewP,12036,2,225,own_field other_field own_field self other cancel,0,6
+targetNewP,12036,2,287,own_field self other cancel,0,4
+targetNewP,12036,2,726,own_field own_field other_field self other cancel,3,6
+targetNewP,12036,3,201,own_field self other cancel,0,4
+targetNewP,12036,3,250,own_field other_field self other cancel,0,5
+targetNewP,12036,3,701,own_field other_field self other cancel,1,5
+targetNewP,12037,2,315,own_field other_field own_field other_field other_field self other cancel,0,8
+targetNewP,12037,2,542,own_field other_field other_field self other cancel,0,6
+targetNewP,12037,3,256,own_field own_field self other cancel,0,5
+targetNewP,12037,3,490,other_field own_field other_field self other cancel,0,6
+targetNewP,12038,2,9,self other cancel,1,3
+targetNewP,12038,2,588,own_field own_field self other cancel,0,5
+targetNewP,12038,2,637,own_field self other cancel,0,4
+targetNewP,12038,2,781,own_field other_field own_field self other cancel,0,6
+targetNewP,12038,2,837,own_field own_field other_field self other cancel,0,6
+targetNewP,12038,3,29,self other cancel,1,3
+targetNewP,12038,3,509,other_field own_field own_field self other cancel,0,6
+targetNewP,12038,3,561,own_field own_field self other cancel,0,5
+targetNewP,12039,2,41,self other cancel,1,3
+targetNewP,12039,3,30,other_field self other cancel,0,4
+targetNewP,12039,3,532,own_field self other cancel,0,4
+targetNewP,12039,3,722,own_field self other cancel,0,4
+targetNewP,12040,2,57,other_field own_field self other cancel,0,5
+targetNewP,12040,2,161,own_field self other cancel,0,4
+targetNewP,12040,2,521,own_field own_field own_field self other cancel,0,6
+targetNewP,12040,3,184,other_field other_field own_field other_field self other cancel,2,7
+targetNewP,12040,3,456,other_field other_field other_field other_field self other cancel,4,7

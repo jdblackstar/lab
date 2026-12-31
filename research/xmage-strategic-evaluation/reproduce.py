@@ -67,6 +67,8 @@ def rebuild(tmp, *, baseline=False):
             run("keep_probe.py", "results", "--retest")
         run("formats.py", "results")
         run("aim.py")
+        if (work / "data/aim_indices.csv").exists():
+            run("aim_index.py")
         if (work / "data/change_time.json").exists():
             run("change.py", "rebuild")
             run("menu_deck.py", "rebuild")

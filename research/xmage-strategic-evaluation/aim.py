@@ -37,7 +37,7 @@ def destination(o, a):
     raise ValueError("Unclassified spell target")
 
 
-def count_game(folder, focal=None):
+def count_game(folder, focal=None, *, damage_records=None):
     """Follow the same dispatched decisions as trace_data.counters."""
     with (folder / "model-prompts.jsonl").open() as f:
         sent = {r["decision"] for r in map(json.loads, f) if r["player"] == SEATS[0]}
@@ -68,6 +68,9 @@ def count_game(folder, focal=None):
                     assert chosen == opts[chosen["index"]]
                     if category == "damage":
                         assert "self" in where and "other" in where
+                        if damage_records is not None:
+                            assert i not in damage_records
+                            damage_records[i] = (opts, where, chosen["index"])
                     counts[category + "_" + where[chosen["index"]]] += 1
                     if i == focal:
                         case = category, where, chosen["kind"] == "cancel"

@@ -1,0 +1,13 @@
+phase,permanents,decisions,all_alternatives,zero,last_players,first_own,chose_before_players,self,other,own_field,other_field,cancel
+formatB,0,124,372,6,124,0,0,6,114,0,0,4
+formatB,1,694,3436,279,694,293,371,11,128,121,250,184
+formatT,0,129,387,50,129,0,0,50,79,0,0,0
+formatT,1,532,2723,447,532,224,519,13,0,215,304,0
+targetBaseK,0,49,147,2,49,0,0,2,45,0,0,2
+targetBaseK,1,171,875,39,171,71,63,5,58,17,46,45
+targetBaseP,0,49,147,2,49,0,0,2,47,0,0,0
+targetBaseP,1,192,1014,57,192,97,82,4,65,30,52,41
+targetNewK,0,54,162,19,54,0,0,19,35,0,0,0
+targetNewK,1,123,665,89,123,63,114,9,0,62,52,0
+targetNewP,0,42,126,15,42,0,0,15,27,0,0,0
+targetNewP,1,183,1013,152,183,80,173,10,0,78,95,0
