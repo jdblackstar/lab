@@ -42,6 +42,7 @@ This document defines the canonical structure for each scenario file under `dbt_
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `corpus_split` | `string` | train only | Must match the containing directory: `train` or `gold`. Gold scenarios may omit it. |
 | `author` | `string` | no | Maintainer or `benchmark`. |
 | `created` | `string` | no | ISO date. |
 | `tags` | `string[]` | no | Free-form tags (e.g. `revenue`, `stripe`). |

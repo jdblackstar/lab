@@ -101,7 +101,7 @@ cd environments/dbt_debugger
 uv run python validation/validate_scenarios.py
 ```
 
-It prints `OK: 10 scenario(s)` for this release's corpus.
+It prints `OK: 10 gold and 4 train scenario(s)` for this release's corpus.
 
 ## Unit tests
 

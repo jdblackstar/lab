@@ -41,6 +41,13 @@ def test_every_bundled_scenario_passes_validation(path: Path) -> None:
     assert _validate_one(path, spec) == []
 
 
+def test_validator_rejects_train_scenario_in_gold() -> None:
+    spec = _spec("join_fanout_exec_revenue")
+    spec["metadata"]["corpus_split"] = "train"
+    errors = _validation_errors("join_fanout_exec_revenue", spec)
+    assert any("metadata.corpus_split" in error for error in errors)
+
+
 def test_validator_defaults_missing_allowed_models_to_required_models() -> None:
     """Missing allowed_models should inherit required_models during validation."""
     spec = deepcopy(_spec("join_fanout_exec_revenue"))

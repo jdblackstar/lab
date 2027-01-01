@@ -449,6 +449,17 @@ def test_no_bug_semantic_answer_passes_without_magic_phrase() -> None:
     assert audit.strict_pass == 1.0
 
 
+def test_reported_revenue_drop_is_not_a_proposal_to_drop_the_mart() -> None:
+    spec = _spec("no_bug_fiscal_vs_calendar")
+    truth = spec["ground_truth"]
+    submission = _fiscal_no_bug_submission(
+        "QTD revenue dropped. " + truth["root_cause"], truth["fix"]
+    )
+    assert score_diagnosis(submission, spec).strict_pass == 1.0
+    submission["fix"] += " Drop fct_revenue_daily."
+    assert not score_diagnosis(submission, spec).forbidden_ok
+
+
 def test_forbidden_claim_pattern_still_fails_on_rewording() -> None:
     spec = _spec("no_bug_fiscal_vs_calendar")
     submission = _fiscal_no_bug_submission(
@@ -738,6 +749,13 @@ def test_add_sample_rows_evidence_stores_normalized_ref() -> None:
             "min_rows": 2,
         }
     ]
+
+
+def test_short_run_history_filter_returns_a_recoverable_error() -> None:
+    toolset = _toolset(_spec("join_fanout_exec_revenue"))
+    message = asyncio.run(toolset.add_run_history_evidence("summary", contains="ed"))
+    assert "run_history.summary does not contain" in message
+    assert toolset.state.collected_evidence == []
 
 
 def test_add_run_history_evidence_stores_model_result_ref() -> None:

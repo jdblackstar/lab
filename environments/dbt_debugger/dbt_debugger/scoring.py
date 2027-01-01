@@ -29,6 +29,15 @@ _NEGATION_CANCEL_TOKENS = frozenset({"just", "only"})
 _SUFFIXES = "ively ingly edly ation ments ment ings ing ied ies ed ly s".split()
 _TOKEN = re.compile(r"[a-z0-9_]+")
 _CLAUSE_BOUNDARY = re.compile(r"[.;:!?]")
+# Protect the reported concern, not a role name ("the operations pipeline") or
+# the diagnosis that follows it ("but the refresh dropped rows").
+_REPORTED_CONCERN = re.compile(
+    r"\b(?:(?:stakeholders?|analysts?|users?|team|ops|operations|finance|growth) "
+    r"(?:feared|fears?|suspected|suspects?|said|says?|reported|worries|"
+    r"(?:is|was|are|were) worried)"
+    r"|(?:asked|asks?|wondered|wonders?|know|confirm) (?:whether|if))\b"
+    r".*?(?=[,.;:!?]|\bbut\b|$)"
+)
 
 
 def normalize_text(value: str) -> str:
@@ -38,21 +47,42 @@ def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", stripped.lower()).strip()
 
 
-def _stem_variants(token: str) -> set[str]:
-    """Strip one common suffix; also align e-final bases with *-ed* / *-ing* stems."""
-    stem = token
+def _stem_variants(token: str, *, undouble_past: bool = True) -> set[str]:
+    """Yield the token plus its inflected bases: plural/past/*-ing* forms strip their
+    suffix, doubled consonants collapse (``dropped`` -> ``drop``), and an e-final base
+    also matches its consonant-final form. A floor keeps short stems from equating
+    unrelated words."""
+    stems = {token}
     for suffix in _SUFFIXES:
-        if len(token) > len(suffix) + 3 and token.endswith(suffix):
-            stem = token[: -len(suffix)] + ("y" if suffix in ("ies", "ied") else "")
-            break
-    return {stem, stem[:-1]} if stem.endswith("e") and len(stem) > 4 else {stem}
+        if not token.endswith(suffix) or len(token) <= len(suffix):
+            continue
+        base = token[: -len(suffix)]
+        cand = base + ("y" if suffix in ("ies", "ied") else "")
+        if len(cand) >= 3:
+            stems.add(cand)
+            if (
+                (undouble_past or suffix != "ed")
+                and len(cand) > 3
+                and cand[-1] == cand[-2]
+                and cand[-1] not in "aeiouy"
+            ):
+                stems.add(cand[:-1])
+    if len(token) > 3 and token.endswith("ed") and token[-3] in "aeiou":
+        stems.add(token[:-1])
+    out = set(stems)
+    for stem in stems:
+        if stem.endswith("e") and len(stem) > 4:
+            out.add(stem[:-1])
+    return out
 
 
 def _is_phrase(normalized_option: str) -> bool:
     return any(ch in normalized_option for ch in " _/.-+")
 
 
-def _option_spans(normalized_text: str, option: str) -> list[tuple[int, int]]:
+def _option_spans(
+    normalized_text: str, option: str, *, forbidden: bool = False
+) -> list[tuple[int, int]]:
     """Spans where *option* matches: as a substring if it is a phrase, else by stem."""
     opt = normalize_text(option)
     if not opt:
@@ -64,10 +94,14 @@ def _option_spans(normalized_text: str, option: str) -> list[tuple[int, int]]:
             for m in re.finditer(pattern, normalized_text)
         ]
     stems = _stem_variants(opt)
+    # An explicit "dropped" rubric may match "drops", but a forbidden imperative
+    # like "drop" must not turn "revenue dropped" into a proposed SQL repair.
     return [
         m.span()
         for m in _TOKEN.finditer(normalized_text)
-        if len(m[0]) > 2 and m[0] not in STOPWORDS and stems & _stem_variants(m[0])
+        if len(m[0]) > 2
+        and m[0] not in STOPWORDS
+        and stems & _stem_variants(m[0], undouble_past=not forbidden)
     ]
 
 
@@ -75,8 +109,13 @@ def text_contains_option(text: str, option: str) -> bool:
     return bool(_option_spans(normalize_text(text), option))
 
 
-def claim_group_matches(text: str, group: list[str]) -> bool:
-    return any(text_contains_option(text, option) for option in group)
+def claim_group_matches(
+    text: str, group: list[str], *, forbidden: bool = False
+) -> bool:
+    normalized = normalize_text(text)
+    return any(
+        _option_spans(normalized, option, forbidden=forbidden) for option in group
+    )
 
 
 def option_is_negated_phrase(option: str) -> bool:
@@ -287,7 +326,7 @@ def score_diagnosis(submission: dict[str, Any] | None, spec: dict[str, Any]) -> 
     audit.required_evidence_coverage = hits / len(requirements)
     audit.required_evidence_ok = hits == len(requirements)
 
-    diagnosis_text = " ".join([root_cause, fix, json.dumps(buggy_models)])
+    diagnosis_text = ". ".join([root_cause, fix, json.dumps(buggy_models)])
     audit.forbidden_ok = not states_forbidden_claim(diagnosis_text, hints)
 
     strict = (
@@ -347,7 +386,7 @@ def _locally_negated(
 
 
 def states_forbidden_claim(text: str, hints: dict[str, Any]) -> bool:
-    """Whether *text* states any ``forbidden_claims`` pattern outside negation."""
+    """Whether *text* asserts a forbidden claim outside negation or a reported concern."""
     normalized = normalize_text(text)
     tokens = list(_TOKEN.finditer(normalized))
     protected = {
@@ -357,13 +396,14 @@ def states_forbidden_claim(text: str, hints: dict[str, Any]) -> bool:
         if option_is_negated_phrase(option)
         for span in _option_spans(normalized, option)
     }
+    protected.update(match.span() for match in _REPORTED_CONCERN.finditer(normalized))
 
     def group_matches(group: list[str]) -> bool:
         return any(
             not any(p_start <= start and end <= p_end for p_start, p_end in protected)
             and not _locally_negated(normalized, (start, end), tokens)
             for option in group
-            for start, end in _option_spans(normalized, option)
+            for start, end in _option_spans(normalized, option, forbidden=True)
         )
 
     return any(

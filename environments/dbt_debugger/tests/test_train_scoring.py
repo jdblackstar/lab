@@ -102,6 +102,40 @@ CASES = [
     ),
     (
         UTC,
+        False,
+        "The stakeholder feared the warehouse refresh shifted records, but there is "
+        "no bug: the reports compare UTC and local dates.",
+        [],
+        "Document UTC and local dates.",
+        True,
+    ),
+    (
+        UTC,
+        False,
+        "No bug: UTC versus local dates. The operations pipeline shifted timestamps.",
+        [],
+        "Document UTC and local dates.",
+        False,
+    ),
+    (
+        UTC,
+        False,
+        "No bug: UTC versus local dates.",
+        [],
+        "The analyst asked whether records moved. Rewrite fct_subscription_starts_daily. "
+        "Document UTC and local dates.",
+        False,
+    ),
+    (
+        UTC,
+        False,
+        "No bug: UTC versus local dates. The stakeholder feared a discrepancy",
+        [],
+        "Rewrite fct_subscription_starts_daily. Document UTC and local dates.",
+        False,
+    ),
+    (
+        UTC,
         True,
         "The warehouse refresh shifted timestamps when converting UTC to local time.",
         ["int_subscription_starts"],
