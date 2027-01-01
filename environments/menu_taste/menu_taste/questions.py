@@ -14,7 +14,6 @@ rotated (``rotation``) to measure position bias without changing the question.
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -80,8 +79,34 @@ def write_question_set(path: str | Path, records: list[dict], meta: dict) -> Non
 
 
 def load_question_set(path: str | Path) -> list[dict]:
+    """The frozen records, checked: non-empty options in range, a sane answer index,
+    unique ids, and (when the set has one) the format version this code reads."""
+    meta = load_meta(path)
+    if "format_version" in meta and meta["format_version"] != FORMAT_VERSION:
+        raise ValueError(
+            f"{path}: format_version {meta['format_version']!r} is not {FORMAT_VERSION}"
+        )
+    records = []
+    seen: set[str] = set()
     with open(path) as f:
-        return [json.loads(line) for line in f if line.strip()]
+        for lineno, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            options = rec.get("options")
+            if not isinstance(options, list) or not 2 <= len(options) <= len(LETTERS):
+                raise ValueError(f"{path}:{lineno}: options must be 2..{len(LETTERS)}")
+            answer = rec.get("answer_index")
+            if not isinstance(answer, int) or not 0 <= answer < len(options):
+                raise ValueError(f"{path}:{lineno}: answer_index out of range")
+            rid = rec.get("id")
+            if not isinstance(rid, str) or not rid:
+                raise ValueError(f"{path}:{lineno}: missing id")
+            if rid in seen:
+                raise ValueError(f"{path}:{lineno}: duplicate id {rid}")
+            seen.add(rid)
+            records.append(rec)
+    return records
 
 
 def load_meta(path: str | Path) -> dict:
@@ -102,7 +127,6 @@ def set_meta(
     courses = params.get("courses")
     return {
         "format_version": FORMAT_VERSION,
-        "created": datetime.date.today().isoformat(),
         "corpus_sha256": hashlib.sha256(Path(corpus).read_bytes()).hexdigest(),
         "corpus_menus": corpus_menus,
         "params": {
@@ -161,13 +185,13 @@ def main(argv: list[str] | None = None) -> int:
         "--min-menu-items",
         type=int,
         default=4,
-        help="Don't ask about smaller menus (they still supply wrong options)",
+        help="Minimum items in default food courses and any other courses requested",
     )
     b.add_argument(
         "--max-menus",
         type=int,
         default=None,
-        help="Ask about a seeded sample of this many menus",
+        help="Limit the seeded sample for both questions and wrong options",
     )
     b.add_argument(
         "--max-per-dish",
@@ -189,6 +213,23 @@ def main(argv: list[str] | None = None) -> int:
         help="Write <stem>-train and <stem>-eval split by menu family (see split.py)",
     )
     args = parser.parse_args(argv)
+
+    if not 2 <= args.num_options <= len(LETTERS):
+        parser.error(f"--num-options must be between 2 and {len(LETTERS)}")
+    for name, value in (
+        ("--max-menus", args.max_menus),
+        ("--max-per-menu", args.max_per_menu),
+        ("--min-menu-items", args.min_menu_items),
+        ("--max-per-dish", args.max_per_dish),
+    ):
+        if value is not None and value < 0:
+            parser.error(f"{name} must not be negative")
+    if args.max_menus == 0:
+        parser.error("--max-menus must not be zero")
+    if args.max_per_menu is not None and args.max_per_menu <= 0:
+        parser.error("--max-per-menu must be positive")
+    if args.min_menu_items <= 0:
+        parser.error("--min-menu-items must be positive")
 
     params = dict(
         num_options=args.num_options,

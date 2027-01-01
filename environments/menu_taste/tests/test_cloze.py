@@ -1,7 +1,8 @@
+from collections import Counter
+
 from menu_taste.cloze import LETTERS, cloze_questions, dish_tokens, same_dish
-from menu_taste.schema import load_menus, sample_corpus_path
+from menu_taste.schema import Menu, load_menus, sample_corpus_path
 from menu_taste.questions import record, to_row
-from menu_taste.schema import Menu
 
 
 def build_cloze_items(menus, **kwargs):
@@ -140,12 +141,20 @@ def test_small_menus_are_not_asked_about_but_still_supply_wrong_options():
     assert any(
         set(r["info"]["distractor_menu_ids"]) == {"s0", "s1", "s2"} for r in rows
     )
+    # A small menu still costs a spot in the sample, shared across all questions.
+    assert not build_cloze_items([big, *small], max_menus=1)
+    limited = build_cloze_items([big, *small], max_menus=2, num_options=2)
+    assert len(limited) == 2
+    assert len({r["info"]["distractor_menu_ids"][0] for r in limited}) == 1
+    assert build_cloze_items([big, *small], max_menus=4) == rows
 
 
 def test_max_menus_limits_which_menus_are_asked_about():
     menus = _sample()
     rows = build_cloze_items(menus, max_menus=3, seed=5)
-    assert len({r["info"]["menu_id"] for r in rows}) == 3
+    shown = {r["info"]["menu_id"] for r in rows}
+    assert len(shown) == 3
+    assert all(set(r["info"]["distractor_menu_ids"]) <= shown for r in rows)
     assert rows == build_cloze_items(menus, max_menus=3, seed=5)
 
 
@@ -173,6 +182,16 @@ def test_drinks_only_when_requested():
         r["info"]["course"] in drink
         for r in build_cloze_items(menus, include_drinks=True)
     )
+
+
+def test_selected_wines_count_as_context_but_unrequested_beers_do_not():
+    wines = _menu("wines", {"wine": ["Malbec", "Cava", "Riesling", "Zinfandel"]})
+    bar = _menu("bar", {"wine": ["Syrah"], "beer": ["Stout", "Porter", "Lager"]})
+    questions = cloze_questions(
+        [wines, bar], courses=frozenset({"wine"}), num_options=2
+    )
+    assert len(questions) == 4
+    assert all(q.menu == wines and q.course == "wine" for q in questions)
 
 
 def test_a_staple_on_many_menus_answers_at_most_max_per_dish_questions():
@@ -263,7 +282,8 @@ def test_wrong_options_share_the_answers_dietary_tags_and_none_stands_alone():
 
     v, vg, gf = ["vegetarian"], ["vegan"], ["gluten_free"]
     assert options([vg, vg, vg, v, v, v]) == [("vegetarian",)] * 3
-    # No other vegetarian dessert: three vegan ones would leave the answer alone.
+    # With no second vegetarian, three identical wrong tags give the key away
+    # to the "only option whose dietary tags differ" baseline.
     picked = options([vg, vg, vg, vg, gf, gf])
     assert len(set(picked)) > 1
 
@@ -335,3 +355,122 @@ def test_wrong_options_come_only_from_the_menus_own_caterer():
         {caterer[m] for m in r["info"]["distractor_menu_ids"]} == {"a", "b"}
         for r in mixed
     )
+
+
+def test_distractors_avoid_the_answers_rename_family():
+    target = _menu("t", {"dessert": ["Plum Tart"]})
+    pool = [
+        _menu(f"d{i}", {"dessert": [n]})
+        for i, n in enumerate(
+            ["Plum Galette", "Quince Tart", "Pear Crisp", "Fig Cake", "Lemon Bar"]
+        )
+    ]
+    rows = build_cloze_items(
+        [target, *pool], courses=frozenset({"dessert"}), min_menu_items=1, seed=0
+    )
+    (row,) = [r for r in rows if r["info"]["menu_id"] == "t"]
+    wrong = set(row["info"]["options"]) - {"Plum Tart"}
+    assert "Plum Galette" not in wrong  # the rename of the answer
+    assert not any("Plum" in w or "Tart" in w for w in wrong)
+
+
+def test_rename_chain_excludes_options_even_when_the_shared_word_is_common():
+    target = _menu("t", {"main": ["Duck", "Lamb", "Trout"], "dessert": ["Plum Tart"]})
+    pool = [
+        _menu("bridge", {"dessert": ["Plum Custard Tart"]}),
+        _menu("rename", {"dessert": ["Plum Custard"]}),
+        _menu("repeat", {"dessert": ["Plum Tart"]}),
+        _menu("others", {"dessert": ["Posset", "Sorbet", "Brownie"]}),
+    ]
+    (q,) = cloze_questions([target, *pool])
+    assert {o.name for o in q.options} == {"Plum Tart", "Posset", "Sorbet", "Brownie"}
+
+
+def test_version_of_version_menus_share_the_family():
+    a = _menu("a", {"dessert": [f"a{i}" for i in range(10)]})
+    b = _menu(
+        "b", {"dessert": [f"a{i}" for i in range(6)] + [f"b{i}" for i in range(4)]}
+    )
+    c = _menu(
+        "c", {"dessert": [f"b{i}" for i in range(4)] + [f"a{i}" for i in range(4)]}
+    )
+    others = [_menu(f"o{i}", {"dessert": [f"Other{i} x", f"Y{i}"]}) for i in range(6)]
+    questions = cloze_questions(
+        [a, b, c, *others], courses=frozenset({"dessert"}), num_options=3, seed=0
+    )
+    for q in questions:
+        if q.menu.menu_id == "a":
+            assert "c" in q.related_menu_ids
+            assert "c" not in q.info()["distractor_menu_ids"]
+
+
+def test_no_option_stands_alone_with_its_tags_across_seeds():
+    mains = ["Steak", "Trout", "Lamb", "Pork"]
+
+    def mk(mid, dessert, tags, mi=0):
+        return Menu.model_validate(
+            {
+                "menu_id": mid,
+                "kind": "event",
+                "service": "plated",
+                "sections": [
+                    {"course": "main", "items": [{"name": mains[mi % len(mains)]}]},
+                    {
+                        "course": "dessert",
+                        "items": [{"name": dessert, "dietary": tags}],
+                    },
+                ],
+            }
+        )
+
+    target = mk("t", "Plum tart", ["vegetarian"])
+    poolspec = [
+        ("Lemon posset", ["vegan"]),
+        ("Rice pudding", ["vegan"]),
+        ("Baklava", ["gluten_free"]),
+        ("Sorbet", ["gluten_free"]),
+        ("Mochi", ["dairy_free"]),
+        ("Flan", ["dairy_free"]),
+        ("Tiramisu", ["vegetarian"]),
+        ("Eclair", ["vegetarian"]),
+    ]
+    pool = [mk(f"d{i}", n, t, i + 1) for i, (n, t) in enumerate(poolspec)]
+    seen = 0
+    for seed in range(10):
+        questions = cloze_questions(
+            [target, *pool],
+            courses=frozenset({"dessert"}),
+            min_menu_items=1,
+            seed=seed,
+        )
+        for q in questions:
+            if q.menu.menu_id != "t":
+                continue
+            seen += 1
+            counts = Counter(frozenset(o.dietary) for o in q.options)
+            assert all(c > 1 for c in counts.values()), (seed, q.options)
+    assert seen == 10
+
+
+def test_empty_courses_hide_nothing():
+    menus = _sample()
+    assert build_cloze_items(menus, courses=frozenset()) == []
+    assert build_cloze_items(menus)
+
+
+def test_two_distractors_never_come_from_the_same_menu():
+    menus = _sample()
+    for row in build_cloze_items(menus):
+        ids = row["info"]["distractor_menu_ids"]
+        assert len(set(ids)) == len(ids)
+
+
+def test_empty_and_duplicate_menu_corpora_still_build():
+    assert build_cloze_items([]) == []
+    twin = _menu("same", {"dessert": ["Plum tart"]})
+    rows = build_cloze_items(
+        [twin, twin.model_copy(update={"menu_id": "same"})],
+        courses=frozenset({"dessert"}),
+        min_menu_items=1,
+    )
+    assert isinstance(rows, list)

@@ -146,8 +146,8 @@ each model. The build is deterministic.
 | `--courses` | food courses | Which courses to hide, e.g. `--courses main dessert` |
 | `--include-drinks` | off | Also hide cocktails, wine, and other drinks |
 | `--max-per-menu` | none | Cap questions per menu |
-| `--min-menu-items` | `4` | Don't ask about menus with fewer dishes (they still supply wrong options) |
-| `--max-menus` | all | Ask about a seeded sample of menus; bounds how much of the corpus one run shows a provider |
+| `--min-menu-items` | `4` | Count default food courses and any other courses requested. Smaller menus can still supply wrong options. |
+| `--max-menus` | all | Limit questions and wrong options to one seeded sample. Smaller menus use any remaining spots. A single menu cannot supply a question on its own. |
 | `--max-per-dish` | `2` | How many questions one dish can answer; house staples would otherwise dominate (`0` for no cap) |
 | `--no-match-surface` | matching on | Stop matching wrong options to the answer's surface (description, dietary tags, popularity) |
 | `--eval-fraction` | none | Write `<stem>-train` and `<stem>-eval` sets split by menu family (see [Training on this](#training-on-this)) |
