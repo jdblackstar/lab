@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scenario_id": "source_column_rename_stg_orders",
+  "scenario_id": "source_column_rename_stg_charges",
   "title": "Stripe revenue flatlined this morning",
   "difficulty_tier": 2,
   "failure_categories": ["source_schema"],
@@ -8,7 +8,7 @@
   "metadata": {
     "tags": ["stripe", "schema_drift"],
     "operational_impact": {
-      "models_to_rebuild": ["stg_charges", "int_charges_enriched", "fct_daily_stripe_revenue"],
+      "models_to_rebuild": ["int_charges_enriched", "fct_daily_stripe_revenue"],
       "backfill_required": true,
       "note": "Reload affected charge history through the downstream revenue mart."
     }
@@ -62,7 +62,12 @@
       ],
       "rows": [
         {"id": "ch_001", "created_at": "2026-03-30T08:00:00Z", "amount": null, "amount_cents": 1999},
-        {"id": "ch_002", "created_at": "2026-03-30T09:30:00Z", "amount": null, "amount_cents": 4500}
+        {"id": "ch_002", "created_at": "2026-03-30T09:30:00Z", "amount": null, "amount_cents": 4500},
+        {"id": "ch_003", "created_at": "2026-03-30T10:15:00Z", "amount": null, "amount_cents": 1250},
+        {"id": "ch_004", "created_at": "2026-03-30T11:00:00Z", "amount": null, "amount_cents": 880},
+        {"id": "ch_005", "created_at": "2026-03-30T12:45:00Z", "amount": null, "amount_cents": 3200},
+        {"id": "ch_006", "created_at": "2026-03-30T14:20:00Z", "amount": null, "amount_cents": 640},
+        {"id": "ch_007", "created_at": "2026-03-30T16:05:00Z", "amount": null, "amount_cents": 2100}
       ]
     }
   },

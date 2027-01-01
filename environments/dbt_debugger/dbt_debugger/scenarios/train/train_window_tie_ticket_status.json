@@ -26,6 +26,7 @@
         "path": "dbt_project.yml",
         "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
       },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/support_sources.yml",
         "content": "version: 2\nsources:\n  - name: support\n    schema: support_raw\n    tables:\n      - name: ticket_status_events\n"
@@ -115,8 +116,25 @@
         ],
         "fix_variants": [
           [
-            ["event_id", "unique column", "unique key", "primary key"],
-            ["int_latest_ticket_status", "order by", "window"],
+            [
+              "event_id",
+              "unique column",
+              "unique key",
+              "primary key",
+              "unique event identifier",
+              "event identifier",
+              "unique event id",
+              "event id"
+            ],
+            [
+              "int_latest_ticket_status",
+              "order by",
+              "window",
+              "window function",
+              "sort key",
+              "updated_at",
+              "sort"
+            ],
             [
               "tie-breaker",
               "tiebreaker",
@@ -125,7 +143,9 @@
               "stably",
               "deterministic",
               "after updated_at",
-              "second sort"
+              "second sort",
+              "secondary sort",
+              "updated_at desc, event_id desc"
             ]
           ]
         ]

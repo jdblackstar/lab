@@ -202,13 +202,14 @@ def test_macro_constant_argument_repair_restores_segment_rates(
         "select customer_segment, discount_amount / amount "
         "from main.int_deal_discounts order by deal_id"
     )
+    consumer_rates = [("consumer", 0.0)] * 5
     with _workspace(load_scenario_spec("macro_var_discount_bug"), monkeypatch) as root:
         assert _dbt(root)
         source = _query(root, "select * from crm.deals order by deal_id")
         assert _query(root, rates) == [
             ("enterprise", 0.0),
             ("smb", 0.0),
-            ("consumer", 0.0),
+            *consumer_rates,
         ]
         _replace_once(
             root / "project/models/intermediate/int_deal_discounts.sql",
@@ -219,7 +220,7 @@ def test_macro_constant_argument_repair_restores_segment_rates(
         assert _query(root, rates) == [
             ("enterprise", 0.10),
             ("smb", 0.05),
-            ("consumer", 0.0),
+            *consumer_rates,
         ]
         assert _query(root, "select * from crm.deals order by deal_id") == source
 

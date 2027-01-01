@@ -9,7 +9,7 @@
     "author": "benchmark",
     "tags": ["incremental", "unique_key", "config"],
     "operational_impact": {
-      "models_to_rebuild": ["fct_margin_by_segment"],
+      "models_to_rebuild": [],
       "backfill_required": true,
       "note": "Rebuild the incremental table after correcting its grain key."
     }
@@ -77,6 +77,34 @@
           "customer_segment": "enterprise",
           "margin_amount": 300.0,
           "updated_at": "2026-03-31 01:00:00"
+        },
+        {
+          "order_id": 7010,
+          "margin_date": "2026-03-30",
+          "customer_segment": "enterprise",
+          "margin_amount": 0.0,
+          "updated_at": "2026-03-29 10:00:00"
+        },
+        {
+          "order_id": 7011,
+          "margin_date": "2026-03-30",
+          "customer_segment": "smb",
+          "margin_amount": 0.0,
+          "updated_at": "2026-03-29 10:00:00"
+        },
+        {
+          "order_id": 7012,
+          "margin_date": "2026-03-31",
+          "customer_segment": "enterprise",
+          "margin_amount": 0.0,
+          "updated_at": "2026-03-29 10:00:00"
+        },
+        {
+          "order_id": 7013,
+          "margin_date": "2026-03-31",
+          "customer_segment": "enterprise",
+          "margin_amount": 0.0,
+          "updated_at": "2026-03-29 10:00:00"
         }
       ],
       "description": "Current complete order-margin source after the scheduled update. updated_at is a monotonic source change timestamp; unchanged rows remain available for complete segment aggregation."
@@ -166,6 +194,11 @@
     {
       "id": "h3",
       "hypothesis": "Incremental delete+insert removes unchanged sibling segments because unique_key does not match the grain.",
+      "plausible": true
+    },
+    {
+      "id": "h4",
+      "hypothesis": "The dashboard shows only segments updated in the latest refresh.",
       "plausible": true
     }
   ],

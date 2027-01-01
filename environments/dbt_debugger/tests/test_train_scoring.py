@@ -49,6 +49,24 @@ CASES = [
     (
         TIE,
         True,
+        "The window in int_latest_ticket_status can pick either T100 event at the "
+        "same timestamp.",
+        ["int_latest_ticket_status"],
+        "Sort by updated_at desc, event_id desc.",
+        True,
+    ),
+    (
+        TIE,
+        True,
+        "The window in int_latest_ticket_status can pick either T100 event at the "
+        "same timestamp.",
+        ["int_latest_ticket_status"],
+        "Keep the existing sort by updated_at and log the event id for diagnostics.",
+        False,
+    ),
+    (
+        TIE,
+        True,
         "int_latest_ticket_status's row_number sees a duplicate API delivery of T100 "
         "with the same timestamp.",
         ["int_latest_ticket_status"],
@@ -153,6 +171,23 @@ CASES = [
         ["int_current_inventory"],
         "Keep tombstone rows in int_current_inventory and add a post-merge delete.",
         True,
+    ),
+    (
+        TOMB,
+        True,
+        "int_current_inventory filters out tombstones before the incremental merge.",
+        ["int_current_inventory", "fct_inventory_available"],
+        "Keep tombstones in int_current_inventory and filter out is_deleted rows in "
+        "fct_inventory_available. Do not include event_id in the merge key.",
+        True,
+    ),
+    (
+        TOMB,
+        True,
+        "int_current_inventory filters out tombstones before the incremental merge.",
+        ["int_current_inventory"],
+        "Keep tombstones in int_current_inventory and include event_id in the merge key.",
+        False,
     ),
     (
         TOMB,

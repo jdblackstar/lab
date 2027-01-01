@@ -9,7 +9,7 @@
     "author": "benchmark",
     "tags": ["revenue", "promo", "fanout"],
     "operational_impact": {
-      "models_to_rebuild": ["int_order_lines", "fct_daily_revenue"],
+      "models_to_rebuild": ["fct_daily_revenue"],
       "backfill_required": true,
       "note": "Recompute impacted revenue periods after correcting the fanout."
     }
@@ -52,7 +52,7 @@
       },
       {
         "path": "models/intermediate/schema.yml",
-        "content": "version: 2\nmodels:\n  - name: int_order_lines\n    description: >-\n      Shared order-grain relation used by downstream revenue consumers.\n      Despite the legacy name, this relation contains exactly one row per source\n      order, including orders without promotions. Promotion enrichment must not\n      drop or duplicate orders. Downstream consumers rely on order_id uniqueness\n      and unchanged order amounts.\n      Multiple promotions belong in a deterministic order-level summary here;\n      full promotion-grain detail remains available in stg_order_promos.\n    columns:\n      - name: order_id\n        description: One row per source order, shared across downstream consumers.\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              to: ref('stg_orders')\n              field: order_id\n      - name: promo_code\n        description: >-\n          Deterministic order-level promotion summary; nullable for orders with\n          no promotions. This field must not change the relation's order grain.\n  - name: stg_orders\n    description: Source orders whose identities must all survive order enrichment.\n    columns:\n      - name: order_id\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              to: ref('int_order_lines')\n              field: order_id\n"
+        "content": "version: 2\nmodels:\n  - name: int_order_lines\n    description: >-\n      Shared order-grain relation used by downstream revenue consumers.\n      Despite the legacy name, this relation contains exactly one row per source\n      order. Promotion enrichment must not duplicate orders. Downstream consumers\n      rely on order_id uniqueness and unchanged order amounts.\n      Multiple promotions belong in a deterministic order-level summary here;\n      full promotion-grain detail remains available in stg_order_promos.\n    columns:\n      - name: order_id\n        description: One row per source order, shared across downstream consumers.\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              to: ref('stg_orders')\n              field: order_id\n      - name: promo_code\n        description: >-\n          Deterministic order-level promotion summary for orders with promotions;\n          this field must not change the relation's order grain.\n  - name: stg_orders\n    description: Source orders feeding order enrichment.\n    columns:\n      - name: order_id\n        tests:\n          - not_null\n          - unique\n          - relationships:\n              to: ref('int_order_lines')\n              field: order_id\n"
       },
       {
         "path": "models/sources.yml",
@@ -70,7 +70,10 @@
       ],
       "rows": [
         {"order_id": 1001, "customer_id": 1, "order_date": "2026-03-30", "amount": 120.0},
-        {"order_id": 1002, "customer_id": 2, "order_date": "2026-03-30", "amount": 80.0}
+        {"order_id": 1002, "customer_id": 2, "order_date": "2026-03-30", "amount": 80.0},
+        {"order_id": 1010, "customer_id": 3, "order_date": "2026-03-30", "amount": 0.0},
+        {"order_id": 1011, "customer_id": 4, "order_date": "2026-03-30", "amount": 0.0},
+        {"order_id": 1012, "customer_id": 5, "order_date": "2026-03-30", "amount": 0.0}
       ]
     },
     "raw_order_promos": {
@@ -81,7 +84,10 @@
       "rows": [
         {"order_id": 1001, "promo_code": "SPRING10"},
         {"order_id": 1001, "promo_code": "LOYALTY5"},
-        {"order_id": 1002, "promo_code": "SPRING10"}
+        {"order_id": 1002, "promo_code": "SPRING10"},
+        {"order_id": 1010, "promo_code": "FREERED1"},
+        {"order_id": 1011, "promo_code": "FREERED2"},
+        {"order_id": 1012, "promo_code": "FREERED3"}
       ]
     },
     "raw_customers": {
@@ -91,7 +97,12 @@
       ],
       "rows": [
         {"customer_id": 1, "name": "Acme"},
-        {"customer_id": 2, "name": "Globex"}
+        {"customer_id": 2, "name": "Globex"},
+        {"customer_id": 3, "name": "Initech"},
+        {"customer_id": 4, "name": "Umbrella"},
+        {"customer_id": 5, "name": "Hooli"},
+        {"customer_id": 6, "name": "Soylent"},
+        {"customer_id": 7, "name": "Vehement"}
       ]
     }
   },

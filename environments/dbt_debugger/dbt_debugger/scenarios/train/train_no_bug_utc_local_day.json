@@ -26,6 +26,7 @@
         "path": "dbt_project.yml",
         "content": "name: synthetic_debug_train\nversion: '1.0'\nconfig-version: 2\nprofile: debug_project\nmodel-paths: ['models']\n"
       },
+      {"path": "packages.yml", "content": "packages: []\n"},
       {
         "path": "models/event_sources.yml",
         "content": "version: 2\nsources:\n  - name: product\n    schema: product\n    tables:\n      - name: subscriptions\n"

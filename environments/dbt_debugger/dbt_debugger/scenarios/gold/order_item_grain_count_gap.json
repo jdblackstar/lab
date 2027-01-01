@@ -56,7 +56,11 @@
       ],
       "rows": [
         {"order_id": 2001, "order_date": "2026-03-28", "customer_id": 10},
-        {"order_id": 2002, "order_date": "2026-03-28", "customer_id": 11}
+        {"order_id": 2002, "order_date": "2026-03-28", "customer_id": 11},
+        {"order_id": 2003, "order_date": "2026-03-29", "customer_id": 12},
+        {"order_id": 2004, "order_date": "2026-03-29", "customer_id": 13},
+        {"order_id": 2005, "order_date": "2026-03-30", "customer_id": 14},
+        {"order_id": 2006, "order_date": "2026-03-30", "customer_id": 15}
       ]
     },
     "commerce_order_items": {
@@ -69,7 +73,12 @@
       "rows": [
         {"order_id": 2001, "sku": "SKU-RED", "quantity": 1, "item_revenue": 40.0},
         {"order_id": 2001, "sku": "SKU-BLUE", "quantity": 2, "item_revenue": 80.0},
-        {"order_id": 2002, "sku": "SKU-GREEN", "quantity": 1, "item_revenue": 55.0}
+        {"order_id": 2002, "sku": "SKU-GREEN", "quantity": 1, "item_revenue": 55.0},
+        {"order_id": 2002, "sku": "SKU-ORANGE", "quantity": 1, "item_revenue": 25.0},
+        {"order_id": 2003, "sku": "SKU-YELLOW", "quantity": 1, "item_revenue": 30.0},
+        {"order_id": 2004, "sku": "SKU-BLACK", "quantity": 2, "item_revenue": 90.0},
+        {"order_id": 2005, "sku": "SKU-WHITE", "quantity": 1, "item_revenue": 45.0},
+        {"order_id": 2006, "sku": "SKU-PURPLE", "quantity": 1, "item_revenue": 60.0}
       ]
     }
   },

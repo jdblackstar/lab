@@ -64,7 +64,11 @@
       "rows": [
         {"campaign_id": 9001, "spend_date": "2026-03-25", "spend_amount": 110.0, "load_batch": "initial_load_2026_03_25"},
         {"campaign_id": 9002, "spend_date": "2026-03-25", "spend_amount": 65.0, "load_batch": "vendor_replay_2026_03_30"},
-        {"campaign_id": 9003, "spend_date": "2026-03-26", "spend_amount": 80.0, "load_batch": "vendor_replay_2026_03_30"}
+        {"campaign_id": 9003, "spend_date": "2026-03-26", "spend_amount": 80.0, "load_batch": "vendor_replay_2026_03_30"},
+        {"campaign_id": 9001, "spend_date": "2026-03-27", "spend_amount": 95.0, "load_batch": "initial_load_2026_03_27"},
+        {"campaign_id": 9002, "spend_date": "2026-03-27", "spend_amount": 60.0, "load_batch": "initial_load_2026_03_27"},
+        {"campaign_id": 9003, "spend_date": "2026-03-28", "spend_amount": 70.0, "load_batch": "initial_load_2026_03_28"},
+        {"campaign_id": 9004, "spend_date": "2026-03-29", "spend_amount": 85.0, "load_batch": "initial_load_2026_03_29"}
       ]
     }
   },
