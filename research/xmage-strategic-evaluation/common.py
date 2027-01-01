@@ -76,6 +76,24 @@ def block_test(values, null=0.0, alpha=0.05):
     return mean, mean - width, mean + width, 2 * t.sf(np.abs(z), n - 1)
 
 
+def t_envelope(lower, upper, alpha=0.05):
+    """Conservative t envelope conditional on the paired sampling approximation."""
+    from scipy.stats import t
+
+    n = len(lower)
+    assert n > 1 and np.all(lower <= upper)
+    # Centering at the sample mean minimizes squared deviations. A fixed
+    # center and the farther endpoint of each range bound them for every fill.
+    center = (lower + upper).mean() / 2
+    se = np.sqrt(
+        np.maximum((lower - center) ** 2, (upper - center) ** 2).sum() / (n * (n - 1))
+    )
+    if se < 1e-14:
+        return None, None
+    width = t.ppf(1 - alpha / 2, n - 1) * se
+    return float(lower.mean() - width), float(upper.mean() + width)
+
+
 def wilson(x, n):
     z = 1.959963984540054
     p = x / n

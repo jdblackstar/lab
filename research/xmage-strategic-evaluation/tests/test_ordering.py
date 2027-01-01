@@ -5,7 +5,7 @@ from scipy.special import expit, logit
 from scipy.optimize import linprog
 import pytest
 
-from ordering import distances, additive, audit, shape_distances, completions
+from ordering import distances, additive, audit, shape_distances, completions, region
 
 
 def trio(ab, bc, ac):
@@ -104,7 +104,8 @@ def test_any_completion_contains_every_synthetic_winner_assignment():
     for pair, size in [(("A", "S"), 10), (("B", "S"), 10), (("B", "A"), 6)]:
         y = rng.binomial(1, 0.45, size=(size, 4))
         flags = np.zeros_like(y)
-        flags[0, :2] = 1
+        # Stops on different seeds let a mixed assignment increase dispersion.
+        flags[0, 0] = flags[1, 1] = 1
         cells.append((pair, y, flags))
     result = completions(list("ABS"), cells)["bounds"]
     box = result["sample"]
@@ -112,8 +113,14 @@ def test_any_completion_contains_every_synthetic_winner_assignment():
     assert (row["left"], row["right"]) == ("B", "A")
     errors = []
     for fillings in product((0, 1), repeat=6):
-        for k, (_, y, _) in enumerate(cells):
-            y[0, :2] = fillings[2 * k : 2 * k + 2]
+        for k, (_, y, flags) in enumerate(cells):
+            y[flags.astype(bool)] = fillings[2 * k : 2 * k + 2]
+        _, limits = region(
+            [([pair], y[:, None, :]) for pair, y, _ in cells], list("ABS")
+        )
+        for method, lower in limits.items():
+            # Both orientations together check the lower and upper endpoints.
+            assert np.all(result[method]["lower"] <= lower + 1e-12)
         a, b, direct = (y.mean() for _, y, _ in cells)
         errors.append(direct - expit(logit(b) - logit(a)))
         q = trio(1 - direct, b, a)
@@ -125,6 +132,26 @@ def test_any_completion_contains_every_synthetic_winner_assignment():
         assert np.all(result[key]["lower"] <= box["lower"])
 
 
+def test_phi_mixed_completion_is_inside_exported_t_bounds():
+    import json
+    from scipy.stats import t
+    from common import DATA, OUT, csv_rows
+
+    rows = csv_rows(DATA / "directpk.csv")
+    totals = {}
+    for row in rows:
+        seed = int(row["seed"])
+        score = (seed == 6024) if int(row["forfeit"]) else float(row["score"])
+        totals[seed] = totals.get(seed, 0) + score / 4
+    assert len(totals) == 48 and totals[6024] == 1
+    y = np.array(list(totals.values()))
+    lower = y.mean() - t.ppf(1 - 0.025 / 20, 47) * y.std(ddof=1) / np.sqrt(48)
+    assert lower == pytest.approx(0.09090087)
+    saved = json.loads((OUT / "completion_bounds.json").read_text())
+    i, j = (saved["order"].index(name) for name in ("Phi", "Q1K"))
+    assert saved["bounds"]["t"]["lower"][i][j] <= lower
+
+
 def test_caps_make_total_separation_uninformative():
     y = np.ones((4, 4))
     edges = [(p, y, y) for p in combinations("ABS", 2)]
@@ -133,6 +160,16 @@ def test_caps_make_total_separation_uninformative():
         assert r["direct_errors"][0]["upper"] == 1
         assert max(r["minimum"].values()) == 0
         assert min(r["sufficient"].values()) == 0.5
+
+
+def test_only_a_mixed_fill_can_trigger_constant_sample_fallback():
+    y = np.tile([0, 0, 1, 1], (48, 1))
+    stop = np.zeros_like(y, dtype=bool)
+    stop[0, 0] = stop[1, 2] = True
+    pair = ("A", "S")
+    box = completions(list("AS"), [(pair, y, stop)])["bounds"]
+    _, constant = region([([pair], y[:, None, :])], list("AS"))
+    assert np.all(box["t"]["lower"] <= constant["bounded"] + 1e-12)
 
 
 def test_longer_cycles_and_inconsistent_upper_edges():

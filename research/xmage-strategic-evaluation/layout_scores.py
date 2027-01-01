@@ -5,9 +5,9 @@ from itertools import product
 import json
 
 import numpy as np
-from scipy.stats import t
 
 from common import OUT, RNG, write_csv, write_json, block_weights, ci
+from common import t_envelope as intervals
 from layout import CHOICE, RIVALS, cell, key, read, score, selection
 
 
@@ -105,20 +105,6 @@ def differences(values, coef):
         return x.sum((2, 4)).mean((1, 2))
 
     return average(np.minimum(a, b)), average(np.maximum(a, b)), valid.all((1, 2, 3, 4))
-
-
-def intervals(lower, upper, alpha=0.05):
-    """Conservative t envelope conditional on the paired sampling approximation."""
-    n = len(lower)
-    assert n > 1 and np.all(lower <= upper)
-    center = (lower + upper).mean() / 2
-    se = np.sqrt(
-        np.maximum((lower - center) ** 2, (upper - center) ** 2).sum() / (n * (n - 1))
-    )
-    if se < 1e-14:
-        return None, None
-    width = t.ppf(1 - alpha / 2, n - 1) * se
-    return float(lower.mean() - width), float(upper.mean() + width)
 
 
 def estimates(y, limit):

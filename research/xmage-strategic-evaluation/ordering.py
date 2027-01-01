@@ -7,7 +7,7 @@ import numpy as np
 from scipy.special import logit
 from scipy.stats import t
 
-from common import OUT, write_csv, write_json
+from common import OUT, t_envelope, write_csv, write_json
 from payoffs import bounded
 
 
@@ -170,17 +170,31 @@ def completions(names, edges):
     """Any continuation of stopped games. The last player is the shared reference."""
     from transfer import raw_forecast
 
-    envelopes = []
-    for fill in [0.0, 1.0]:
-        panels = [
-            ([pair], np.where(stop, fill, value)[:, None, :])
-            for pair, value, stop in edges
-        ]
-        point, lower = region(panels, names, alpha=0.025)
-        envelopes.append(dict(sample=point, **lower))
+    n = len(names)
+    m = n * (n - 1) // 2
+    alpha = 0.025 / m
+    limits = {k: np.full((n, n), 0.5) for k in ("sample", "t", "bounded")}
+    seen = set()
+    for (a, b), value, stop in edges:
+        i, j = names.index(a), names.index(b)
+        assert i != j and frozenset((a, b)) not in seen
+        seen.add(frozenset((a, b)))
+        low = np.where(stop, 0.0, value).mean(-1)
+        high = np.where(stop, 1.0, value).mean(-1)
+        limits["sample"][i, j], limits["sample"][j, i] = low.mean(), 1 - high.mean()
+        # Only the sample and Chernoff endpoints are monotone in the fills.
+        left, right = bounded(np.column_stack((low, high)), alpha)
+        limits["bounded"][i, j], limits["bounded"][j, i] = left[0], 1 - right[1]
+        lower, upper = t_envelope(low, high, alpha)
+        # Include region()'s bounded fallback if a constant fill is possible.
+        if lower is None:
+            lower, upper = left[0], right[1]
+        elif low.max() <= high.min():
+            lower, upper = min(lower, left[0]), max(upper, right[1])
+        limits["t"][i, j], limits["t"][j, i] = max(0, lower), max(0, 1 - upper)
+    assert len(seen) == m
     table = {}
-    for method, left in envelopes[0].items():
-        lo = np.minimum(left, envelopes[1][method])
+    for method, lo in limits.items():
         hi = 1 - lo.T
         contrasts = []
         for (a, b), _, _ in edges:
