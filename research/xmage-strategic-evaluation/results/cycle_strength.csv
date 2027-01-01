@@ -1,0 +1,31 @@
+panel,graph,estimate,weakest,path
+heuristic,balanced,point,0.486328125,Race > Swarm > Guard > Race
+heuristic,white-play,point,0.4375,Race white-play > Tempo red-draw > Trade white-play > Raid red-draw > Race white-play
+heuristic,white-draw,point,0.4453125,Guard white-draw > Tempo red-play > Trade white-draw > Raid red-play > Guard white-draw
+heuristic,balanced,t_low,0.4436704477083213,Race > Swarm > Guard > Race
+heuristic,white-play,t_low,0.2747329162312464,Race white-play > Tempo red-draw > Trade white-play > Raid red-draw > Race white-play
+heuristic,white-draw,t_low,0.28224293114636945,Guard white-draw > Tempo red-play > Trade white-draw > Raid red-play > Guard white-draw
+heuristic,balanced,t_high,0.5289858022916787,Race > Swarm > Guard > Race
+heuristic,white-play,t_high,0.6002670837687536,Race white-play > Tempo red-draw > Trade white-play > Raid red-draw > Race white-play
+heuristic,white-draw,t_high,0.6083820688536306,Guard white-draw > Tempo red-play > Trade white-draw > Raid red-play > Guard white-draw
+heuristic,balanced,bounded_low,0.30902071245311435,Race > Swarm > Guard > Race
+heuristic,white-play,bounded_low,0.2657486384255391,Race white-play > Tempo red-draw > Trade white-play > Raid red-draw > Race white-play
+heuristic,white-draw,bounded_low,0.2725600250320226,Guard white-draw > Tempo red-play > Trade white-draw > Raid red-play > Guard white-draw
+heuristic,balanced,bounded_high,0.6660233347261053,Race > Swarm > Guard > Race
+heuristic,white-play,bounded_high,0.6201660039978234,Race white-play > Tempo red-draw > Trade white-play > Raid red-draw > Race white-play
+heuristic,white-draw,bounded_high,0.6276155052907479,Guard white-draw > Tempo red-play > Trade white-draw > Raid red-play > Guard white-draw
+local,balanced,point,0.46875,Q4 > scripted_v1 > Q1K > Q4
+local,white-play,point,0.3125,Q4 white-play > Q1K red-draw > scripted_v1 white-play > Q4 red-draw > Q1K white-play > scripted_v1 red-draw > Q4 white-play
+local,white-draw,point,0.29166666666666663,Q4 white-draw > scripted_v1 red-play > Q1K white-draw > Phi red-play > Q4 white-draw
+local,balanced,t_low,0.37049939887282934,Q4 > scripted_v1 > Q1K > Q4
+local,white-play,t_low,0.09026506581489535,Q4 white-play > Q1K red-draw > scripted_v1 white-play > Q4 red-draw > Q1K white-play > scripted_v1 red-draw > Q4 white-play
+local,white-draw,t_low,0.06568107244214774,Q4 white-draw > Q1 red-play > Phi white-draw > scripted_v1 red-play > Q4 white-draw
+local,balanced,t_high,0.5670006011271707,Q4 > scripted_v1 > Q1K > Q4
+local,white-play,t_high,0.5347349341851046,Q4 white-play > Q1K red-draw > scripted_v1 white-play > Q4 red-draw > Q1K white-play > scripted_v1 red-draw > Q4 white-play
+local,white-draw,t_high,0.5490230753391809,Q4 white-draw > scripted_v1 red-play > Q1K white-draw > Phi red-play > Q4 white-draw
+local,balanced,bounded_low,0.22795336161365332,Q4 > scripted_v1 > Q1K > Q4
+local,white-play,bounded_low,0.11621711547357773,Q4 white-play > Q1K red-draw > scripted_v1 white-play > Q4 red-draw > Q1K white-play > scripted_v1 red-draw > Q4 white-play
+local,white-draw,bounded_low,0.09649437120822588,Q4 white-draw > Q1 red-play > Phi white-draw > scripted_v1 red-play > Q4 white-draw
+local,balanced,bounded_high,0.717888674227449,Q4 > scripted_v1 > Q1K > Q4
+local,white-play,bounded_high,0.5715528365129524,Q4 white-play > Q1K red-draw > scripted_v1 white-play > Q4 red-draw > Q1K white-play > scripted_v1 red-draw > Q4 white-play
+local,white-draw,bounded_high,0.5900962376047896,Q4 white-draw > scripted_v1 red-play > Q1K white-draw > Phi red-play > Q4 white-draw

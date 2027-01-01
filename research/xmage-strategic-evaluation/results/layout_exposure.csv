@@ -1,0 +1,17 @@
+group,seat,deck,self_first,opponent_first,pairs,gained,lost,lost_both,won_both,tied_both,unknown
+mixture,A,Red,chose_player,chose_player,761,27,5,679,50,0,0
+mixture,A,Red,no_offer,no_offer,43,0,0,40,3,0,0
+mixture,A,Red,other_action,other_action,220,0,0,209,11,0,0
+mixture,A,White,no_offer,no_offer,1024,0,0,529,495,0,0
+mixture,B,Red,chose_player,chose_player,761,27,5,679,50,0,0
+mixture,B,Red,no_offer,no_offer,43,0,0,40,3,0,0
+mixture,B,Red,other_action,other_action,220,0,0,209,11,0,0
+mixture,B,White,no_offer,no_offer,1024,0,0,529,495,0,0
+script,A,Red,chose_player,chose_player,210,7,0,142,60,0,1
+script,A,Red,no_offer,no_offer,2,0,0,1,1,0,0
+script,A,Red,other_action,other_action,44,0,0,35,9,0,0
+script,A,White,no_offer,no_offer,256,0,0,108,147,0,1
+script,B,Red,chose_player,chose_player,210,7,0,142,60,0,1
+script,B,Red,no_offer,no_offer,2,0,0,1,1,0,0
+script,B,Red,other_action,other_action,44,0,0,35,9,0,0
+script,B,White,no_offer,no_offer,256,0,0,108,147,0,1

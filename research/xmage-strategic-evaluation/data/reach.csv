@@ -1,0 +1,1396 @@
+phase,seed,role,decision,turn,spell,life,group,seat,red,white,kinds,choice,index
+cal4,5001,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5001,3,32,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5002,2,57,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+cal4,5002,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5003,3,490,20,Shock,22,far,0,2,3,target target target target cancel,white_field,1
+cal4,5003,3,1052,44,Shock,1,lethal,0,3,4,target target target target target cancel,white,4
+cal4,5003,3,826,34,Shock,3,near,0,2,3,target target target target cancel,red_field,0
+cal4,5004,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+cal4,5004,3,75,4,Shock,21,far,0,2,3,target target target target cancel,red_field,1
+cal4,5005,2,136,7,Shock,23,far,0,2,3,target target target target cancel,white,3
+cal4,5005,3,118,6,Shock,22,far,0,2,3,target target target target cancel,white,3
+cal4,5006,2,153,7,Lightning Strike,15,far,0,1,2,target target target cancel,cancel,3
+cal4,5006,3,118,6,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+cal4,5007,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5007,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5008,2,114,5,Shock,19,far,0,1,2,target target target cancel,cancel,3
+cal4,5008,3,136,6,Shock,20,far,0,2,3,target target target target cancel,white_field,1
+cal4,5009,2,91,5,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5009,3,71,4,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5010,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5010,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5011,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5011,3,68,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5012,2,553,25,Shock,17,far,0,1,2,target target target cancel,white,2
+cal4,5013,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5013,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5014,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5014,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5015,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5015,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5016,2,93,5,Lightning Strike,21,far,0,1,2,target target target cancel,white_field,0
+cal4,5016,3,75,4,Lightning Strike,21,far,0,1,2,target target target cancel,cancel,3
+cal4,5017,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5017,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5018,2,42,3,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5018,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5019,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5019,3,57,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5020,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5020,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5021,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+cal4,5021,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5022,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5022,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5023,2,226,9,Lightning Strike,15,far,0,4,5,target target target target target target cancel,red_field,0
+cal4,5023,3,278,10,Lightning Strike,20,far,0,3,4,target target target target target cancel,cancel,5
+cal4,5024,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5024,3,74,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+cal4,5025,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5025,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5026,2,157,7,Shock,12,far,0,5,6,target target target target target target target cancel,red_field,4
+cal4,5026,3,127,6,Shock,17,far,0,3,4,target target target target target cancel,white,4
+cal4,5027,2,42,3,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5027,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5028,2,180,7,Shock,13,far,0,4,5,target target target target target target cancel,cancel,6
+cal4,5028,3,146,6,Shock,18,far,0,2,3,target target target target cancel,white_field,0
+cal4,5029,2,52,3,Shock,19,far,0,2,3,target target target target cancel,white,3
+cal4,5029,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5029,3,604,22,Shock,3,near,0,2,3,target target target target cancel,white,3
+cal4,5030,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+cal4,5030,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5031,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5031,3,74,4,Lightning Strike,23,far,0,1,2,target target target cancel,cancel,3
+cal4,5032,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5032,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5033,2,93,5,Shock,23,far,0,1,2,target target target cancel,cancel,3
+cal4,5033,3,119,6,Shock,23,far,0,2,3,target target target target cancel,white_field,0
+cal4,5034,2,275,11,Shock,20,far,0,3,4,target target target target target cancel,red,3
+cal4,5034,3,288,12,Shock,24,far,0,4,5,target target target target target target cancel,white_field,0
+cal4,5035,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5035,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5036,2,96,5,Lightning Strike,19,far,0,0,1,target target cancel,white,1
+cal4,5036,3,74,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5037,2,625,23,Lightning Strike,7,far,0,3,4,target target target target target cancel,white,4
+cal4,5037,3,497,18,Lightning Strike,5,near,0,3,4,target target target target target cancel,white_field,1
+cal4,5038,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5038,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+cal4,5040,3,491,18,Shock,19,far,0,4,5,target target target target target target cancel,white,5
+cal4,5041,2,108,5,Shock,17,far,0,1,2,target target target cancel,cancel,3
+cal4,5041,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5042,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5042,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5043,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white,3
+cal4,5043,3,130,6,Lightning Strike,18,far,0,2,3,target target target target cancel,red_field,1
+cal4,5044,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5044,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5045,2,93,5,Shock,19,far,0,0,1,target target cancel,white,1
+cal4,5045,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5046,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5046,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5046,3,485,18,Lightning Strike,3,lethal,0,5,6,target target target target target target target cancel,white,6
+cal4,5047,2,167,7,Lightning Strike,17,far,0,2,3,target target target target cancel,red_field,0
+cal4,5047,3,127,6,Lightning Strike,21,far,0,1,2,target target target cancel,cancel,3
+cal4,5048,2,291,11,Shock,23,far,0,4,5,target target target target target target cancel,red_field,2
+cal4,5048,3,305,12,Shock,28,far,0,5,6,target target target target target target target cancel,red_field,4
+cal4,5049,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5049,3,62,4,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+cal4,5050,2,489,19,Shock,14,far,0,1,2,target target target cancel,white,2
+cal4,5050,3,456,18,Shock,13,far,0,1,2,target target target cancel,red,1
+cal4,5051,2,85,5,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5051,2,277,13,Shock,5,near,0,1,2,target target target cancel,white,2
+cal4,5051,3,73,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5052,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5052,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5053,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5053,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5054,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5054,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5055,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+cal4,5055,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+cal4,5056,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5056,3,74,4,Lightning Strike,23,far,0,1,2,target target target cancel,cancel,3
+cal4,5057,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5057,3,79,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+cal4,5058,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+cal4,5058,2,450,17,Lightning Strike,6,near,0,1,2,target target target cancel,cancel,3
+cal4,5058,3,79,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white_field,1
+cal4,5059,2,155,7,Shock,24,far,0,6,7,target target target target target target target target cancel,red_field,0
+cal4,5059,3,129,6,Shock,24,far,0,5,6,target target target target target target target cancel,white_field,0
+cal4,5060,2,100,5,Lightning Strike,19,far,0,1,2,target target target cancel,white_field,0
+cal4,5060,2,448,19,Shock,5,near,0,5,6,target target target target target target target cancel,red_field,0
+cal4,5060,3,78,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+cal4,5061,2,204,9,Lightning Strike,22,far,0,1,2,target target target cancel,white_field,0
+cal4,5061,3,185,8,Lightning Strike,22,far,0,1,2,target target target cancel,cancel,3
+cal4,5062,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5062,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+cal4,5063,2,151,7,Lightning Strike,25,far,0,2,3,target target target target cancel,white_field,0
+cal4,5063,3,180,8,Lightning Strike,27,far,0,3,4,target target target target target cancel,white_field,2
+cal4,5064,2,106,5,Lightning Strike,18,far,0,2,3,target target target target cancel,red_field,1
+cal4,5064,2,1003,43,Shock,3,near,0,4,5,target target target target target target cancel,red_field,0
+cal4,5064,3,80,4,Lightning Strike,21,far,0,1,2,target target target cancel,white,2
+direct41,6001,2,291,11,Lightning Strike,17,far,0,4,5,target target target target target target cancel,red_field,1
+direct41,6001,3,230,10,Lightning Strike,22,far,0,3,4,target target target target target cancel,white_field,0
+direct41,6002,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6002,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6003,2,74,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6003,3,90,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6004,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6004,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6005,2,75,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6005,3,93,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6005,3,733,30,Shock,1,lethal,0,1,2,target target target cancel,cancel,3
+direct41,6005,3,579,24,Lightning Strike,4,near,0,2,3,target target target target cancel,white,3
+direct41,6006,2,79,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6006,3,95,4,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6007,2,145,7,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6007,3,163,8,Shock,20,far,0,0,1,target target cancel,red,0
+direct41,6008,2,84,3,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6008,3,94,4,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+direct41,6009,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6009,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6009,3,279,12,Shock,5,near,0,3,4,target target target target target cancel,white,4
+direct41,6010,2,75,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6010,3,127,6,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+direct41,6011,2,287,13,Lightning Strike,15,far,0,1,2,target target target cancel,cancel,3
+direct41,6011,3,260,12,Lightning Strike,15,far,0,2,3,target target target target cancel,white_field,1
+direct41,6011,3,547,24,Shock,1,lethal,0,2,3,target target target target cancel,red_field,0
+direct41,6012,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6012,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6013,2,71,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6013,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6014,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6014,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6014,3,294,12,Shock,3,near,0,2,3,target target target target cancel,cancel,4
+direct41,6015,2,356,15,Shock,10,far,0,2,3,target target target target cancel,white,3
+direct41,6015,2,548,23,Lightning Strike,4,near,0,1,2,target target target cancel,white,2
+direct41,6015,3,275,12,Shock,10,far,0,3,4,target target target target target cancel,white,4
+direct41,6015,3,455,18,Shock,3,near,0,3,4,target target target target target cancel,white,4
+direct41,6016,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6016,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6017,3,304,12,Lightning Strike,10,far,0,4,5,target target target target target target cancel,red_field,0
+direct41,6017,3,352,14,Shock,3,near,0,4,5,target target target target target target cancel,red_field,1
+direct41,6018,2,80,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6018,3,96,4,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6019,2,87,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6019,3,101,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6019,3,553,22,Shock,3,near,0,2,3,target target target target cancel,white,3
+direct41,6020,2,72,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6020,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6021,2,127,5,Lightning Strike,17,far,0,2,3,target target target target cancel,red_field,0
+direct41,6021,3,97,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6024,2,126,5,Shock,17,far,0,1,2,target target target cancel,red,1
+direct41,6024,2,407,17,Lightning Strike,5,near,0,3,4,target target target target target cancel,red_field,0
+direct41,6024,3,149,6,Shock,17,far,0,2,3,target target target target cancel,white,3
+direct41,6024,3,290,12,Shock,5,near,0,3,4,target target target target target cancel,white,4
+direct41,6025,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6025,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6026,2,75,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6026,3,91,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6027,2,79,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6027,3,95,4,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6028,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6028,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6030,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6030,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6031,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6031,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6032,2,132,5,Shock,14,far,0,1,2,target target target cancel,cancel,3
+direct41,6032,3,149,6,Shock,16,far,0,2,3,target target target target cancel,white,3
+direct41,6033,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6033,2,419,17,Lightning Strike,3,lethal,0,2,3,target target target target cancel,cancel,4
+direct41,6033,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6034,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6034,3,63,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6035,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6035,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6036,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6036,2,756,33,Lightning Strike,5,near,0,2,3,target target target target cancel,red_field,0
+direct41,6036,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6037,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6037,2,312,13,Shock,2,lethal,0,3,4,target target target target target cancel,cancel,5
+direct41,6037,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6038,2,74,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6038,3,168,8,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6039,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6039,3,59,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6040,2,185,7,Shock,9,far,0,2,3,target target target target cancel,white,3
+direct41,6040,2,236,9,Shock,2,lethal,0,2,3,target target target target cancel,red_field,1
+direct41,6040,3,201,8,Shock,9,far,0,2,3,target target target target cancel,cancel,4
+direct41,6040,3,250,10,Shock,2,lethal,0,2,3,target target target target cancel,red_field,1
+direct41,6041,2,74,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6041,3,90,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6042,2,128,5,Lightning Strike,16,far,0,2,3,target target target target cancel,red_field,1
+direct41,6042,3,103,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6043,2,84,3,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6043,3,100,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6044,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6044,2,356,15,Lightning Strike,1,lethal,0,2,3,target target target target cancel,cancel,4
+direct41,6044,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6044,3,331,14,Lightning Strike,3,lethal,0,2,3,target target target target cancel,white,3
+direct41,6045,2,398,17,Lightning Strike,16,far,0,4,5,target target target target target target cancel,cancel,6
+direct41,6045,3,343,16,Lightning Strike,14,far,0,2,3,target target target target cancel,white,3
+direct41,6046,2,84,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6047,2,135,5,Shock,15,far,0,1,2,target target target cancel,cancel,3
+direct41,6047,2,520,21,Lightning Strike,2,lethal,0,4,5,target target target target target target cancel,red_field,0
+direct41,6047,2,286,11,Shock,4,near,0,2,3,target target target target cancel,red_field,1
+direct41,6047,3,98,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6049,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6049,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6050,2,85,3,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6050,2,392,15,Lightning Strike,3,lethal,0,4,5,target target target target target target cancel,red_field,0
+direct41,6050,3,101,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+direct41,6050,3,361,14,Lightning Strike,5,near,0,3,4,target target target target target cancel,white,4
+direct41,6051,2,126,5,Shock,17,far,0,1,2,target target target cancel,cancel,3
+direct41,6051,3,142,6,Lightning Strike,17,far,0,1,2,target target target cancel,cancel,3
+direct41,6052,2,79,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6052,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6052,3,292,12,Lightning Strike,4,near,0,2,3,target target target target cancel,cancel,4
+direct41,6053,2,82,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6053,3,98,4,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct41,6054,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6054,3,95,4,Shock,19,far,0,1,2,target target target cancel,white,2
+direct41,6055,2,79,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6055,2,380,15,Lightning Strike,4,near,0,3,4,target target target target target cancel,white,4
+direct41,6056,2,82,3,Shock,19,far,0,1,2,target target target cancel,white,2
+direct41,6056,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6057,2,82,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6057,2,242,9,Lightning Strike,3,lethal,0,1,2,target target target cancel,white,2
+direct41,6057,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6057,3,939,38,Shock,3,near,0,4,5,target target target target target target cancel,red_field,1
+direct41,6058,2,80,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6058,3,96,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct41,6061,2,41,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6061,3,57,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct41,6062,2,110,5,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+direct41,6062,3,90,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct41,6064,2,227,9,Shock,8,far,0,3,4,target target target target target cancel,white,4
+direct41,6064,3,199,8,Shock,9,far,0,2,3,target target target target cancel,white,3
+direct4k,6001,2,260,11,Lightning Strike,21,far,0,6,7,target target target target target target target target cancel,red_field,0
+direct4k,6001,3,219,10,Lightning Strike,21,far,0,3,4,target target target target target cancel,red_field,0
+direct4k,6002,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6002,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+direct4k,6003,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4k,6003,3,63,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+direct4k,6004,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6004,2,446,17,Shock,1,lethal,0,4,5,target target target target target target cancel,red_field,3
+direct4k,6004,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6005,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6005,3,62,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6006,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6006,3,66,4,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4k,6007,2,132,7,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4k,6007,3,163,8,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4k,6008,2,100,5,Lightning Strike,17,far,0,1,2,target target target cancel,white,2
+direct4k,6008,3,119,6,Lightning Strike,19,far,0,2,3,target target target target cancel,white,3
+direct4k,6009,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6009,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6010,2,96,5,Lightning Strike,18,far,0,1,2,target target target cancel,white,2
+direct4k,6010,2,623,23,Shock,4,near,0,3,4,target target target target target cancel,white,4
+direct4k,6010,3,169,8,Lightning Strike,16,far,0,3,4,target target target target target cancel,white,4
+direct4k,6011,2,300,13,Lightning Strike,21,far,0,4,5,target target target target target target cancel,white_field,1
+direct4k,6011,3,261,12,Lightning Strike,20,far,0,2,3,target target target target cancel,red_field,0
+direct4k,6012,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6012,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6013,2,38,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6013,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6014,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6014,2,455,15,Shock,2,lethal,0,5,6,target target target target target target target cancel,red_field,0
+direct4k,6014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6014,3,346,14,Shock,4,near,0,1,2,target target target cancel,red,1
+direct4k,6015,2,385,15,Shock,15,far,0,4,5,target target target target target target cancel,cancel,6
+direct4k,6015,3,296,12,Shock,16,far,0,1,2,target target target cancel,white,2
+direct4k,6015,3,1159,48,Shock,3,near,0,1,2,target target target cancel,red,1
+direct4k,6016,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6016,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6017,2,394,15,Lightning Strike,25,far,0,3,4,target target target target target cancel,red_field,0
+direct4k,6017,3,297,12,Lightning Strike,17,far,0,2,3,target target target target cancel,red_field,0
+direct4k,6018,2,46,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct4k,6018,2,225,9,Shock,5,near,0,2,3,target target target target cancel,red_field,0
+direct4k,6018,3,30,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6019,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+direct4k,6019,3,80,4,Lightning Strike,21,far,0,1,2,target target target cancel,cancel,3
+direct4k,6020,2,41,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6020,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6021,2,99,5,Lightning Strike,17,far,0,3,4,target target target target target cancel,white_field,2
+direct4k,6021,2,392,15,Shock,4,near,0,3,4,target target target target target cancel,white_field,1
+direct4k,6021,3,74,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+direct4k,6022,3,794,32,Shock,3,near,0,4,5,target target target target target target cancel,white,5
+direct4k,6024,2,120,5,Shock,18,far,0,2,3,target target target target cancel,red_field,1
+direct4k,6024,3,135,6,Shock,18,far,0,2,3,target target target target cancel,cancel,4
+direct4k,6025,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6025,2,882,35,Lightning Strike,6,near,0,2,3,target target target target cancel,cancel,4
+direct4k,6025,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6026,2,98,5,Lightning Strike,18,far,0,2,3,target target target target cancel,white,3
+direct4k,6026,3,124,6,Lightning Strike,18,far,0,2,3,target target target target cancel,white_field,0
+direct4k,6027,2,48,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct4k,6027,3,69,4,Shock,19,far,0,1,2,target target target cancel,red_field,0
+direct4k,6028,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6028,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6029,2,538,19,Lightning Strike,8,far,0,5,6,target target target target target target target cancel,red_field,0
+direct4k,6029,2,656,23,Lightning Strike,3,lethal,0,5,6,target target target target target target target cancel,red_field,1
+direct4k,6030,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6030,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6031,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6031,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6032,2,109,5,Shock,17,far,0,2,3,target target target target cancel,white,3
+direct4k,6032,3,75,4,Shock,20,far,0,1,2,target target target cancel,white,2
+direct4k,6033,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6033,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4k,6033,3,373,16,Lightning Strike,6,near,0,3,4,target target target target target cancel,red_field,0
+direct4k,6034,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6034,3,23,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6035,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6035,2,587,25,Shock,5,near,0,2,3,target target target target cancel,red_field,1
+direct4k,6035,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6036,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6036,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6037,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6037,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6038,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6038,3,109,6,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+direct4k,6039,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6039,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6040,2,163,7,Shock,14,far,0,2,3,target target target target cancel,white,3
+direct4k,6040,3,198,8,Shock,16,far,0,1,2,target target target cancel,red,1
+direct4k,6041,2,97,5,Lightning Strike,18,far,0,0,1,target target cancel,white,1
+direct4k,6041,3,66,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6042,2,111,5,Lightning Strike,17,far,0,1,2,target target target cancel,white,2
+direct4k,6042,3,123,6,Lightning Strike,18,far,0,2,3,target target target target cancel,white,3
+direct4k,6043,2,96,5,Lightning Strike,16,far,0,2,3,target target target target cancel,white,3
+direct4k,6043,3,119,6,Lightning Strike,17,far,0,3,4,target target target target target cancel,white,4
+direct4k,6044,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4k,6044,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4k,6044,3,344,14,Lightning Strike,6,near,0,4,5,target target target target target target cancel,white,5
+direct4k,6045,2,378,17,Lightning Strike,8,far,0,2,3,target target target target cancel,white,3
+direct4k,6045,2,668,27,Shock,5,near,0,6,7,target target target target target target target target cancel,white_field,4
+direct4k,6045,3,312,16,Lightning Strike,18,far,0,3,4,target target target target target cancel,red_field,0
+direct4k,6046,2,53,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+direct4k,6046,3,73,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+direct4k,6047,2,255,5,Shock,18,far,0,1,2,target target target cancel,red_field,0
+direct4k,6047,3,127,6,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6001,2,241,11,Lightning Strike,13,far,0,1,2,target target target cancel,red_field,0
+direct4p,6001,2,793,29,Lightning Strike,1,lethal,0,1,2,target target target cancel,cancel,3
+direct4p,6001,2,741,27,Shock,5,near,0,1,2,target target target cancel,cancel,3
+direct4p,6001,3,270,10,Lightning Strike,21,far,0,3,4,target target target target target cancel,white_field,1
+direct4p,6002,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6002,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6003,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4p,6003,3,63,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6004,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6004,2,485,17,Shock,5,near,0,3,4,target target target target target cancel,cancel,5
+direct4p,6004,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6005,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6005,3,78,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4p,6005,3,513,20,Lightning Strike,1,lethal,0,3,4,target target target target target cancel,white,4
+direct4p,6006,2,52,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6006,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6006,3,746,30,Shock,5,near,0,4,5,target target target target target target cancel,red_field,0
+direct4p,6007,2,154,7,Shock,21,far,0,2,3,target target target target cancel,white_field,0
+direct4p,6007,3,176,8,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6008,2,100,5,Lightning Strike,17,far,0,1,2,target target target cancel,cancel,3
+direct4p,6008,3,121,6,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+direct4p,6008,3,603,22,Shock,3,near,0,0,1,target target cancel,white,1
+direct4p,6009,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6009,3,50,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6010,2,61,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4p,6010,3,138,6,Lightning Strike,18,far,0,2,3,target target target target cancel,white,3
+direct4p,6010,3,644,22,Shock,4,near,0,4,5,target target target target target target cancel,white,5
+direct4p,6011,2,317,13,Lightning Strike,17,far,0,3,4,target target target target target cancel,red_field,0
+direct4p,6011,3,337,12,Lightning Strike,17,far,0,5,6,target target target target target target target cancel,red_field,0
+direct4p,6012,2,16,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6012,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6013,2,38,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6013,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6014,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6015,2,325,13,Shock,17,far,0,3,4,target target target target target cancel,white_field,0
+direct4p,6015,3,306,14,Shock,6,far,0,3,4,target target target target target cancel,white,4
+direct4p,6016,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6016,3,38,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6016,3,537,24,Shock,4,near,0,0,1,target target cancel,red,0
+direct4p,6017,2,395,15,Lightning Strike,26,far,0,5,6,target target target target target target target cancel,red_field,1
+direct4p,6017,3,320,12,Lightning Strike,22,far,0,3,4,target target target target target cancel,white_field,0
+direct4p,6018,2,52,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6018,3,70,4,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6018,3,754,26,Lightning Strike,5,near,0,2,3,target target target target cancel,white_field,1
+direct4p,6019,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+direct4p,6019,3,79,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4p,6019,3,574,22,Shock,5,near,0,4,5,target target target target target target cancel,red,4
+direct4p,6020,2,38,3,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6020,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6021,2,92,5,Lightning Strike,18,far,0,3,4,target target target target target cancel,white_field,2
+direct4p,6021,3,75,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6024,2,120,5,Shock,16,far,0,2,3,target target target target cancel,red_field,1
+direct4p,6024,2,469,17,Lightning Strike,6,near,0,1,2,target target target cancel,cancel,3
+direct4p,6024,3,116,6,Shock,20,far,0,2,3,target target target target cancel,cancel,4
+direct4p,6025,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6025,2,751,29,Lightning Strike,2,lethal,0,2,3,target target target target cancel,white_field,1
+direct4p,6025,3,32,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6026,2,105,5,Lightning Strike,18,far,0,1,2,target target target cancel,white,2
+direct4p,6026,3,72,4,Lightning Strike,20,far,0,2,3,target target target target cancel,white,3
+direct4p,6027,2,54,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6027,3,33,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6028,2,12,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6028,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6029,3,533,18,Lightning Strike,4,near,0,4,5,target target target target target target cancel,white_field,2
+direct4p,6030,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6030,3,44,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6031,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6031,3,32,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6032,2,136,5,Shock,17,far,0,0,1,target target cancel,white,1
+direct4p,6032,3,66,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+direct4p,6033,2,27,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6033,2,534,21,Lightning Strike,4,near,0,4,5,target target target target target target cancel,red_field,0
+direct4p,6033,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+direct4p,6034,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6034,3,23,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6035,2,12,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6035,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6035,3,768,32,Lightning Strike,6,near,0,3,4,target target target target target cancel,white_field,0
+direct4p,6036,2,27,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6036,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6037,2,16,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6037,3,33,2,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6037,3,482,16,Lightning Strike,5,near,0,2,3,target target target target cancel,white,3
+direct4p,6038,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6038,3,75,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white_field,0
+direct4p,6039,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6039,2,729,27,Lightning Strike,2,lethal,0,2,3,target target target target cancel,cancel,4
+direct4p,6039,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6040,2,191,7,Shock,13,far,0,2,3,target target target target cancel,white,3
+direct4p,6040,3,192,8,Shock,17,far,0,2,3,target target target target cancel,cancel,4
+direct4p,6041,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6041,3,142,6,Lightning Strike,18,far,0,0,1,target target cancel,white,1
+direct4p,6042,2,130,5,Lightning Strike,17,far,0,0,1,target target cancel,white,1
+direct4p,6042,3,78,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+direct4p,6043,2,96,5,Lightning Strike,16,far,0,2,3,target target target target cancel,red_field,1
+direct4p,6043,3,119,6,Lightning Strike,17,far,0,3,4,target target target target target cancel,white_field,1
+direct4p,6044,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+direct4p,6044,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+direct4p,6044,3,353,14,Lightning Strike,1,lethal,0,5,6,target target target target target target target cancel,white,6
+direct4p,6045,2,462,17,Lightning Strike,21,far,0,4,5,target target target target target target cancel,red_field,0
+direct4p,6045,3,382,16,Lightning Strike,16,far,0,1,2,target target target cancel,cancel,3
+direct4p,6046,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+direct4p,6046,3,79,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6047,2,241,5,Shock,18,far,0,1,2,target target target cancel,cancel,3
+direct4p,6047,3,70,4,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+direct4p,6047,3,980,38,Lightning Strike,1,lethal,0,3,4,target target target target target cancel,white,4
+direct4p,6048,2,944,35,Shock,21,far,0,3,4,target target target target target cancel,red_field,1
+formatB,8101,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8101,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8102,2,167,7,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8102,3,134,6,Shock,18,far,0,2,3,target target target target cancel,white,3
+formatB,8103,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8103,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8104,2,43,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8104,3,55,4,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8105,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8105,2,742,29,Lightning Strike,4,near,0,3,4,target target target target target cancel,red_field,1
+formatB,8105,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8106,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8106,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8107,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8107,3,65,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8108,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8108,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8109,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8109,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8110,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8110,3,71,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white_field,0
+formatB,8111,3,76,4,Lightning Strike,23,far,0,1,2,target target target cancel,white,2
+formatB,8112,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8112,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8113,2,439,15,Shock,2,lethal,0,6,7,target target target target target target target target cancel,red_field,0
+formatB,8113,3,437,14,Shock,4,near,0,9,10,target target target target target target target target target target target cancel,red_field,0
+formatB,8114,2,145,7,Lightning Strike,23,far,0,2,3,target target target target cancel,cancel,4
+formatB,8114,3,289,12,Shock,22,far,0,4,5,target target target target target target cancel,white_field,0
+formatB,8115,2,498,19,Shock,4,near,0,3,4,target target target target target cancel,white,4
+formatB,8115,3,536,20,Shock,2,lethal,0,4,5,target target target target target target cancel,white,5
+formatB,8116,2,57,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8116,2,547,21,Lightning Strike,4,near,0,3,4,target target target target target cancel,white,4
+formatB,8116,3,82,4,Lightning Strike,21,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8116,3,560,20,Lightning Strike,1,lethal,0,2,3,target target target target cancel,white,3
+formatB,8117,2,167,7,Shock,13,far,0,2,3,target target target target cancel,cancel,4
+formatB,8117,2,352,13,Shock,5,near,0,1,2,target target target cancel,white,2
+formatB,8117,3,147,6,Shock,18,far,0,3,4,target target target target target cancel,cancel,5
+formatB,8117,3,273,10,Lightning Strike,6,near,0,3,4,target target target target target cancel,red_field,1
+formatB,8118,2,46,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8118,3,69,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8119,2,55,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8119,3,69,4,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8120,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8120,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8121,2,296,11,Lightning Strike,11,far,0,1,2,target target target cancel,cancel,3
+formatB,8121,3,253,10,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+formatB,8123,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8123,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8124,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8124,3,72,4,Shock,21,far,0,2,3,target target target target cancel,white_field,1
+formatB,8125,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8125,3,63,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8126,2,108,5,Lightning Strike,18,far,0,2,3,target target target target cancel,red_field,1
+formatB,8126,3,80,4,Lightning Strike,21,far,0,1,2,target target target cancel,white,2
+formatB,8127,2,46,3,Shock,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8127,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8128,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8128,3,69,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8129,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8129,3,79,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8130,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8130,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8131,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8131,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8132,2,52,3,Shock,19,far,0,2,3,target target target target cancel,white,3
+formatB,8132,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8133,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8133,3,75,4,Shock,21,far,0,1,2,target target target cancel,cancel,3
+formatB,8134,2,217,9,Shock,16,far,0,2,3,target target target target cancel,white_field,1
+formatB,8134,3,73,4,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8135,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8135,3,57,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8137,2,42,3,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8137,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8138,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8138,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8139,2,54,3,Shock,19,far,0,2,3,target target target target cancel,white,3
+formatB,8139,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8140,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8140,3,72,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white,3
+formatB,8141,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8141,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8143,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8143,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8144,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8144,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8145,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8145,3,75,4,Shock,21,far,0,1,2,target target target cancel,red_field,0
+formatB,8146,2,294,13,Lightning Strike,22,far,0,1,2,target target target cancel,cancel,3
+formatB,8146,3,270,12,Lightning Strike,22,far,0,1,2,target target target cancel,white,2
+formatB,8147,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8147,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8148,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8148,3,30,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8149,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+formatB,8150,2,97,5,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8150,3,69,4,Shock,21,far,0,2,3,target target target target cancel,white_field,0
+formatB,8151,2,211,9,Shock,21,far,0,2,3,target target target target cancel,white,3
+formatB,8151,3,190,8,Shock,17,far,0,3,4,target target target target target cancel,cancel,5
+formatB,8152,2,209,9,Shock,24,far,0,1,2,target target target cancel,cancel,3
+formatB,8152,3,172,8,Shock,25,far,0,3,4,target target target target target cancel,red,3
+formatB,8154,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8154,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8155,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8155,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8156,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8156,2,594,23,Shock,3,near,0,5,6,target target target target target target target cancel,white_field,3
+formatB,8156,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8157,2,42,3,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8157,3,30,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8158,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8158,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8159,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8159,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8160,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8160,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8161,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8161,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8161,3,800,32,Shock,4,near,0,3,4,target target target target target cancel,white,4
+formatB,8162,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8162,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8163,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8163,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8164,2,286,11,Shock,11,far,0,3,4,target target target target target cancel,white_field,2
+formatB,8164,3,242,10,Shock,9,far,0,3,4,target target target target target cancel,white_field,2
+formatB,8165,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8165,3,72,4,Shock,21,far,0,1,2,target target target cancel,cancel,3
+formatB,8166,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+formatB,8166,3,73,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8167,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8167,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8168,2,282,13,Lightning Strike,20,far,0,4,5,target target target target target target cancel,white_field,0
+formatB,8168,3,260,12,Lightning Strike,21,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8169,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8169,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8170,2,182,9,Lightning Strike,20,far,0,3,4,target target target target target cancel,red_field,0
+formatB,8170,3,173,8,Lightning Strike,20,far,0,1,2,target target target cancel,red_field,0
+formatB,8171,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8171,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8172,2,155,7,Shock,13,far,0,3,4,target target target target target cancel,red_field,2
+formatB,8172,3,128,6,Shock,18,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8173,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8173,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8174,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8174,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8175,2,136,7,Lightning Strike,16,far,0,1,2,target target target cancel,cancel,3
+formatB,8175,3,152,8,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+formatB,8176,2,144,7,Lightning Strike,23,far,0,2,3,target target target target cancel,white_field,0
+formatB,8176,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8177,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8177,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8178,2,96,5,Lightning Strike,21,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8178,3,127,6,Lightning Strike,23,far,0,4,5,target target target target target target cancel,white_field,0
+formatB,8179,2,142,7,Lightning Strike,26,far,0,1,2,target target target cancel,cancel,3
+formatB,8179,3,121,6,Shock,23,far,0,1,2,target target target cancel,white_field,0
+formatB,8180,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8180,3,30,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8181,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8181,3,65,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8182,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8182,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8183,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8183,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8184,2,216,9,Lightning Strike,23,far,0,3,4,target target target target target cancel,red_field,0
+formatB,8184,3,174,8,Lightning Strike,24,far,0,2,3,target target target target cancel,red_field,0
+formatB,8185,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8185,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8185,3,666,26,Shock,5,near,0,3,4,target target target target target cancel,white_field,2
+formatB,8186,2,283,11,Lightning Strike,8,far,0,5,6,target target target target target target target cancel,red_field,4
+formatB,8187,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8187,2,586,23,Shock,5,near,0,1,2,target target target cancel,cancel,3
+formatB,8187,3,76,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8188,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8188,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8189,2,46,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+formatB,8189,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8190,2,81,5,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8190,3,65,4,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8191,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8191,3,63,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8192,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8192,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8193,2,145,7,Shock,20,far,0,3,4,target target target target target cancel,white,4
+formatB,8193,3,116,6,Shock,20,far,0,2,3,target target target target cancel,cancel,4
+formatB,8194,2,129,7,Lightning Strike,19,far,0,3,4,target target target target target cancel,white,4
+formatB,8194,3,222,10,Lightning Strike,19,far,0,6,7,target target target target target target target target cancel,white_field,4
+formatB,8195,2,88,5,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8195,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8195,3,769,32,Lightning Strike,1,lethal,0,4,5,target target target target target target cancel,white,5
+formatB,8196,2,97,5,Lightning Strike,19,far,0,4,5,target target target target target target cancel,white_field,0
+formatB,8197,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8197,3,74,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8198,2,105,5,Shock,21,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8198,3,123,6,Lightning Strike,23,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8199,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+formatB,8199,2,272,11,Shock,2,lethal,0,3,4,target target target target target cancel,red,3
+formatB,8199,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8200,2,195,9,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+formatB,8200,3,195,8,Lightning Strike,15,far,0,3,4,target target target target target cancel,white_field,1
+formatB,8200,3,384,14,Lightning Strike,3,lethal,0,2,3,target target target target cancel,white_field,0
+formatB,8201,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+formatB,8201,3,74,4,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+formatB,8202,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8202,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8203,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8203,3,68,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8203,3,472,20,Lightning Strike,3,lethal,0,3,4,target target target target target cancel,red_field,0
+formatB,8204,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8204,3,128,6,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8205,2,134,7,Lightning Strike,16,far,0,2,3,target target target target cancel,white,3
+formatB,8206,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8206,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8207,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+formatB,8207,3,63,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8208,2,217,9,Lightning Strike,16,far,0,3,4,target target target target target cancel,red_field,0
+formatB,8208,3,72,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8209,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+formatB,8209,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8210,2,53,3,Lightning Strike,19,far,0,1,2,target target target cancel,red_field,0
+formatB,8210,3,74,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8211,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8211,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8212,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8212,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+formatB,8212,3,476,20,Shock,3,near,0,3,4,target target target target target cancel,white,4
+formatB,8213,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8213,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8214,2,55,3,Lightning Strike,19,far,0,2,3,target target target target cancel,red_field,0
+formatB,8214,3,78,4,Lightning Strike,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8214,3,860,32,Shock,4,near,0,6,7,target target target target target target target target cancel,red_field,1
+formatB,8215,2,107,5,Lightning Strike,18,far,0,1,2,target target target cancel,red_field,0
+formatB,8215,3,80,4,Lightning Strike,20,far,0,1,2,target target target cancel,red_field,0
+formatB,8217,2,214,9,Shock,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8217,3,189,8,Lightning Strike,20,far,0,3,4,target target target target target cancel,white_field,0
+formatB,8218,2,358,15,Lightning Strike,19,far,0,4,5,target target target target target target cancel,white_field,1
+formatB,8218,3,333,14,Lightning Strike,18,far,0,4,5,target target target target target target cancel,white_field,1
+formatB,8219,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8219,2,993,39,Shock,4,near,0,4,5,target target target target target target cancel,white_field,0
+formatB,8219,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8220,2,167,7,Lightning Strike,17,far,0,2,3,target target target target cancel,white,3
+formatB,8220,3,134,6,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,0
+formatB,8221,2,155,7,Shock,20,far,0,2,3,target target target target cancel,red_field,0
+formatB,8221,3,132,6,Shock,20,far,0,1,2,target target target cancel,white,2
+formatB,8222,2,99,5,Lightning Strike,17,far,0,2,3,target target target target cancel,red_field,1
+formatB,8222,3,74,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+formatB,8224,2,50,3,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+formatB,8224,3,69,4,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8225,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8225,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8226,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+formatB,8226,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+formatB,8226,3,542,20,Lightning Strike,4,near,0,3,4,target target target target target cancel,white_field,1
+formatB,8227,2,348,13,Shock,14,far,0,4,5,target target target target target target cancel,white_field,2
+formatB,8227,3,343,12,Shock,14,far,0,5,6,target target target target target target target cancel,red_field,4
+formatB,8228,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+formatB,8228,3,76,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white_field,0
+seatA2K,12001,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2K,12001,3,112,6,Lightning Strike,18,far,0,2,3,target target target target cancel,white_field,0
+seatA2K,12002,2,203,9,Lightning Strike,23,far,0,1,2,target target target cancel,white_field,0
+seatA2K,12002,3,225,10,Lightning Strike,26,far,0,4,5,target target target target target target cancel,white_field,0
+seatA2K,12003,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12003,3,68,4,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+seatA2K,12004,2,9,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+seatA2K,12004,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+seatA2K,12005,2,362,15,Lightning Strike,18,far,0,5,6,target target target target target target target cancel,red_field,4
+seatA2K,12006,2,198,9,Lightning Strike,11,far,0,2,3,target target target target cancel,red_field,1
+seatA2K,12006,2,681,29,Shock,4,near,0,1,2,target target target cancel,white,2
+seatA2K,12006,3,174,8,Lightning Strike,14,far,0,1,2,target target target cancel,white,2
+seatA2K,12007,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12007,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12008,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+seatA2K,12008,2,415,15,Shock,5,near,0,7,8,target target target target target target target target target cancel,red_field,0
+seatA2K,12008,3,122,6,Lightning Strike,18,far,0,3,4,target target target target target cancel,white_field,0
+seatA2K,12009,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12009,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12010,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12010,2,762,29,Shock,1,lethal,0,2,3,target target target target cancel,white,3
+seatA2K,12010,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12011,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12011,3,23,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12012,2,154,7,Lightning Strike,12,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12012,3,76,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12013,2,221,9,Shock,11,far,0,1,2,target target target cancel,white,2
+seatA2K,12013,3,185,8,Shock,18,far,0,1,2,target target target cancel,white,2
+seatA2K,12014,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12015,2,47,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12015,3,76,4,Lightning Strike,21,far,0,3,4,target target target target target cancel,white,4
+seatA2K,12016,2,48,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+seatA2K,12016,3,71,4,Shock,19,far,0,1,2,target target target cancel,white,2
+seatA2K,12017,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12017,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+seatA2K,12018,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+seatA2K,12018,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12018,3,396,18,Shock,1,lethal,0,3,4,target target target target target cancel,red_field,2
+seatA2K,12020,2,98,5,Lightning Strike,16,far,0,3,4,target target target target target cancel,white,4
+seatA2K,12020,2,529,19,Shock,2,lethal,0,4,5,target target target target target target cancel,white_field,0
+seatA2K,12020,3,122,6,Lightning Strike,16,far,0,3,4,target target target target target cancel,white,4
+seatA2K,12020,3,499,18,Shock,4,near,0,3,4,target target target target target cancel,white,4
+seatA2K,12021,2,109,5,Shock,16,far,0,2,3,target target target target cancel,red_field,1
+seatA2K,12021,3,65,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12023,2,163,9,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12023,3,58,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2K,12024,3,334,14,Shock,27,far,0,5,6,target target target target target target target cancel,red_field,0
+seatA2K,12025,2,40,3,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12025,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12026,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12026,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+seatA2K,12028,2,106,5,Lightning Strike,18,far,0,3,4,target target target target target cancel,white,4
+seatA2K,12028,3,129,6,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+seatA2K,12029,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+seatA2K,12029,3,120,6,Lightning Strike,21,far,0,4,5,target target target target target target cancel,white_field,0
+seatA2K,12030,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12030,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+seatA2K,12031,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12031,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12032,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12032,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12033,3,257,10,Shock,7,far,0,3,4,target target target target target cancel,white,4
+seatA2K,12034,2,347,13,Lightning Strike,7,far,0,6,7,target target target target target target target target cancel,red_field,0
+seatA2K,12034,2,417,15,Lightning Strike,5,near,0,3,4,target target target target target cancel,red_field,1
+seatA2K,12034,3,307,12,Lightning Strike,17,far,0,4,5,target target target target target target cancel,red_field,0
+seatA2K,12035,2,108,7,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12035,3,321,18,Lightning Strike,18,far,0,1,2,target target target cancel,white,2
+seatA2K,12036,2,224,9,Shock,15,far,0,2,3,target target target target cancel,white,3
+seatA2K,12036,3,172,8,Shock,22,far,0,1,2,target target target cancel,white,2
+seatA2K,12036,3,680,26,Lightning Strike,3,lethal,0,4,5,target target target target target target cancel,white,5
+seatA2K,12037,2,305,13,Shock,26,far,0,4,5,target target target target target target cancel,red_field,0
+seatA2K,12037,3,281,12,Shock,28,far,0,3,4,target target target target target cancel,red_field,0
+seatA2K,12038,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12038,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12039,2,38,3,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12039,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2K,12040,2,102,5,Lightning Strike,16,far,0,2,3,target target target target cancel,white,3
+seatA2K,12040,3,178,8,Lightning Strike,17,far,0,3,4,target target target target target cancel,white,4
+seatA2P,12001,2,50,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12001,3,58,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12002,2,94,5,Lightning Strike,21,far,0,2,3,target target target target cancel,cancel,4
+seatA2P,12002,3,139,8,Lightning Strike,20,far,0,0,1,target target cancel,red,0
+seatA2P,12002,3,953,36,Shock,1,lethal,0,4,5,target target target target target target cancel,white_field,0
+seatA2P,12003,2,50,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12003,3,60,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12004,2,55,3,Shock,19,far,0,2,3,target target target target cancel,white,3
+seatA2P,12004,3,37,2,Shock,20,far,0,1,2,target target target cancel,white,2
+seatA2P,12005,2,361,15,Lightning Strike,19,far,0,2,3,target target target target cancel,white,3
+seatA2P,12005,3,333,14,Lightning Strike,19,far,0,2,3,target target target target cancel,cancel,4
+seatA2P,12006,2,161,7,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12006,3,200,8,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12007,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12007,3,39,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12008,2,43,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12008,3,58,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12009,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12009,3,30,2,Shock,20,far,0,1,2,target target target cancel,white,2
+seatA2P,12010,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12010,2,533,21,Shock,2,lethal,0,3,4,target target target target target cancel,white_field,0
+seatA2P,12010,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12011,2,21,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12011,3,39,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12012,2,110,5,Lightning Strike,17,far,0,2,3,target target target target cancel,white,3
+seatA2P,12012,3,79,4,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+seatA2P,12012,3,597,22,Lightning Strike,4,near,0,2,3,target target target target cancel,white,3
+seatA2P,12013,2,226,9,Shock,12,far,0,2,3,target target target target cancel,white,3
+seatA2P,12013,3,215,8,Shock,18,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12014,2,34,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12015,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12015,3,76,4,Lightning Strike,21,far,0,3,4,target target target target target cancel,white_field,2
+seatA2P,12016,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12016,3,68,4,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+seatA2P,12017,2,11,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12017,3,75,4,Shock,21,far,0,2,3,target target target target cancel,red_field,1
+seatA2P,12018,2,36,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12018,3,71,4,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12018,3,860,34,Shock,4,near,0,3,4,target target target target target cancel,white,4
+seatA2P,12019,3,710,28,Lightning Strike,15,far,0,4,5,target target target target target target cancel,red_field,0
+seatA2P,12020,2,102,5,Lightning Strike,16,far,0,3,4,target target target target target cancel,red_field,2
+seatA2P,12020,2,534,19,Shock,2,lethal,0,6,7,target target target target target target target target cancel,red_field,0
+seatA2P,12020,3,136,6,Lightning Strike,16,far,0,3,4,target target target target target cancel,white,4
+seatA2P,12020,3,639,22,Shock,2,lethal,0,6,7,target target target target target target target target cancel,white,7
+seatA2P,12021,2,123,5,Shock,16,far,0,3,4,target target target target target cancel,white,4
+seatA2P,12021,3,65,4,Shock,19,far,0,1,2,target target target cancel,white,2
+seatA2P,12023,2,99,5,Lightning Strike,20,far,0,2,3,target target target target cancel,white_field,0
+seatA2P,12023,3,58,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12024,2,343,15,Shock,17,far,0,3,4,target target target target target cancel,red_field,0
+seatA2P,12024,3,325,14,Shock,23,far,0,4,5,target target target target target target cancel,red_field,0
+seatA2P,12024,3,880,36,Lightning Strike,2,lethal,0,4,5,target target target target target target cancel,white,5
+seatA2P,12025,2,66,3,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12025,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12026,2,27,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12026,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+seatA2P,12028,2,122,5,Lightning Strike,16,far,0,1,2,target target target cancel,white,2
+seatA2P,12028,3,83,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+seatA2P,12028,3,475,18,Shock,3,near,0,1,2,target target target cancel,cancel,3
+seatA2P,12029,2,92,5,Lightning Strike,19,far,0,3,4,target target target target target cancel,white_field,0
+seatA2P,12029,3,130,6,Lightning Strike,22,far,0,1,2,target target target cancel,white,2
+seatA2P,12030,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12030,3,29,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12031,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12031,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12032,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12032,3,32,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+seatA2P,12033,2,275,11,Shock,7,far,0,4,5,target target target target target target cancel,red_field,3
+seatA2P,12033,2,395,15,Lightning Strike,6,near,0,4,5,target target target target target target cancel,red_field,0
+seatA2P,12034,2,397,13,Lightning Strike,9,far,0,6,7,target target target target target target target target cancel,red_field,1
+seatA2P,12034,2,456,15,Lightning Strike,2,lethal,0,6,7,target target target target target target target target cancel,red_field,1
+seatA2P,12034,3,427,16,Lightning Strike,7,far,0,4,5,target target target target target target cancel,red_field,1
+seatA2P,12035,2,108,7,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12035,3,92,6,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12036,2,221,9,Shock,22,far,0,3,4,target target target target target cancel,white_field,0
+seatA2P,12036,3,170,8,Shock,14,far,0,2,3,target target target target cancel,white,3
+seatA2P,12037,2,362,13,Shock,15,far,0,4,5,target target target target target target cancel,red_field,0
+seatA2P,12037,3,336,12,Shock,29,far,0,3,4,target target target target target cancel,red_field,0
+seatA2P,12038,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12038,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12039,2,47,3,Shock,20,far,0,0,1,target target cancel,white,1
+seatA2P,12039,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+seatA2P,12040,2,97,5,Lightning Strike,16,far,0,2,3,target target target target cancel,red_field,1
+seatA2P,12040,3,117,6,Lightning Strike,18,far,0,1,2,target target target cancel,white,2
+seatB2K,12001,0,58,4,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2K,12001,1,41,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2K,12002,0,74,4,Lightning Strike,21,far,1,3,2,target target target target cancel,white_field,0
+seatB2K,12002,1,92,5,Lightning Strike,21,far,1,2,1,target target target cancel,cancel,3
+seatB2K,12003,0,223,10,Shock,12,far,1,2,1,target target target cancel,white,1
+seatB2K,12003,1,236,11,Shock,18,far,1,4,3,target target target target target cancel,white_field,1
+seatB2K,12004,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12004,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12004,1,204,9,Lightning Strike,5,near,1,5,4,target target target target target target cancel,white,4
+seatB2K,12005,1,333,15,Lightning Strike,27,far,1,6,5,target target target target target target target cancel,white_field,1
+seatB2K,12006,0,120,6,Lightning Strike,17,far,1,3,2,target target target target cancel,white_field,1
+seatB2K,12006,1,151,7,Lightning Strike,12,far,1,3,2,target target target target cancel,red_field,0
+seatB2K,12007,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12007,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12008,0,58,4,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2K,12008,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12009,0,30,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12009,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12010,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12010,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12011,0,25,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12011,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12012,0,74,4,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatB2K,12013,0,192,8,Shock,18,far,1,2,1,target target target cancel,white,1
+seatB2K,12013,1,209,9,Shock,11,far,1,2,1,target target target cancel,white,1
+seatB2K,12013,1,962,37,Lightning Strike,2,lethal,1,6,5,target target target target target target target cancel,red_field,1
+seatB2K,12014,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12014,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12015,0,76,4,Lightning Strike,21,far,1,4,3,target target target target target cancel,white,3
+seatB2K,12015,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12016,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12016,1,46,3,Shock,19,far,1,2,1,target target target cancel,white,1
+seatB2K,12017,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12017,0,456,18,Shock,5,near,1,5,4,target target target target target target cancel,cancel,6
+seatB2K,12017,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12018,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12018,0,391,18,Shock,1,lethal,1,4,3,target target target target target cancel,white,3
+seatB2K,12018,1,9,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12020,0,111,6,Lightning Strike,16,far,1,3,2,target target target target cancel,white,2
+seatB2K,12020,1,98,5,Lightning Strike,16,far,1,4,3,target target target target target cancel,white,3
+seatB2K,12021,0,65,4,Shock,19,far,1,2,1,target target target cancel,white,1
+seatB2K,12021,1,107,5,Shock,16,far,1,3,2,target target target target cancel,white,2
+seatB2K,12023,0,134,8,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12023,1,41,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2K,12024,0,336,14,Shock,27,far,1,5,4,target target target target target target cancel,white_field,3
+seatB2K,12025,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12025,1,40,3,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12026,0,28,2,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatB2K,12026,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12026,1,632,25,Lightning Strike,6,near,1,5,4,target target target target target target cancel,red_field,1
+seatB2K,12028,0,129,6,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatB2K,12028,1,106,5,Lightning Strike,18,far,1,4,3,target target target target target cancel,white,3
+seatB2K,12029,0,116,6,Lightning Strike,20,far,1,4,3,target target target target target cancel,white,3
+seatB2K,12029,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12030,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2K,12030,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12031,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12031,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12032,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12032,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12033,0,255,10,Shock,12,far,1,2,1,target target target cancel,white,1
+seatB2K,12033,1,265,11,Shock,7,far,1,4,3,target target target target target cancel,white,3
+seatB2K,12033,1,379,15,Lightning Strike,1,lethal,1,4,3,target target target target target cancel,white,3
+seatB2K,12034,0,360,14,Lightning Strike,6,near,1,4,3,target target target target target cancel,white,3
+seatB2K,12035,0,272,16,Lightning Strike,20,far,1,1,0,target target cancel,cancel,2
+seatB2K,12035,1,108,7,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12036,0,186,8,Shock,22,far,1,2,1,target target target cancel,white,1
+seatB2K,12036,1,224,9,Shock,9,far,1,3,2,target target target target cancel,white,2
+seatB2K,12037,0,280,12,Shock,27,far,1,4,3,target target target target target cancel,red_field,0
+seatB2K,12037,1,307,13,Shock,27,far,1,5,4,target target target target target target cancel,red_field,0
+seatB2K,12038,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12038,1,7,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2K,12038,1,685,25,Lightning Strike,6,near,1,4,3,target target target target target cancel,white,3
+seatB2K,12039,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2K,12039,1,38,3,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2K,12040,0,76,4,Lightning Strike,19,far,1,2,1,target target target cancel,cancel,3
+seatB2K,12040,1,156,7,Lightning Strike,14,far,1,5,4,target target target target target target cancel,cancel,6
+seatB2P,12001,0,75,4,Lightning Strike,21,far,1,3,2,target target target target cancel,cancel,4
+seatB2P,12001,1,41,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2P,12001,1,949,39,Shock,2,lethal,1,2,1,target target target cancel,white,1
+seatB2P,12002,0,73,4,Lightning Strike,20,far,1,3,2,target target target target cancel,white,2
+seatB2P,12002,1,90,5,Lightning Strike,21,far,1,3,2,target target target target cancel,white,2
+seatB2P,12003,0,226,10,Shock,21,far,1,3,2,target target target target cancel,cancel,4
+seatB2P,12003,1,245,11,Shock,22,far,1,4,3,target target target target target cancel,white,3
+seatB2P,12004,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12004,1,7,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2P,12005,1,401,15,Lightning Strike,22,far,1,5,4,target target target target target target cancel,white_field,0
+seatB2P,12006,0,124,6,Lightning Strike,21,far,1,3,2,target target target target cancel,white_field,0
+seatB2P,12006,0,997,40,Shock,4,near,1,4,3,target target target target target cancel,white,3
+seatB2P,12006,1,167,7,Lightning Strike,17,far,1,2,1,target target target cancel,white,1
+seatB2P,12007,0,26,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12007,1,9,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12008,0,80,4,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12008,0,437,16,Shock,4,near,1,4,3,target target target target target cancel,cancel,5
+seatB2P,12008,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12009,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12009,1,16,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12009,1,726,31,Lightning Strike,3,lethal,1,2,1,target target target cancel,cancel,3
+seatB2P,12009,1,653,27,Lightning Strike,6,near,1,2,1,target target target cancel,white,1
+seatB2P,12010,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12010,0,519,20,Shock,3,near,1,4,3,target target target target target cancel,red_field,0
+seatB2P,12010,1,34,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12011,0,29,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12011,1,11,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12012,0,76,4,Lightning Strike,19,far,1,2,1,target target target cancel,cancel,3
+seatB2P,12012,1,93,5,Lightning Strike,17,far,1,2,1,target target target cancel,white,1
+seatB2P,12013,0,179,8,Shock,19,far,1,4,3,target target target target target cancel,white,3
+seatB2P,12013,1,226,9,Shock,12,far,1,3,2,target target target target cancel,cancel,4
+seatB2P,12014,0,33,2,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatB2P,12014,1,16,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2P,12015,0,76,4,Lightning Strike,21,far,1,2,1,target target target cancel,white,1
+seatB2P,12015,0,606,22,Shock,4,near,1,4,3,target target target target target cancel,white,3
+seatB2P,12015,1,60,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatB2P,12016,0,28,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12016,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12017,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12017,1,16,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2P,12017,1,330,13,Lightning Strike,2,lethal,1,5,4,target target target target target target cancel,red_field,0
+seatB2P,12017,1,463,19,Shock,3,near,1,3,2,target target target target cancel,white,2
+seatB2P,12018,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12018,0,411,18,Shock,1,lethal,1,3,2,target target target target cancel,cancel,4
+seatB2P,12018,0,270,12,Lightning Strike,6,near,1,4,3,target target target target target cancel,cancel,5
+seatB2P,12018,1,9,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2P,12019,0,673,28,Lightning Strike,7,far,1,3,2,target target target target cancel,white,2
+seatB2P,12019,1,680,29,Lightning Strike,15,far,1,8,7,target target target target target target target target target cancel,white,7
+seatB2P,12020,0,68,4,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatB2P,12020,1,107,5,Lightning Strike,17,far,1,3,2,target target target target cancel,white,2
+seatB2P,12020,1,715,27,Lightning Strike,6,near,1,3,2,target target target target cancel,cancel,4
+seatB2P,12021,0,65,4,Shock,19,far,1,2,1,target target target cancel,cancel,3
+seatB2P,12021,1,169,7,Shock,14,far,1,3,2,target target target target cancel,white,2
+seatB2P,12023,0,134,8,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12023,1,47,3,Lightning Strike,20,far,1,2,1,target target target cancel,white_field,0
+seatB2P,12024,0,367,14,Shock,28,far,1,5,4,target target target target target target cancel,red_field,0
+seatB2P,12024,1,368,15,Shock,27,far,1,6,5,target target target target target target target cancel,red_field,0
+seatB2P,12025,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12025,1,66,3,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12026,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12026,1,12,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12026,1,926,37,Shock,4,near,1,5,4,target target target target target target cancel,white,4
+seatB2P,12028,0,133,6,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatB2P,12028,1,103,5,Lightning Strike,16,far,1,3,2,target target target target cancel,cancel,4
+seatB2P,12029,0,126,6,Lightning Strike,21,far,1,2,1,target target target cancel,white,1
+seatB2P,12029,1,50,3,Lightning Strike,20,far,1,2,1,target target target cancel,cancel,3
+seatB2P,12030,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatB2P,12030,1,27,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12030,1,429,15,Shock,1,lethal,1,5,4,target target target target target target cancel,white,4
+seatB2P,12031,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12031,1,27,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12032,0,44,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12032,1,27,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12033,0,265,10,Shock,15,far,1,4,3,target target target target target cancel,white,3
+seatB2P,12033,0,571,20,Lightning Strike,3,lethal,1,3,2,target target target target cancel,white,2
+seatB2P,12034,0,318,12,Lightning Strike,4,near,1,6,5,target target target target target target target cancel,white,5
+seatB2P,12035,0,92,6,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12035,1,112,7,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatB2P,12036,0,188,8,Shock,12,far,1,2,1,target target target cancel,white,1
+seatB2P,12036,1,216,9,Shock,7,far,1,3,2,target target target target cancel,white,2
+seatB2P,12036,1,262,11,Shock,1,lethal,1,3,2,target target target target cancel,white,2
+seatB2P,12037,0,327,12,Shock,20,far,1,3,2,target target target target cancel,red_field,0
+seatB2P,12037,1,315,13,Shock,16,far,1,7,6,target target target target target target target target cancel,red_field,1
+seatB2P,12038,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12038,1,27,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12039,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12039,1,38,3,Shock,20,far,1,1,0,target target cancel,white,0
+seatB2P,12039,1,957,39,Lightning Strike,1,lethal,1,2,1,target target target cancel,cancel,3
+seatB2P,12039,1,843,33,Lightning Strike,6,near,1,1,0,target target cancel,cancel,2
+seatB2P,12040,0,193,8,Lightning Strike,22,far,1,3,2,target target target target cancel,cancel,4
+seatB2P,12040,1,167,7,Lightning Strike,17,far,1,4,3,target target target target target cancel,white,3
+seatBK,12001,0,94,6,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatBK,12001,1,81,5,Lightning Strike,20,far,1,2,1,target target target cancel,cancel,3
+seatBK,12002,0,75,4,Lightning Strike,21,far,1,2,1,target target target cancel,white,1
+seatBK,12002,1,92,5,Lightning Strike,21,far,1,2,1,target target target cancel,cancel,3
+seatBK,12003,0,68,4,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBK,12003,1,224,11,Shock,18,far,1,3,2,target target target target cancel,white,2
+seatBK,12004,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBK,12004,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12005,0,330,14,Lightning Strike,22,far,1,4,3,target target target target target cancel,white,3
+seatBK,12005,1,348,15,Lightning Strike,29,far,1,4,3,target target target target target cancel,white,3
+seatBK,12006,0,120,6,Lightning Strike,17,far,1,3,2,target target target target cancel,white_field,1
+seatBK,12006,1,161,7,Lightning Strike,12,far,1,3,2,target target target target cancel,white_field,1
+seatBK,12007,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12007,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12008,0,62,4,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBK,12008,0,357,14,Shock,4,near,1,6,5,target target target target target target target cancel,white,5
+seatBK,12008,1,47,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBK,12009,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12009,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12010,0,24,2,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12010,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12011,0,23,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12011,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12012,0,80,4,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatBK,12012,0,619,24,Lightning Strike,4,near,1,4,3,target target target target target cancel,white,3
+seatBK,12012,1,156,7,Lightning Strike,12,far,1,2,1,target target target cancel,white,1
+seatBK,12012,1,619,23,Lightning Strike,5,near,1,4,3,target target target target target cancel,white,3
+seatBK,12013,0,185,8,Shock,18,far,1,2,1,target target target cancel,white,1
+seatBK,12013,1,213,9,Shock,14,far,1,2,1,target target target cancel,white,1
+seatBK,12014,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12014,1,7,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12015,0,78,4,Lightning Strike,21,far,1,4,3,target target target target target cancel,white,3
+seatBK,12015,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBK,12016,0,26,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12016,1,46,3,Shock,19,far,1,2,1,target target target cancel,white,1
+seatBK,12017,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12017,0,469,18,Shock,2,lethal,1,6,5,target target target target target target target cancel,red_field,0
+seatBK,12017,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12017,1,337,13,Lightning Strike,4,near,1,3,2,target target target target cancel,white,2
+seatBK,12018,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12018,1,7,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12018,1,245,11,Lightning Strike,5,near,1,3,2,target target target target cancel,white,2
+seatBK,12019,0,690,28,Lightning Strike,10,far,1,5,4,target target target target target target cancel,white,4
+seatBK,12020,0,122,6,Lightning Strike,16,far,1,4,3,target target target target target cancel,white,3
+seatBK,12020,1,98,5,Lightning Strike,16,far,1,4,3,target target target target target cancel,white,3
+seatBK,12021,0,65,4,Shock,19,far,1,2,1,target target target cancel,white,1
+seatBK,12021,1,96,5,Shock,16,far,1,3,2,target target target target cancel,cancel,4
+seatBK,12023,0,134,8,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatBK,12023,1,41,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatBK,12024,0,335,14,Shock,27,far,1,6,5,target target target target target target target cancel,red_field,0
+seatBK,12025,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12025,1,40,3,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12026,0,28,2,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatBK,12026,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12028,0,129,6,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatBK,12028,1,104,5,Lightning Strike,17,far,1,3,2,target target target target cancel,white,2
+seatBK,12029,0,119,6,Lightning Strike,21,far,1,5,4,target target target target target target cancel,cancel,6
+seatBK,12029,0,720,26,Shock,5,near,1,6,5,target target target target target target target cancel,white,5
+seatBK,12029,1,92,5,Lightning Strike,18,far,1,4,3,target target target target target cancel,white,3
+seatBK,12030,0,26,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12030,1,7,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12031,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12031,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12032,0,24,2,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12032,1,9,1,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBK,12033,0,257,10,Shock,7,far,1,4,3,target target target target target cancel,white,3
+seatBK,12034,0,317,12,Lightning Strike,7,far,1,7,6,target target target target target target target target cancel,red_field,0
+seatBK,12034,0,376,14,Lightning Strike,4,near,1,4,3,target target target target target cancel,white,3
+seatBK,12035,0,96,6,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12035,1,108,7,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12036,0,187,8,Shock,18,far,1,3,2,target target target target cancel,white,2
+seatBK,12036,1,234,9,Shock,15,far,1,2,1,target target target cancel,cancel,3
+seatBK,12036,1,747,27,Lightning Strike,1,lethal,1,5,4,target target target target target target cancel,white,4
+seatBK,12037,0,287,12,Shock,29,far,1,4,3,target target target target target cancel,red_field,0
+seatBK,12037,1,313,13,Shock,26,far,1,5,4,target target target target target target cancel,white_field,0
+seatBK,12038,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12038,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12038,1,663,25,Lightning Strike,5,near,1,2,1,target target target cancel,white,1
+seatBK,12039,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12039,1,38,3,Shock,20,far,1,1,0,target target cancel,white,0
+seatBK,12040,0,76,4,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatBK,12040,1,100,5,Lightning Strike,16,far,1,3,2,target target target target cancel,cancel,4
+seatBP,12001,0,108,6,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12001,1,47,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12002,0,243,10,Lightning Strike,22,far,1,5,4,target target target target target target cancel,white,4
+seatBP,12002,1,95,5,Lightning Strike,20,far,1,1,0,target target cancel,cancel,2
+seatBP,12003,0,68,4,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12003,1,49,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12004,0,28,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBP,12004,1,21,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12005,0,331,14,Lightning Strike,17,far,1,4,3,target target target target target cancel,white,3
+seatBP,12005,1,316,15,Lightning Strike,19,far,1,3,2,target target target target cancel,white,2
+seatBP,12006,0,201,8,Lightning Strike,14,far,1,2,1,target target target cancel,white,1
+seatBP,12006,1,214,9,Lightning Strike,16,far,1,3,2,target target target target cancel,white,2
+seatBP,12006,1,1025,41,Shock,4,near,1,2,1,target target target cancel,cancel,3
+seatBP,12007,0,33,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBP,12007,1,27,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12008,0,62,4,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatBP,12008,1,43,3,Lightning Strike,20,far,1,1,0,target target cancel,cancel,2
+seatBP,12009,0,39,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12009,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12010,0,30,2,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatBP,12010,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12011,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBP,12011,1,9,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12012,0,74,4,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatBP,12012,1,707,23,Lightning Strike,8,far,1,4,3,target target target target target cancel,white,3
+seatBP,12013,0,195,8,Shock,18,far,1,2,1,target target target cancel,cancel,3
+seatBP,12013,0,914,36,Lightning Strike,5,near,1,5,4,target target target target target target cancel,red_field,1
+seatBP,12013,1,214,9,Shock,9,far,1,4,3,target target target target target cancel,white,3
+seatBP,12014,0,37,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBP,12014,1,21,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12015,0,76,4,Lightning Strike,21,far,1,4,3,target target target target target cancel,white,3
+seatBP,12015,1,47,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12016,0,26,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12016,1,52,3,Shock,19,far,1,3,2,target target target target cancel,white_field,1
+seatBP,12017,0,28,2,Shock,20,far,1,2,1,target target target cancel,cancel,3
+seatBP,12017,1,21,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12018,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12018,0,393,18,Shock,1,lethal,1,4,3,target target target target target cancel,white,3
+seatBP,12018,1,11,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12019,1,699,29,Lightning Strike,13,far,1,7,6,target target target target target target target target cancel,white,6
+seatBP,12020,0,140,6,Lightning Strike,16,far,1,4,3,target target target target target cancel,white,3
+seatBP,12020,1,57,3,Lightning Strike,19,far,1,3,2,target target target target cancel,white,2
+seatBP,12021,0,65,4,Shock,19,far,1,2,1,target target target cancel,white,1
+seatBP,12021,1,126,5,Shock,17,far,1,2,1,target target target cancel,white,1
+seatBP,12022,1,1037,41,Shock,15,far,1,4,3,target target target target target cancel,cancel,5
+seatBP,12023,0,59,4,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatBP,12023,1,41,3,Lightning Strike,20,far,1,1,0,target target cancel,white,0
+seatBP,12024,0,295,14,Shock,18,far,1,4,3,target target target target target cancel,red_field,1
+seatBP,12024,0,446,20,Shock,3,near,1,4,3,target target target target target cancel,red_field,1
+seatBP,12024,1,353,15,Shock,29,far,1,5,4,target target target target target target cancel,white_field,1
+seatBP,12025,0,30,2,Shock,20,far,1,2,1,target target target cancel,white_field,0
+seatBP,12025,1,46,3,Shock,20,far,1,2,1,target target target cancel,white_field,0
+seatBP,12026,0,30,2,Shock,20,far,1,2,1,target target target cancel,white,1
+seatBP,12026,0,442,18,Lightning Strike,4,near,1,5,4,target target target target target target cancel,red_field,0
+seatBP,12026,1,9,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12026,1,640,25,Lightning Strike,2,lethal,1,7,6,target target target target target target target target cancel,red_field,0
+seatBP,12026,1,494,19,Lightning Strike,5,near,1,4,3,target target target target target cancel,white,3
+seatBP,12028,0,80,4,Lightning Strike,21,far,1,3,2,target target target target cancel,white_field,1
+seatBP,12028,0,545,18,Shock,5,near,1,2,1,target target target cancel,white,1
+seatBP,12028,1,53,3,Lightning Strike,19,far,1,2,1,target target target cancel,white,1
+seatBP,12029,0,71,4,Lightning Strike,20,far,1,3,2,target target target target cancel,white_field,1
+seatBP,12029,1,45,3,Lightning Strike,20,far,1,2,1,target target target cancel,white,1
+seatBP,12030,0,29,2,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBP,12030,0,408,14,Shock,1,lethal,1,5,4,target target target target target target cancel,red_field,0
+seatBP,12030,1,9,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12031,0,33,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12031,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12032,0,29,2,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBP,12032,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12033,0,271,10,Shock,18,far,1,4,3,target target target target target cancel,white,3
+seatBP,12035,0,92,6,Shock,20,far,1,1,0,target target cancel,cancel,2
+seatBP,12035,1,108,7,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12036,0,173,8,Shock,18,far,1,3,2,target target target target cancel,cancel,4
+seatBP,12036,1,247,9,Shock,10,far,1,3,2,target target target target cancel,cancel,4
+seatBP,12037,0,284,12,Shock,21,far,1,3,2,target target target target cancel,red_field,0
+seatBP,12037,0,495,20,Shock,2,lethal,1,2,1,target target target cancel,cancel,3
+seatBP,12037,1,274,13,Shock,16,far,1,4,3,target target target target target cancel,red_field,0
+seatBP,12037,1,484,21,Shock,4,near,1,4,3,target target target target target cancel,red_field,1
+seatBP,12038,0,24,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12038,0,760,30,Shock,1,lethal,1,8,7,target target target target target target target target target cancel,red_field,0
+seatBP,12038,1,7,1,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12039,0,37,2,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12039,1,51,3,Shock,20,far,1,1,0,target target cancel,white,0
+seatBP,12040,0,125,6,Lightning Strike,21,far,1,3,2,target target target target cancel,white,2
+seatBP,12040,1,164,7,Lightning Strike,14,far,1,4,3,target target target target target cancel,white,3
+targetBaseK,12001,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12001,3,102,6,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+targetBaseK,12002,2,141,7,Lightning Strike,22,far,0,2,3,target target target target cancel,white_field,0
+targetBaseK,12002,3,79,4,Lightning Strike,21,far,0,1,2,target target target cancel,white_field,0
+targetBaseK,12003,2,238,11,Shock,19,far,0,3,4,target target target target target cancel,white_field,1
+targetBaseK,12003,3,207,10,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12004,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12004,3,28,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12005,2,349,15,Lightning Strike,24,far,0,4,5,target target target target target target cancel,white_field,0
+targetBaseK,12005,3,308,14,Lightning Strike,19,far,0,3,4,target target target target target cancel,white,4
+targetBaseK,12006,2,165,7,Lightning Strike,12,far,0,2,3,target target target target cancel,white_field,1
+targetBaseK,12006,3,120,6,Lightning Strike,17,far,0,2,3,target target target target cancel,white_field,1
+targetBaseK,12007,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12007,3,28,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseK,12008,2,43,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12008,3,62,4,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+targetBaseK,12009,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12009,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12010,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12010,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12011,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12011,3,29,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12012,2,113,5,Lightning Strike,14,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12012,3,82,4,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12012,3,679,24,Lightning Strike,2,lethal,0,4,5,target target target target target target cancel,red_field,0
+targetBaseK,12013,2,221,9,Shock,16,far,0,2,3,target target target target cancel,white,3
+targetBaseK,12013,3,185,8,Shock,18,far,0,1,2,target target target cancel,red,1
+targetBaseK,12014,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12015,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12015,3,72,4,Lightning Strike,21,far,0,2,3,target target target target cancel,cancel,4
+targetBaseK,12016,2,11,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12016,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12017,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12017,3,32,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseK,12018,2,7,1,Shock,20,far,0,0,1,target target cancel,cancel,2
+targetBaseK,12018,3,69,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12018,3,224,10,Lightning Strike,5,near,0,1,2,target target target cancel,white,2
+targetBaseK,12019,3,676,28,Lightning Strike,13,far,0,3,4,target target target target target cancel,white,4
+targetBaseK,12020,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+targetBaseK,12020,3,68,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+targetBaseK,12021,2,107,5,Shock,16,far,0,2,3,target target target target cancel,white,3
+targetBaseK,12021,3,65,4,Shock,19,far,0,1,2,target target target cancel,white,2
+targetBaseK,12023,2,43,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12023,3,134,8,Shock,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12024,2,338,15,Shock,21,far,0,3,4,target target target target target cancel,red_field,0
+targetBaseK,12024,3,336,14,Shock,27,far,0,4,5,target target target target target target cancel,white_field,2
+targetBaseK,12025,2,40,3,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12025,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12025,3,829,30,Lightning Strike,6,near,0,5,6,target target target target target target target cancel,white,6
+targetBaseK,12026,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12026,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12028,2,104,5,Lightning Strike,18,far,0,3,4,target target target target target cancel,cancel,5
+targetBaseK,12028,3,127,6,Lightning Strike,19,far,0,3,4,target target target target target cancel,white,4
+targetBaseK,12029,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseK,12029,3,120,6,Lightning Strike,21,far,0,4,5,target target target target target target cancel,red_field,3
+targetBaseK,12030,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12030,3,28,2,Shock,20,far,0,1,2,target target target cancel,white,2
+targetBaseK,12031,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12031,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12032,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12032,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12033,2,277,11,Shock,2,lethal,0,4,5,target target target target target target cancel,red_field,3
+targetBaseK,12033,3,250,10,Shock,4,near,0,3,4,target target target target target cancel,white,4
+targetBaseK,12034,2,362,13,Lightning Strike,1,lethal,0,4,5,target target target target target target cancel,red_field,2
+targetBaseK,12034,3,307,12,Lightning Strike,15,far,0,4,5,target target target target target target cancel,red_field,0
+targetBaseK,12035,2,108,7,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12035,3,262,16,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12036,2,224,9,Shock,9,far,0,2,3,target target target target cancel,red_field,1
+targetBaseK,12036,3,192,8,Shock,23,far,0,2,3,target target target target cancel,white,3
+targetBaseK,12036,3,699,26,Lightning Strike,6,near,0,3,4,target target target target target cancel,white,4
+targetBaseK,12037,2,325,13,Shock,26,far,0,4,5,target target target target target target cancel,red_field,0
+targetBaseK,12037,3,278,12,Shock,28,far,0,3,4,target target target target target cancel,red_field,0
+targetBaseK,12038,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12038,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12039,2,38,3,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12039,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseK,12040,2,158,7,Lightning Strike,14,far,0,4,5,target target target target target target cancel,red_field,2
+targetBaseK,12040,3,78,4,Lightning Strike,19,far,0,1,2,target target target cancel,white,2
+targetBaseP,12001,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12001,3,121,6,Lightning Strike,25,far,0,2,3,target target target target cancel,cancel,4
+targetBaseP,12002,2,88,5,Lightning Strike,20,far,0,0,1,target target cancel,red,0
+targetBaseP,12002,3,77,4,Lightning Strike,21,far,0,2,3,target target target target cancel,white_field,1
+targetBaseP,12003,2,65,3,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+targetBaseP,12003,3,241,10,Shock,21,far,0,2,3,target target target target cancel,white,3
+targetBaseP,12004,2,11,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12004,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12005,2,354,15,Lightning Strike,19,far,0,4,5,target target target target target target cancel,white_field,2
+targetBaseP,12005,3,330,14,Lightning Strike,19,far,0,2,3,target target target target cancel,white_field,1
+targetBaseP,12006,2,89,5,Lightning Strike,18,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12006,3,170,8,Lightning Strike,14,far,0,1,2,target target target cancel,white,2
+targetBaseP,12007,2,12,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12007,3,33,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12008,2,45,3,Lightning Strike,20,far,0,1,2,target target target cancel,white,2
+targetBaseP,12008,3,58,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12009,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12009,2,771,27,Lightning Strike,2,lethal,0,2,3,target target target target cancel,white,3
+targetBaseP,12009,3,35,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseP,12010,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12010,3,33,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12011,2,12,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12011,3,37,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12012,2,171,7,Lightning Strike,16,far,0,2,3,target target target target cancel,white,3
+targetBaseP,12012,3,75,4,Lightning Strike,21,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12013,2,208,9,Shock,12,far,0,2,3,target target target target cancel,white,3
+targetBaseP,12013,2,834,31,Lightning Strike,1,lethal,0,5,6,target target target target target target target cancel,white,6
+targetBaseP,12013,3,177,8,Shock,19,far,0,1,2,target target target cancel,white,2
+targetBaseP,12014,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12014,2,602,21,Lightning Strike,1,lethal,0,7,8,target target target target target target target target target cancel,red_field,2
+targetBaseP,12014,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12015,2,60,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12015,2,279,13,Shock,1,lethal,0,4,5,target target target target target target cancel,red_field,0
+targetBaseP,12015,3,68,4,Lightning Strike,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12016,2,60,3,Shock,19,far,0,1,2,target target target cancel,red_field,0
+targetBaseP,12016,3,68,4,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+targetBaseP,12017,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12017,2,335,13,Lightning Strike,2,lethal,0,3,4,target target target target target cancel,red_field,0
+targetBaseP,12017,3,43,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12017,3,272,12,Lightning Strike,3,lethal,0,1,2,target target target cancel,white,2
+targetBaseP,12018,2,9,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12018,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12019,2,709,29,Lightning Strike,15,far,0,4,5,target target target target target target cancel,white_field,0
+targetBaseP,12020,2,100,5,Lightning Strike,16,far,0,3,4,target target target target target cancel,white,4
+targetBaseP,12020,3,133,6,Lightning Strike,17,far,0,3,4,target target target target target cancel,red_field,2
+targetBaseP,12021,2,109,5,Shock,16,far,0,2,3,target target target target cancel,red_field,1
+targetBaseP,12021,3,65,4,Shock,19,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12021,3,791,28,Shock,1,lethal,0,5,6,target target target target target target target cancel,white_field,0
+targetBaseP,12021,3,631,22,Lightning Strike,6,near,0,5,6,target target target target target target target cancel,white,6
+targetBaseP,12023,2,41,3,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12023,3,75,4,Lightning Strike,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12024,2,362,15,Shock,20,far,0,4,5,target target target target target target cancel,red_field,0
+targetBaseP,12024,3,296,14,Shock,19,far,0,2,3,target target target target cancel,white_field,1
+targetBaseP,12025,2,40,3,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12025,3,30,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseP,12026,2,14,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12026,3,30,2,Shock,20,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12026,3,464,18,Lightning Strike,4,near,0,4,5,target target target target target target cancel,red_field,0
+targetBaseP,12028,2,123,5,Lightning Strike,17,far,0,2,3,target target target target cancel,red_field,1
+targetBaseP,12028,3,122,6,Lightning Strike,18,far,0,2,3,target target target target cancel,red_field,1
+targetBaseP,12029,2,93,5,Lightning Strike,18,far,0,1,2,target target target cancel,white,2
+targetBaseP,12029,3,129,6,Lightning Strike,19,far,0,3,4,target target target target target cancel,white_field,0
+targetBaseP,12030,2,12,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12030,3,26,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12031,2,21,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12031,3,38,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12032,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12032,3,24,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12033,2,287,11,Shock,6,far,0,4,5,target target target target target target cancel,red_field,3
+targetBaseP,12035,2,112,7,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12035,3,100,6,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12036,2,212,9,Shock,7,far,0,3,4,target target target target target cancel,white,4
+targetBaseP,12036,2,260,11,Shock,3,near,0,1,2,target target target cancel,white,2
+targetBaseP,12036,3,187,8,Shock,23,far,0,3,4,target target target target target cancel,white_field,0
+targetBaseP,12037,2,280,13,Shock,15,far,0,3,4,target target target target target cancel,red_field,0
+targetBaseP,12037,3,265,12,Shock,16,far,0,2,3,target target target target cancel,cancel,4
+targetBaseP,12038,2,7,1,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12038,3,37,2,Shock,20,far,0,0,1,target target cancel,white,1
+targetBaseP,12039,2,44,3,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseP,12039,3,32,2,Shock,20,far,0,1,2,target target target cancel,white_field,0
+targetBaseP,12039,3,567,24,Shock,2,lethal,0,2,3,target target target target cancel,red_field,0
+targetBaseP,12040,2,51,3,Lightning Strike,19,far,0,1,2,target target target cancel,cancel,3
+targetBaseP,12040,3,231,8,Lightning Strike,18,far,0,3,4,target target target target target cancel,white_field,0

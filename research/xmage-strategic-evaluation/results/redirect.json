@@ -1,0 +1,34 @@
+{
+  "cohort": {
+    "self": 202,
+    "confirmed": 190,
+    "legal": 190,
+    "audited": 174,
+    "games": 106
+  },
+  "controls": {
+    "terminal": 93,
+    "projection": 13
+  },
+  "redirected": {
+    "exhausted": 58,
+    "terminal": 95,
+    "control": 20,
+    "projection": 1
+  },
+  "original_losses": 74,
+  "outcomes": {
+    "unresolved": {
+      "decisions": 79,
+      "games": 49
+    },
+    "unchanged": {
+      "decisions": 90,
+      "games": 57
+    },
+    "gain": {
+      "decisions": 5,
+      "games": 3
+    }
+  }
+}

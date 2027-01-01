@@ -1,0 +1,13 @@
+model,question,yes,mulligan_index,hands,mulligans
+Q1,verbatim,0,0,64,64
+Q1,verbatim,1,1,64,64
+Q1,mulligan,0,0,64,63
+Q1,mulligan,1,1,64,64
+Q1,keep,0,1,64,0
+Q1,keep,1,0,64,0
+Q4,verbatim,0,0,64,53
+Q4,verbatim,1,1,64,0
+Q4,mulligan,0,0,64,53
+Q4,mulligan,1,1,64,0
+Q4,keep,0,1,64,0
+Q4,keep,1,0,64,24

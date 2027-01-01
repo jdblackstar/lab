@@ -1,0 +1,9 @@
+phase,seat,request,limit
+cal1,0,10905,8192
+directpk,1,17886,16384
+targetBaseP,0,18586,16384
+targetNewP,0,37750,16384
+targetNewP,0,18226,16384
+seatBP,1,46207,16384
+seatA2P,0,62388,16384
+seatA2P,0,18703,16384

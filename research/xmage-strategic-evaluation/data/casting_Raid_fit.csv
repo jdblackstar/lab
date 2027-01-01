@@ -1,0 +1,58 @@
+part,main,kinds,index,count
+fit,0,cast cast cast cast cast pass,0,2
+fit,0,cast cast cast cast cast pass,4,4
+fit,0,cast cast cast cast cast pass,5,6
+fit,0,cast cast cast cast pass,0,15
+fit,0,cast cast cast cast pass,1,1
+fit,0,cast cast cast cast pass,3,4
+fit,0,cast cast cast cast pass,4,122
+fit,0,cast cast cast pass,0,38
+fit,0,cast cast cast pass,1,2
+fit,0,cast cast cast pass,2,32
+fit,0,cast cast cast pass,3,364
+fit,0,cast cast pass,0,99
+fit,0,cast cast pass,1,57
+fit,0,cast cast pass,2,1205
+fit,0,cast pass,0,487
+fit,0,cast pass,1,2308
+fit,1,cast cast cast cast cast cast pass,0,1
+fit,1,cast cast cast cast cast cast pass,3,1
+fit,1,cast cast cast cast cast cast pass,5,2
+fit,1,cast cast cast cast cast land pass,5,5
+fit,1,cast cast cast cast cast pass,0,9
+fit,1,cast cast cast cast cast pass,1,8
+fit,1,cast cast cast cast cast pass,2,7
+fit,1,cast cast cast cast cast pass,3,13
+fit,1,cast cast cast cast cast pass,4,8
+fit,1,cast cast cast cast cast pass,5,2
+fit,1,cast cast cast cast land land land pass,4,1
+fit,1,cast cast cast cast land land pass,4,5
+fit,1,cast cast cast cast land pass,4,32
+fit,1,cast cast cast cast pass,0,46
+fit,1,cast cast cast cast pass,1,24
+fit,1,cast cast cast cast pass,2,50
+fit,1,cast cast cast cast pass,3,34
+fit,1,cast cast cast cast pass,4,27
+fit,1,cast cast cast land land land land pass,3,2
+fit,1,cast cast cast land land land pass,3,15
+fit,1,cast cast cast land land pass,3,29
+fit,1,cast cast cast land pass,3,85
+fit,1,cast cast cast pass,0,113
+fit,1,cast cast cast pass,1,84
+fit,1,cast cast cast pass,2,117
+fit,1,cast cast cast pass,3,74
+fit,1,cast cast land land land land land pass,2,1
+fit,1,cast cast land land land land pass,2,6
+fit,1,cast cast land land land pass,2,36
+fit,1,cast cast land land pass,2,89
+fit,1,cast cast land pass,2,132
+fit,1,cast cast pass,0,205
+fit,1,cast cast pass,1,207
+fit,1,cast cast pass,2,190
+fit,1,cast land land land land land pass,1,7
+fit,1,cast land land land land pass,1,28
+fit,1,cast land land land pass,1,64
+fit,1,cast land land pass,1,118
+fit,1,cast land pass,1,187
+fit,1,cast pass,0,654
+fit,1,cast pass,1,343

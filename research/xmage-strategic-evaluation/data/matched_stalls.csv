@@ -1,0 +1,4 @@
+left,right,seed,role,draw,decisions,snapshots,turn,actor,first_block,block_cancel,stop,digest,a_calls,a_fallback,b_calls,b_fallback
+Phi,Q4,12011,2,7,8000,8002,18,player_a,499,3751,a,e219205a7b08968c1a8477ebdace8c4199ab609c2f57c4b6a55cc2b0e7ac6c5f,256,0,72,0
+Q4,Q1K,12022,2,4,8000,8002,9,player_b,224,3888,b,c1751dc1b105c7e2ecc8693237ec0636af13faa6ac872f5e3b0017179ae9813a,21,0,256,0
+Q4,Q1K,12023,0,0,8000,8002,19,player_b,460,3770,b,9a51af90c15f38cb5192f97dfbb844b1dfb8c2209f2f09378f08198d86cfdeb7,82,0,256,0

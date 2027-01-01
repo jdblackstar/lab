@@ -1,0 +1,4 @@
+arm,stops,run_5,cast_min,cast_median,cast_max,cancel_min,cancel_median,cancel_max,passed_min,passed_median,passed_max,pairs_min,pairs_median,pairs_max,longest_min,longest_median,longest_max,last_turn_min,last_turn_median,last_turn_max,unique_turns_min,unique_turns_median,unique_turns_max
+Q4.mode,335,335,115,127,127,100,125,126,0,0,10,100,125,126,100,125,126,3,5,36,2,3,19
+Q4.timed_mode,311,311,115,127,127,106,125,126,0,0,10,106,125,126,106,125,126,3,5,27,2,4,14
+Raid.mode,65,0,4,7,15,0,0,0,201,229,238,0,0,0,0,0,0,23,27,38,23,26,33

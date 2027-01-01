@@ -1,0 +1,15 @@
+# Does output format affect cancellation? · 2026-12-29 10:05 UTC
+
+A follow-up motivated by Q4's unusually long runs in the [calibration games](data/cal4.csv). The model used 24% of its calls on adjacent cast/cancel pairs. In the [original probe](PROBE.md) the example number and placement affected index choices. That was a different decoder and a different set of positions. We have not collected responses for the test below. It is exploratory relative to the study and prospective for the fresh decision responses. It changes no tournament policy or outcome.
+
+## Sample and estimand
+
+Only Q4. From each of its 243 completed and benchmark-audited calibration recordings, take the first dispatched choice of one or more targets and a single cancel action immediately after a cast on the same turn. Check adjacency among the model's actual decisions, even if there are automated actions in between. The logged menu must contain only targets and cancel, with cancel last. Sample the state irrespective of the actual choice on this menu, number of later repeats or winner. Some games may have none. Record availability for all 256 cells including the 13 without a terminal audit. No uncensored-game or all-state generalization. A completed-game sample could miss some of the most pathological contexts.
+
+## Intervention
+
+For the same state feed the same system message and user observation to the local Q4 model, with the same sampling as the main controller. Cross two menu presentations with two decoding rules. Original order or swap the first and last actions, assigning ascending numbers afresh. This moves both position and numeric index. Index-only grammar (32 token maximum) or label-first (96 token maximum). There are no combat removals on these decisions, hence the set of semantic actions is unchanged. Retain example 0. Use one fresh RNG seed per state, paired over the four cells. Randomize request order. Expose no hidden hand or later observation from the recording. Keep prompts private. Responses do not advance a game.
+
+Predict **more cancellation** with label-first at the original menu order, and a bigger increase from moving cancel first with index-only than with label-first. For each contrast estimate the difference between paired cancellation indicators. Give each eligible decision equal weight. Form 95% whole-seed bootstrap intervals (50,000 samples, ratio of total contrasts to eligible count) and a ratio linearization t test over contributing seeds with Holm across both comparisons. Report a constant difference as descriptive. Ten percentage points is substantively interesting. Reveal all four rates, endpoint errors and the number of eligible seed blocks. Any invalid decision requires explicit bounds. Never infer that a different selection wins a game or that the original choice was mistaken.
+
+At most 972 replies, about 5–9 minutes of local inference at the observed rate, no charges. Protect full games first. This is a paired intervention on a fixed set of observations separate from the primary game tests, with no hosted fallback.

@@ -1,0 +1,9 @@
+permanents,swapped,response,cases,self,other,own_field,other_field,cancel,white_here_only,white_order_only
+0,0,label,34,0,33,0,0,1,5,0
+0,0,index,34,5,29,0,0,0,1,0
+0,1,label,34,0,34,0,0,0,0,1
+0,1,index,34,0,34,0,0,0,0,5
+1,0,label,66,0,15,3,27,21,15,0
+1,0,index,66,1,0,14,51,0,0,0
+1,1,label,66,0,51,2,12,1,12,36
+1,1,index,66,3,43,9,11,0,4,43

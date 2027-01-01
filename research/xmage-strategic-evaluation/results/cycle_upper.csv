@@ -1,0 +1,13 @@
+panel,adverse,script,directions,upper,path
+validation,0,1,172,0.5421200324122175,Race > Swarm > Guard > Race
+validation,0,0,172,0.5421200324122175,Race > Swarm > Guard > Race
+rematch,0,1,172,0.5368902540477514,Race > Swarm > Guard > Race
+rematch,0,0,172,0.5368902540477514,Race > Swarm > Guard > Race
+local32,0,1,172,0.589620046116778,Q4 > scripted_v1 > Q1K > Q4
+local32,0,0,172,0.4584802337286291,Q4 > Q1 > Phi > Q4
+local32,1,1,172,0.6484151292563887,Q4 > scripted_v1 > Q1K > Q4
+local32,1,0,172,0.5785979583293788,Q4 > Q1 > Phi > Q1K > Q4
+local48,0,1,172,0.589620046116778,Q4 > scripted_v1 > Q1K > Q4
+local48,0,0,172,0.4107686895620972,Q4 > Q1 > Phi > Q4
+local48,1,1,172,0.6323211415375738,Q4 > scripted_v1 > Q1K > Q4
+local48,1,0,172,0.5498445559075549,Q4 > Phi > Q1K > Q4

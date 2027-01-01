@@ -1,0 +1,219 @@
+{
+  "claimed": {
+    "derived_matched": 400,
+    "summary": {
+      "haiku55": {
+        "matched": 100,
+        "valid": 100
+      },
+      "sonnet55": {
+        "matched": 100,
+        "valid": 100
+      }
+    }
+  },
+  "historical_proxy": {
+    "claude-haiku-5-5": {
+      "recorded_receipts": 6468,
+      "recorded_input": 18699165,
+      "recorded_output": 1551095,
+      "finished_run_calls": 6206,
+      "max_generated_tokens": 874,
+      "completed_batches": 893,
+      "unresolved_batches": 0,
+      "unreceipted": 0,
+      "recorded_usd": 1.322732,
+      "completed_usd": 1.2753277,
+      "extra_usd": 0.047404299999999955
+    },
+    "claude-sonnet-5-5": {
+      "recorded_receipts": 7548,
+      "recorded_input": 21813720,
+      "recorded_output": 1736626,
+      "finished_run_calls": 6860,
+      "max_generated_tokens": 1017,
+      "completed_batches": 969,
+      "unresolved_batches": 2,
+      "unreceipted": 16,
+      "recorded_usd": 30.49685,
+      "completed_usd": 28.176379,
+      "extra_usd": 2.3204709999999977
+    }
+  },
+  "baselines": {
+    "random-vs-scripted-200": {
+      "games": 200,
+      "script_wins": 183,
+      "draws": 0,
+      "script_score": 0.915,
+      "block_win_histogram": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        6,
+        1,
+        17
+      ],
+      "interval": [
+        0.86,
+        0.965
+      ],
+      "script_as_a_b": [
+        0.92,
+        0.91
+      ],
+      "script_white_red": [
+        0.89,
+        0.94
+      ],
+      "script_play_draw": [
+        0.91,
+        0.92
+      ]
+    },
+    "random-vs-scripted-800-s32": {
+      "games": 800,
+      "script_wins": 682,
+      "draws": 0,
+      "script_score": 0.8525,
+      "block_win_histogram": [
+        0,
+        0,
+        2,
+        0,
+        14,
+        0,
+        24,
+        2,
+        58
+      ],
+      "interval": [
+        0.8125,
+        0.89
+      ],
+      "script_as_a_b": [
+        0.8525,
+        0.8525
+      ],
+      "script_white_red": [
+        0.945,
+        0.76
+      ],
+      "script_play_draw": [
+        0.835,
+        0.87
+      ],
+      "forecasts": [
+        {
+          "p": 0.9,
+          "brier": 0.128,
+          "log": 0.42945114081491864
+        },
+        {
+          "p": 0.9129353233830846,
+          "brier": 0.129396178312418,
+          "log": 0.43771727408281136
+        },
+        {
+          "p": 0.5,
+          "brier": 0.25,
+          "log": 0.6931471805599452
+        }
+      ],
+      "gap95": [
+        -0.1240360696517413,
+        0.00691542288557212
+      ]
+    }
+  },
+  "medium": {
+    "claude-haiku-5-5": {
+      "null_history_games": 0,
+      "valid": 16,
+      "wins": 15,
+      "reaudited": 16,
+      "reaudited_wins": 15,
+      "old_wins": 14,
+      "gained": 2,
+      "lost": 1,
+      "decisions_after_reaudit": {
+        "decisions": 1039,
+        "index_zero": 270,
+        "matches_current_script": 457,
+        "mulligan_queries": 22,
+        "mulligans": 6,
+        "develop_offered": 647,
+        "develop_pass": 435,
+        "undo_offered": 138,
+        "undo": 2
+      },
+      "planned_bounds": [
+        0.9375,
+        0.9375
+      ],
+      "reaudit_forecasts": [
+        {
+          "p": 0.9,
+          "brier": 0.060000000000000005,
+          "log": 0.24268705174134
+        },
+        {
+          "p": 0.9,
+          "brier": 0.060000000000000005,
+          "log": 0.24268705174134
+        },
+        {
+          "p": 0.5,
+          "brier": 0.25,
+          "log": 0.6931471805599453
+        }
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "null_history_games": 3,
+      "original_audit_errors": 3,
+      "valid": 13,
+      "wins": 13,
+      "reaudited": 16,
+      "reaudited_wins": 15,
+      "old_wins": 16,
+      "gained": 0,
+      "lost": 1,
+      "decisions_after_reaudit": {
+        "decisions": 1143,
+        "index_zero": 227,
+        "matches_current_script": 410,
+        "mulligan_queries": 20,
+        "mulligans": 4,
+        "develop_offered": 776,
+        "develop_pass": 571,
+        "undo_offered": 130,
+        "undo": 0
+      },
+      "planned_bounds": [
+        0.8125,
+        1.0
+      ],
+      "reaudit_forecasts": [
+        {
+          "p": 0.96,
+          "brier": 0.0591,
+          "log": 0.2394503589170017
+        },
+        {
+          "p": 0.9470588235294117,
+          "brier": 0.05868512110726643,
+          "log": 0.234655308793814
+        },
+        {
+          "p": 0.5,
+          "brier": 0.25,
+          "log": 0.6931471805599453
+        }
+      ]
+    }
+  }
+}

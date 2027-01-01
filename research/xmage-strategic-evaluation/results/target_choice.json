@@ -1,0 +1,10 @@
+{
+  "start": "Q4",
+  "option": "Q4T",
+  "training": [
+    0.4296875,
+    0.39453125
+  ],
+  "selected": "Q4",
+  "leave_one_changes": 0
+}

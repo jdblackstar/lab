@@ -1,0 +1,26 @@
+{
+  "runtime": {
+    "xmage-poc.jar": "01807a4d4659b514ef4bd90c6e4ee01ade97be16c66d8e20a891f89dff3b6b1d",
+    "build.json": "430edda411b39c33ef08d6086970034f7b76b5676dddddd35cce3754fd67392c"
+  },
+  "sources": {
+    "policies.py": "92f8c75efb0fce71cf5dcf15ea0e2375cdfc8f479827c55b3d0d91eb7be3924f",
+    "transport.py": "a417a008a94e7ca5913d5a73fe37ef3ba20331b1255793058264931b70c31ae1",
+    "verify.py": "f47e50f89e31b6b5268a5f4acfe546bbe7cf26fddc23435190422a94637e2ea8",
+    "red.txt": "a0be5a145ac0741f7b2074c7584026bba489b637cb3fbcda4b7aded378742938",
+    "white.txt": "fa8f88f8826992dfbda989e5e5db169289bd1ade026f4555e1922d940713071b"
+  },
+  "stage": "mirror_direct",
+  "start": 6001,
+  "seeds": 64,
+  "pairs": [
+    [
+      "scripted_v1",
+      "scripted_v1"
+    ]
+  ],
+  "seat": "player_a",
+  "policies": {
+    "scripted_v1": "scripted_v1"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "seed": 20261229,
+  "replicates": 20000,
+  "max_mcse": 0.0035355339059327377,
+  "paired_fraction_in_common_shocks": 0.5,
+  "cycles_and_pooled_edges_independent": true,
+  "seat_games_per_block": 4
+}

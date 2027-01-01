@@ -1,0 +1,174 @@
+opening,kinds,index,count
+0,allocation allocation,0,21
+0,allocation allocation allocation,0,59
+0,allocation allocation allocation allocation,0,4
+0,allocation allocation allocation allocation allocation,0,60
+0,allocation allocation allocation allocation allocation allocation,0,28
+0,allocation allocation allocation allocation allocation allocation allocation,0,10
+0,allocation allocation allocation allocation allocation allocation allocation allocation,0,7
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,4
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,1
+0,allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation allocation,0,2
+0,attack attack attack attack attack attack attack attack_all pass,0,1
+0,attack attack attack attack attack attack attack_all pass,0,7
+0,attack attack attack attack attack attack attack_all remove_attacker pass,0,1
+0,attack attack attack attack attack attack_all pass,0,36
+0,attack attack attack attack attack attack_all remove_attacker pass,0,7
+0,attack attack attack attack attack attack_all remove_attacker remove_attacker pass,0,1
+0,attack attack attack attack attack_all pass,0,153
+0,attack attack attack attack attack_all remove_attacker pass,0,36
+0,attack attack attack attack attack_all remove_attacker remove_attacker pass,0,7
+0,attack attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,0,1
+0,attack attack attack attack_all pass,0,429
+0,attack attack attack attack_all remove_attacker pass,0,153
+0,attack attack attack attack_all remove_attacker remove_attacker pass,0,36
+0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker pass,0,7
+0,attack attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,0,1
+0,attack attack attack_all pass,0,865
+0,attack attack attack_all remove_attacker pass,0,429
+0,attack attack attack_all remove_attacker remove_attacker pass,0,153
+0,attack attack attack_all remove_attacker remove_attacker remove_attacker pass,0,36
+0,attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,0,7
+0,attack attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,0,1
+0,attack attack_all pass,0,1573
+0,attack attack_all remove_attacker pass,0,865
+0,attack attack_all remove_attacker remove_attacker pass,0,429
+0,attack attack_all remove_attacker remove_attacker remove_attacker pass,0,153
+0,attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker pass,0,36
+0,attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,0,7
+0,attack attack_all remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,0,1
+0,block block block block pass,0,1
+0,block block block block pass,1,1
+0,block block block pass,0,1
+0,block block block pass,1,4
+0,block block block pass,2,2
+0,block block block pass,3,1
+0,block block block remove_blocker pass,4,2
+0,block block pass,0,30
+0,block block pass,1,18
+0,block block pass,2,12
+0,block block remove_blocker pass,1,1
+0,block block remove_blocker pass,3,6
+0,block pass,0,398
+0,block pass,1,171
+0,block remove_blocker pass,0,12
+0,block remove_blocker pass,2,36
+0,block remove_blocker remove_blocker pass,3,1
+0,cast cast cast cast cast cast cast pass,1,1
+0,cast cast cast cast cast cast cast pass,4,1
+0,cast cast cast cast cast cast land land pass,6,1
+0,cast cast cast cast cast cast land pass,6,1
+0,cast cast cast cast cast cast pass,0,1
+0,cast cast cast cast cast cast pass,1,1
+0,cast cast cast cast cast cast pass,3,7
+0,cast cast cast cast cast cast pass,4,3
+0,cast cast cast cast cast cast pass,5,5
+0,cast cast cast cast cast cast pass,6,1
+0,cast cast cast cast cast land land pass,5,3
+0,cast cast cast cast cast land pass,5,19
+0,cast cast cast cast cast pass,0,49
+0,cast cast cast cast cast pass,1,9
+0,cast cast cast cast cast pass,2,19
+0,cast cast cast cast cast pass,3,30
+0,cast cast cast cast cast pass,4,43
+0,cast cast cast cast cast pass,5,150
+0,cast cast cast cast land land land pass,4,2
+0,cast cast cast cast land land pass,4,18
+0,cast cast cast cast land pass,4,78
+0,cast cast cast cast pass,0,108
+0,cast cast cast cast pass,1,67
+0,cast cast cast cast pass,2,82
+0,cast cast cast cast pass,3,88
+0,cast cast cast cast pass,4,279
+0,cast cast cast land land land land pass,3,1
+0,cast cast cast land land land pass,3,17
+0,cast cast cast land land pass,3,60
+0,cast cast cast land pass,3,193
+0,cast cast cast pass,0,296
+0,cast cast cast pass,1,218
+0,cast cast cast pass,2,244
+0,cast cast cast pass,3,1018
+0,cast cast land land land land land pass,2,1
+0,cast cast land land land land pass,2,17
+0,cast cast land land land pass,2,61
+0,cast cast land land pass,2,141
+0,cast cast land pass,2,279
+0,cast cast pass,0,730
+0,cast cast pass,1,500
+0,cast cast pass,2,2391
+0,cast land land land land land land pass,1,1
+0,cast land land land land land pass,1,9
+0,cast land land land land pass,1,44
+0,cast land land land pass,1,111
+0,cast land land pass,1,210
+0,cast land pass,1,366
+0,cast pass,0,2245
+0,cast pass,1,5838
+0,choice choice choice choice choice,0,239
+0,choice choice choice choice choice,3,4
+0,land land land land land land pass,0,15
+0,land land land land land pass,0,91
+0,land land land land pass,0,241
+0,land land land pass,0,345
+0,land land pass,0,443
+0,land pass,0,677
+0,no yes,0,222
+0,remove_attacker pass,1,1573
+0,remove_attacker remove_attacker pass,2,865
+0,remove_attacker remove_attacker remove_attacker pass,3,429
+0,remove_attacker remove_attacker remove_attacker remove_attacker pass,4,153
+0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,5,36
+0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,6,7
+0,remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker remove_attacker pass,7,1
+0,remove_blocker pass,1,398
+0,remove_blocker remove_blocker pass,2,12
+0,target cancel,0,308
+0,target target,1,261
+0,target target cancel,0,248
+0,target target cancel,1,267
+0,target target target cancel,0,244
+0,target target target cancel,1,63
+0,target target target cancel,2,180
+0,target target target target cancel,0,98
+0,target target target target cancel,1,81
+0,target target target target cancel,2,50
+0,target target target target cancel,3,89
+0,target target target target target cancel,0,56
+0,target target target target target cancel,1,42
+0,target target target target target cancel,2,39
+0,target target target target target cancel,3,11
+0,target target target target target cancel,4,30
+0,target target target target target target cancel,0,20
+0,target target target target target target cancel,1,27
+0,target target target target target target cancel,2,24
+0,target target target target target target cancel,3,11
+0,target target target target target target cancel,4,5
+0,target target target target target target cancel,5,13
+0,target target target target target target target,0,2
+0,target target target target target target target cancel,0,11
+0,target target target target target target target cancel,1,6
+0,target target target target target target target cancel,2,9
+0,target target target target target target target cancel,3,4
+0,target target target target target target target cancel,4,4
+0,target target target target target target target cancel,5,3
+0,target target target target target target target cancel,6,5
+0,target target target target target target target target,0,5
+0,target target target target target target target target,1,6
+0,target target target target target target target target,2,6
+0,target target target target target target target target,3,4
+0,target target target target target target target target cancel,0,2
+0,target target target target target target target target cancel,1,2
+0,target target target target target target target target cancel,2,1
+0,target target target target target target target target cancel,4,1
+0,target target target target target target target target cancel,5,3
+0,target target target target target target target target cancel,7,1
+0,target target target target target target target target target cancel,6,1
+1,no yes,0,512
+1,no yes,1,2

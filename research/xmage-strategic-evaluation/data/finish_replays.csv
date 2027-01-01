@@ -1,0 +1,16 @@
+phase,seed,role,decision,control,control_audit,control_actions,control_score,status,actions,audit,forced,mana,after
+calk,5004,2,509,terminal,1,649,0,resolution,511,0,1,2,
+calk,5046,3,820,terminal,1,870,0,forced,823,1,1,1,-1
+calp,5035,3,1071,terminal,1,1163,0,forced,1074,1,1,1,0
+directk1,6016,3,473,terminal,1,859,0,resolution,475,0,1,2,
+directp1,6002,2,582,terminal,1,825,0,resolution,584,0,1,2,
+directp1,6030,3,407,terminal,1,799,0,resolution,409,0,1,2,
+directpk,6040,2,873,terminal,1,919,0,resolution,875,0,1,2,
+formatB,8113,2,439,terminal,1,536,0,resolution,440,0,1,1,
+formatT,8110,3,1075,terminal,1,1148,0,forced,1078,1,1,1,0
+rivalA,12006,1,782,terminal,1,875,0,forced,784,1,1,0,0
+rivalB,12011,2,588,terminal,1,786,0,forced,591,1,1,1,0
+rivalB,12021,0,512,terminal,1,608,0,forced,515,1,1,1,0
+seatA2K,12020,2,529,terminal,1,677,0,forced,532,1,1,1,0
+seatBP,12026,1,640,terminal,1,736,0,forced,644,1,1,2,-1
+targetNewP,12021,3,588,terminal,1,841,0,forced,592,1,1,2,0

@@ -1,0 +1,102 @@
+{
+  "direct": {
+    "complete_seeds": 45,
+    "omitted_seeds": [
+      6006,
+      6020,
+      6032
+    ],
+    "descriptive_gains": {
+      "real_over_star": {
+        "gain": 0.002270963792268128,
+        "low": -0.0033813293732076937,
+        "high": 0.00792325695774395,
+        "min_omit": 0.0012371020981611568,
+        "max_omit": 0.0032392512514651923
+      },
+      "real_over_half": {
+        "gain": 0.0721516169355815,
+        "low": 0.052573142429745395,
+        "high": 0.09173009144141761,
+        "min_omit": 0.0704940136129719,
+        "max_omit": 0.07566849632189063
+      },
+      "table_over_half": {
+        "gain": 0.06555981236505354,
+        "low": 0.05077626188431899,
+        "high": 0.08034336284578808,
+        "min_omit": 0.06396134678595587,
+        "max_omit": 0.06827089362791912
+      }
+    },
+    "mean_abs_error": 0.032870370370370376,
+    "same_sign": 6,
+    "largest_abs_error": 0.10694444444444445,
+    "gaps_at_least_ten": 1,
+    "operational_sensitivity": {
+      "complete_seeds": 48,
+      "omitted_seeds": [],
+      "descriptive_gains": {
+        "real_over_star": {
+          "gain": 0.0024618987028381134,
+          "low": -0.0031099674593791002,
+          "high": 0.008033764865055327,
+          "min_omit": 0.0014599310691938245,
+          "max_omit": 0.0033919386619153838
+        },
+        "real_over_half": {
+          "gain": 0.07024046478000251,
+          "low": 0.051610737424533426,
+          "high": 0.08887019213547159,
+          "min_omit": 0.06865139631254351,
+          "max_omit": 0.07341541389577573
+        },
+        "table_over_half": {
+          "gain": 0.06354387152339928,
+          "low": 0.049496355780079423,
+          "high": 0.07759138726671914,
+          "min_omit": 0.062023510596058234,
+          "max_omit": 0.06599039046256897
+        }
+      },
+      "mean_abs_error": 0.03537326388888889,
+      "same_sign": 6,
+      "largest_abs_error": 0.10807291666666666,
+      "gaps_at_least_ten": 1
+    }
+  },
+  "games": 7160,
+  "scheduled": 7168,
+  "unresolved": 8,
+  "actions": 4243413,
+  "tables": {
+    "Q4": {
+      "lists": 88,
+      "training_calls": 13553,
+      "calls": 263417,
+      "fallbacks": 533,
+      "stops": 0
+    },
+    "Q1": {
+      "lists": 50,
+      "training_calls": 12671,
+      "calls": 140742,
+      "fallbacks": 376,
+      "stops": 0
+    },
+    "Phi": {
+      "lists": 142,
+      "training_calls": 18897,
+      "calls": 195587,
+      "fallbacks": 238,
+      "stops": 2
+    },
+    "Q1K": {
+      "lists": 91,
+      "training_calls": 11959,
+      "calls": 115603,
+      "fallbacks": 151,
+      "stops": 0
+    }
+  }
+}

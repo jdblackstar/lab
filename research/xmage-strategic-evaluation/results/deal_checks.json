@@ -1,0 +1,30 @@
+{
+  "scheduled": 5120,
+  "terminal": 5117,
+  "stalls": 3,
+  "unresolved": 0,
+  "actions": 3081222,
+  "sharp_missing_bounds": [
+    0.045619419642857144,
+    0.045619419642857144
+  ],
+  "all_stop_bounds": [
+    -0.011997767857142858,
+    0.06905691964285714
+  ],
+  "replays": [
+    12006,
+    12007,
+    12016,
+    12028,
+    12029,
+    12040
+  ],
+  "omitted_seeds": [],
+  "decision": "mismatch",
+  "complete_seeds": 40,
+  "no_retry_seeds": 34,
+  "no_retry_d": 0.047958245798319324,
+  "no_cap_cells": 514,
+  "no_cap_d": 0.028105892162312397
+}

@@ -1,0 +1,500 @@
+phase,seed,role,turn,decision,spell,own,both,mana,passes,single,stable,cleared,before_self,before_other,after_self,after_other
+seatA2K,12001,2,3,41,Lightning Strike,0,1,2,1,1,1,1,20,20,20,17
+seatA2K,12001,3,4,58,Lightning Strike,0,1,2,1,1,1,1,20,20,20,17
+seatA2K,12001,3,8,168,Lightning Strike,1,1,2,1,1,0,0,20,18,20,18
+seatA2K,12001,3,24,533,Shock,0,1,1,1,1,1,1,5,16,5,14
+seatA2K,12003,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12003,2,9,232,Viashino Pyromancer,0,1,0,1,1,1,1,17,21,17,19
+seatA2K,12003,3,4,76,Viashino Pyromancer,0,1,0,1,1,1,1,19,21,19,19
+seatA2K,12004,2,5,99,Lightning Strike,0,1,2,1,1,1,1,20,19,20,16
+seatA2K,12004,2,7,139,Lightning Strike,0,1,2,1,1,1,1,20,16,20,13
+seatA2K,12004,2,7,154,Viashino Pyromancer,0,1,0,0,1,1,0,20,13,,
+seatA2K,12004,2,9,211,Viashino Pyromancer,0,1,0,1,1,1,1,20,11,20,9
+seatA2K,12004,3,4,73,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12004,3,6,108,Lightning Strike,0,1,2,1,1,1,1,20,18,20,15
+seatA2K,12004,3,8,148,Lightning Strike,0,1,2,1,1,1,1,20,15,20,12
+seatA2K,12004,3,8,163,Viashino Pyromancer,0,1,0,0,1,1,0,20,12,,
+seatA2K,12004,3,10,240,Viashino Pyromancer,0,1,0,1,1,1,1,20,10,20,8
+seatA2K,12005,2,11,235,Viashino Pyromancer,0,1,0,1,1,1,1,14,24,14,22
+seatA2K,12005,3,6,127,Viashino Pyromancer,0,1,0,1,1,1,1,15,21,15,19
+seatA2K,12006,2,7,166,Viashino Pyromancer,0,1,0,1,1,1,1,16,12,16,10
+seatA2K,12006,3,16,397,Viashino Pyromancer,0,1,0,1,1,1,1,2,17,2,15
+seatA2K,12007,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12007,2,5,86,Lightning Strike,0,1,2,1,1,1,1,20,18,20,15
+seatA2K,12007,2,5,95,Shock,0,1,1,1,1,1,1,20,15,20,13
+seatA2K,12007,2,15,391,Viashino Pyromancer,0,1,0,1,1,1,1,13,15,13,13
+seatA2K,12007,3,4,62,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12007,3,4,72,Shock,0,1,1,1,1,1,1,20,18,20,16
+seatA2K,12008,2,5,92,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12008,3,6,129,Viashino Pyromancer,0,1,0,1,1,1,1,16,20,16,18
+seatA2K,12009,2,1,9,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12009,2,3,43,Shock,0,1,1,1,1,1,1,20,18,20,16
+seatA2K,12009,2,5,92,Viashino Pyromancer,0,1,0,1,1,1,1,20,16,20,14
+seatA2K,12009,3,2,26,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12009,3,4,62,Shock,0,1,1,1,1,1,1,20,18,20,16
+seatA2K,12009,3,6,115,Viashino Pyromancer,0,1,0,1,1,1,1,20,17,20,15
+seatA2K,12010,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12010,2,3,54,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatA2K,12010,2,11,330,Viashino Pyromancer,0,1,0,1,1,1,1,16,13,16,11
+seatA2K,12010,3,6,124,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatA2K,12010,3,12,322,Viashino Pyromancer,0,1,0,1,1,1,1,13,20,13,18
+seatA2K,12011,2,1,9,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12011,3,2,33,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12011,3,8,165,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatA2K,12012,3,12,336,Viashino Pyromancer,0,1,0,1,1,1,1,8,21,8,19
+seatA2K,12013,2,3,45,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12013,2,7,153,Viashino Pyromancer,0,1,0,1,1,1,1,20,13,20,11
+seatA2K,12013,3,6,105,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12014,2,1,11,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12014,2,13,339,Viashino Pyromancer,0,1,0,1,1,1,1,17,13,17,11
+seatA2K,12014,2,15,411,Viashino Pyromancer,0,1,0,1,1,1,1,16,6,16,4
+seatA2K,12014,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12014,3,10,236,Viashino Pyromancer,0,1,0,1,1,1,1,19,17,19,15
+seatA2K,12014,3,12,296,Viashino Pyromancer,0,1,0,1,1,1,1,18,14,18,12
+seatA2K,12015,2,11,314,Viashino Pyromancer,0,1,0,1,1,1,1,17,17,17,15
+seatA2K,12015,3,6,126,Viashino Pyromancer,0,1,0,1,1,1,1,16,22,16,20
+seatA2K,12015,3,10,250,Viashino Pyromancer,0,1,0,1,1,1,1,14,22,14,20
+seatA2K,12017,2,7,176,Viashino Pyromancer,0,1,0,1,1,1,1,20,12,20,10
+seatA2K,12017,3,8,231,Viashino Pyromancer,0,1,0,1,1,1,1,20,14,20,12
+seatA2K,12018,2,3,57,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+seatA2K,12018,2,7,161,Lightning Strike,0,1,2,1,1,1,1,20,16,20,13
+seatA2K,12018,2,15,361,Viashino Pyromancer,0,1,0,1,1,1,1,20,12,20,10
+seatA2K,12018,3,8,180,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+seatA2K,12018,3,14,335,Viashino Pyromancer,0,1,0,1,1,1,1,20,10,20,8
+seatA2K,12019,2,5,79,Viashino Pyromancer,0,1,0,0,1,1,0,20,20,,
+seatA2K,12019,3,4,62,Viashino Pyromancer,0,1,0,0,1,1,0,20,20,,
+seatA2K,12020,2,3,45,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12020,3,4,62,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12021,2,3,45,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12021,2,9,197,Viashino Pyromancer,0,1,0,1,1,1,1,20,8,20,6
+seatA2K,12021,3,8,219,Viashino Pyromancer,0,1,0,1,1,1,1,18,13,18,11
+seatA2K,12023,2,9,185,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12023,3,20,382,Lightning Strike,0,1,2,1,1,1,1,20,21,20,18
+seatA2K,12023,3,26,559,Viashino Pyromancer,0,1,0,1,1,1,1,18,18,18,16
+seatA2K,12025,2,3,44,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12025,2,11,261,Viashino Pyromancer,0,1,0,1,1,1,1,13,21,13,19
+seatA2K,12025,2,13,319,Viashino Pyromancer,0,1,0,1,1,1,1,8,22,8,20
+seatA2K,12025,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12025,3,6,119,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+seatA2K,12025,3,12,303,Viashino Pyromancer,0,1,0,1,1,1,1,8,22,8,20
+seatA2K,12026,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12026,3,2,30,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12027,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12027,2,5,102,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatA2K,12027,2,7,159,Viashino Pyromancer,0,1,0,1,1,1,1,20,17,20,15
+seatA2K,12027,3,4,66,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12027,3,6,125,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatA2K,12027,3,10,260,Viashino Pyromancer,0,1,0,1,1,1,1,19,17,19,15
+seatA2K,12027,3,18,504,Viashino Pyromancer,0,1,0,1,1,1,1,4,12,4,10
+seatA2K,12028,2,7,176,Viashino Pyromancer,0,1,0,1,1,1,1,18,15,18,13
+seatA2K,12028,3,8,221,Viashino Pyromancer,0,1,0,1,1,1,1,11,17,11,15
+seatA2K,12029,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12029,2,9,208,Lightning Strike,0,1,2,1,1,1,1,16,24,16,21
+seatA2K,12029,3,4,71,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatA2K,12029,3,6,130,Shock,0,1,1,1,1,1,1,18,18,18,16
+seatA2K,12030,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12030,2,9,241,Viashino Pyromancer,0,1,0,1,1,1,1,10,8,10,6
+seatA2K,12030,2,11,314,Viashino Pyromancer,0,1,0,1,1,1,1,6,4,6,2
+seatA2K,12030,3,10,259,Viashino Pyromancer,0,1,0,1,1,1,1,18,19,18,17
+seatA2K,12030,3,10,283,Viashino Pyromancer,0,1,0,1,1,1,1,18,17,18,15
+seatA2K,12031,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12031,2,7,149,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatA2K,12031,2,25,647,Viashino Pyromancer,0,1,0,1,1,1,1,8,10,8,8
+seatA2K,12031,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12031,3,8,262,Viashino Pyromancer,0,1,0,1,1,1,1,18,16,18,14
+seatA2K,12032,2,9,204,Viashino Pyromancer,0,1,0,1,1,1,1,20,17,20,15
+seatA2K,12032,3,8,193,Viashino Pyromancer,0,1,0,1,1,1,1,18,16,18,14
+seatA2K,12033,2,7,197,Viashino Pyromancer,0,1,0,1,1,1,1,20,6,20,4
+seatA2K,12033,3,4,82,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12033,3,10,269,Shock,1,1,1,1,0,0,0,20,9,20,9
+seatA2K,12034,2,5,92,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+seatA2K,12034,3,6,107,Viashino Pyromancer,0,1,0,1,1,1,1,20,21,20,19
+seatA2K,12035,2,7,120,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12035,2,17,288,Viashino Pyromancer,0,1,0,0,1,1,0,20,18,,
+seatA2K,12035,2,23,474,Lightning Strike,0,1,2,1,1,1,1,18,16,18,13
+seatA2K,12035,2,23,489,Viashino Pyromancer,0,1,0,1,1,1,1,18,13,18,11
+seatA2K,12035,3,6,98,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12035,3,16,276,Viashino Pyromancer,0,1,0,0,1,1,0,20,18,,
+seatA2K,12036,2,7,174,Viashino Pyromancer,0,1,0,1,1,1,1,16,23,16,21
+seatA2K,12036,2,11,279,Shock,0,1,1,1,1,1,1,16,23,16,21
+seatA2K,12036,2,15,403,Viashino Pyromancer,0,1,0,1,1,1,1,4,22,4,20
+seatA2K,12036,3,8,195,Dangerous Wager,0,1,0,1,0,1,1,13,26,13,24
+seatA2K,12038,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12038,3,2,26,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12039,2,3,40,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12039,3,2,26,Shock,0,1,1,1,1,1,1,20,20,20,18
+seatA2K,12040,3,4,71,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatA2K,12040,3,8,189,Lightning Strike,0,1,2,1,1,1,1,18,18,18,15
+seatB2K,12001,2,3,41,Lightning Strike,1,1,2,1,1,1,1,20,20,17,20
+seatB2K,12001,3,24,533,Shock,0,1,1,1,1,1,1,8,18,8,16
+seatB2K,12002,3,4,76,Viashino Pyromancer,1,1,0,1,1,1,1,19,21,17,21
+seatB2K,12003,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12003,2,9,220,Viashino Pyromancer,1,1,0,1,1,1,1,15,23,13,23
+seatB2K,12003,3,4,86,Viashino Pyromancer,1,1,0,1,1,1,1,19,21,17,21
+seatB2K,12004,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12004,2,3,54,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatB2K,12004,2,5,101,Lightning Strike,1,1,2,1,1,1,1,16,20,13,20
+seatB2K,12004,2,7,168,Viashino Pyromancer,1,1,0,1,1,1,1,13,17,11,17
+seatB2K,12004,3,4,71,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12004,3,6,108,Lightning Strike,1,1,2,1,1,1,1,18,20,15,20
+seatB2K,12004,3,8,150,Lightning Strike,1,1,2,1,1,1,1,15,20,12,20
+seatB2K,12004,3,8,163,Viashino Pyromancer,1,1,0,0,1,1,0,12,20,,
+seatB2K,12004,3,10,250,Viashino Pyromancer,1,1,0,1,1,1,1,10,20,8,20
+seatB2K,12005,2,7,149,Viashino Pyromancer,1,1,0,1,1,1,1,16,22,14,22
+seatB2K,12005,3,6,128,Viashino Pyromancer,1,1,0,1,1,1,1,15,21,13,21
+seatB2K,12005,3,14,335,Lightning Strike,1,1,2,1,1,1,1,5,27,2,27
+seatB2K,12006,2,15,331,Viashino Pyromancer,1,1,0,1,1,1,1,20,14,18,14
+seatB2K,12006,3,14,337,Viashino Pyromancer,0,1,0,1,1,1,1,20,5,20,3
+seatB2K,12007,2,1,15,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12007,2,5,84,Lightning Strike,1,1,2,1,1,1,1,18,20,15,20
+seatB2K,12007,2,5,95,Shock,1,1,1,1,1,1,1,15,20,13,20
+seatB2K,12007,2,15,419,Viashino Pyromancer,1,1,0,1,1,1,1,1,23,-1,23
+seatB2K,12007,3,4,64,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12007,3,4,72,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatB2K,12007,3,14,375,Viashino Pyromancer,1,1,0,1,1,1,1,7,22,5,22
+seatB2K,12008,2,5,92,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12008,3,6,127,Viashino Pyromancer,0,1,0,1,1,1,1,16,20,16,18
+seatB2K,12009,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12009,2,3,41,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatB2K,12009,2,7,141,Viashino Pyromancer,1,1,0,1,1,1,1,15,22,13,22
+seatB2K,12009,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12009,3,4,60,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatB2K,12009,3,8,202,Viashino Pyromancer,0,1,0,1,1,1,1,15,20,15,18
+seatB2K,12010,2,1,13,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12010,2,3,54,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatB2K,12010,2,13,362,Viashino Pyromancer,1,1,0,1,1,1,1,10,17,8,17
+seatB2K,12010,3,4,84,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatB2K,12010,3,12,361,Viashino Pyromancer,1,1,0,1,1,1,1,19,20,17,20
+seatB2K,12011,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12011,2,9,185,Viashino Pyromancer,1,1,0,1,1,1,1,15,23,13,23
+seatB2K,12011,3,2,23,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12011,3,10,210,Viashino Pyromancer,0,1,0,1,1,1,1,9,23,9,21
+seatB2K,12012,2,7,135,Viashino Pyromancer,1,1,0,1,1,1,1,20,21,18,21
+seatB2K,12012,3,8,186,Viashino Pyromancer,1,1,0,1,1,1,1,14,21,12,21
+seatB2K,12013,2,5,89,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12013,3,4,62,Viashino Pyromancer,1,1,0,0,1,1,0,20,20,,
+seatB2K,12014,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12014,2,13,364,Viashino Pyromancer,1,1,0,1,1,1,1,18,9,16,9
+seatB2K,12014,2,13,372,Viashino Pyromancer,0,1,0,1,1,1,1,16,9,16,7
+seatB2K,12014,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12014,3,10,232,Viashino Pyromancer,1,1,0,1,1,1,1,17,19,15,19
+seatB2K,12014,3,12,288,Viashino Pyromancer,0,1,0,1,1,1,1,14,18,14,16
+seatB2K,12015,2,5,96,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12015,2,9,236,Viashino Pyromancer,1,1,0,1,1,1,1,16,22,14,22
+seatB2K,12015,3,6,126,Viashino Pyromancer,0,1,0,1,1,1,1,16,22,16,20
+seatB2K,12015,3,16,464,Brute Strength,0,1,0,1,0,1,1,7,15,7,13
+seatB2K,12017,2,7,181,Viashino Pyromancer,1,1,0,1,1,1,1,17,18,15,18
+seatB2K,12017,3,8,223,Viashino Pyromancer,1,1,0,1,1,1,1,15,20,13,20
+seatB2K,12018,2,11,232,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatB2K,12018,3,10,210,Lightning Strike,1,1,2,1,1,1,1,20,19,17,19
+seatB2K,12018,3,12,282,Viashino Pyromancer,1,1,0,1,1,1,1,17,19,15,19
+seatB2K,12019,2,5,79,Viashino Pyromancer,1,1,0,0,1,1,0,20,20,,
+seatB2K,12019,3,4,62,Viashino Pyromancer,1,1,0,0,1,1,0,20,20,,
+seatB2K,12020,2,3,55,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+seatB2K,12020,2,9,210,Lightning Strike,1,1,2,1,1,0,0,20,9,20,9
+seatB2K,12020,2,15,448,Viashino Pyromancer,1,1,0,1,1,1,1,11,4,9,4
+seatB2K,12020,3,4,66,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12020,3,14,384,Viashino Pyromancer,1,1,0,1,1,1,1,18,11,16,11
+seatB2K,12021,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12021,2,11,339,Viashino Pyromancer,1,1,0,1,1,1,1,18,8,16,8
+seatB2K,12021,3,12,346,Viashino Pyromancer,1,1,0,1,1,1,1,12,7,10,7
+seatB2K,12023,2,9,169,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12025,2,3,40,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12025,2,5,83,Lightning Strike,1,1,2,1,1,1,1,18,20,15,20
+seatB2K,12025,2,7,130,Viashino Pyromancer,1,1,0,1,1,1,1,15,21,13,21
+seatB2K,12025,3,2,28,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12025,3,6,119,Viashino Pyromancer,0,1,0,1,1,1,1,18,21,18,19
+seatB2K,12026,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12026,2,5,98,Lightning Strike,1,1,2,1,1,1,1,17,21,14,21
+seatB2K,12027,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12027,2,7,158,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatB2K,12027,2,11,296,Viashino Pyromancer,1,1,0,1,1,1,1,18,11,16,11
+seatB2K,12027,3,4,66,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatB2K,12027,3,6,133,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatB2K,12027,3,8,197,Viashino Pyromancer,1,1,0,1,1,1,1,20,16,18,16
+seatB2K,12028,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12028,3,8,237,Viashino Pyromancer,1,1,0,1,1,1,1,11,17,9,17
+seatB2K,12029,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatB2K,12029,2,33,832,Viashino Pyromancer,1,1,0,1,1,1,1,9,21,7,21
+seatB2K,12029,3,4,75,Viashino Pyromancer,0,1,0,1,1,1,1,19,21,19,19
+seatB2K,12030,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12030,2,7,173,Viashino Pyromancer,1,1,0,1,1,1,1,14,15,12,15
+seatB2K,12030,2,11,318,Viashino Pyromancer,1,1,0,1,1,1,1,8,14,6,14
+seatB2K,12030,3,10,278,Viashino Pyromancer,1,1,0,1,1,1,1,14,14,12,14
+seatB2K,12030,3,14,410,Shock,1,1,1,1,1,1,1,2,14,0,14
+seatB2K,12031,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12031,2,7,149,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatB2K,12031,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12031,3,10,293,Viashino Pyromancer,1,1,0,1,1,1,1,12,19,10,19
+seatB2K,12032,2,7,182,Viashino Pyromancer,1,1,0,1,1,1,1,20,15,18,15
+seatB2K,12032,2,11,272,Lightning Strike,1,1,2,1,1,0,0,18,14,18,14
+seatB2K,12032,3,6,140,Viashino Pyromancer,0,1,0,1,1,1,1,18,19,18,17
+seatB2K,12033,2,9,225,Viashino Pyromancer,0,1,0,1,1,1,1,20,7,20,5
+seatB2K,12033,3,4,82,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatB2K,12034,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+seatB2K,12034,3,6,107,Viashino Pyromancer,1,1,0,1,1,1,1,20,21,18,21
+seatB2K,12035,2,7,110,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12035,2,17,282,Lightning Strike,1,1,2,1,1,1,1,18,20,15,20
+seatB2K,12035,3,6,94,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12035,3,16,272,Viashino Pyromancer,1,1,0,0,1,1,0,18,20,,
+seatB2K,12035,3,30,579,Shock,1,1,1,1,1,1,1,16,20,14,20
+seatB2K,12036,2,9,236,Viashino Pyromancer,1,1,0,1,1,1,1,14,12,12,12
+seatB2K,12036,2,15,438,Viashino Pyromancer,1,1,0,1,1,1,1,2,12,0,12
+seatB2K,12036,3,8,192,Viashino Pyromancer,1,1,0,1,1,1,1,15,26,13,26
+seatB2K,12036,3,10,257,Shock,1,1,1,1,1,1,1,13,27,11,27
+seatB2K,12036,3,14,368,Viashino Pyromancer,0,1,0,1,1,1,1,11,28,11,26
+seatB2K,12038,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12038,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12039,2,3,38,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12039,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatB2K,12040,2,3,41,Lightning Strike,1,1,2,1,1,1,1,20,20,17,20
+seatB2K,12040,2,7,143,Lightning Strike,1,1,2,1,1,1,1,15,21,12,21
+seatB2K,12040,3,4,77,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatBK,12001,2,3,41,Lightning Strike,1,1,2,1,1,1,1,20,20,17,20
+seatBK,12001,3,4,58,Lightning Strike,1,1,2,1,1,1,1,20,20,17,20
+seatBK,12002,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12003,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12003,2,9,194,Viashino Pyromancer,0,1,0,1,1,1,1,18,18,18,16
+seatBK,12003,2,21,541,Viashino Pyromancer,1,1,0,1,1,1,1,18,14,16,14
+seatBK,12003,3,4,84,Viashino Pyromancer,0,1,0,1,1,1,1,19,21,19,19
+seatBK,12003,3,12,275,Viashino Pyromancer,0,1,0,1,1,1,1,19,19,19,17
+seatBK,12003,3,20,549,Viashino Pyromancer,0,1,0,1,1,1,1,17,7,17,5
+seatBK,12004,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12004,2,3,54,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12004,2,9,206,Viashino Pyromancer,1,1,0,1,1,1,1,12,15,10,15
+seatBK,12004,3,8,196,Viashino Pyromancer,1,1,0,1,1,1,1,12,17,10,17
+seatBK,12004,3,10,251,Viashino Pyromancer,1,1,0,1,1,1,1,10,17,8,17
+seatBK,12005,2,7,144,Viashino Pyromancer,1,1,0,1,1,1,1,16,22,14,22
+seatBK,12005,3,6,130,Viashino Pyromancer,0,1,0,1,1,1,1,15,21,15,19
+seatBK,12006,3,14,315,Viashino Pyromancer,0,1,0,1,1,1,1,6,20,6,18
+seatBK,12007,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12007,2,5,84,Lightning Strike,1,1,2,1,1,1,1,18,20,15,20
+seatBK,12007,2,5,95,Shock,1,1,1,1,1,1,1,15,20,13,20
+seatBK,12007,2,15,378,Viashino Pyromancer,1,1,0,1,1,1,1,12,22,10,22
+seatBK,12007,3,4,62,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12007,3,4,72,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatBK,12007,3,14,370,Viashino Pyromancer,1,1,0,1,1,1,1,4,21,2,21
+seatBK,12008,2,5,92,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12008,3,8,161,Viashino Pyromancer,0,1,0,1,1,1,1,16,20,16,18
+seatBK,12009,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12009,2,3,41,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatBK,12009,2,5,100,Viashino Pyromancer,1,1,0,1,1,1,1,16,20,14,20
+seatBK,12009,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12009,3,4,58,Shock,1,1,1,1,1,1,1,18,20,16,20
+seatBK,12009,3,10,234,Viashino Pyromancer,1,1,0,1,1,1,1,16,21,14,21
+seatBK,12010,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12010,2,3,62,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12010,2,13,378,Viashino Pyromancer,1,1,0,1,1,1,1,10,19,8,19
+seatBK,12010,3,4,76,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12010,3,10,245,Viashino Pyromancer,1,1,0,1,1,1,1,16,21,14,21
+seatBK,12011,2,1,15,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12011,3,2,25,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12011,3,8,165,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatBK,12012,2,7,158,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+seatBK,12012,3,6,127,Viashino Pyromancer,1,1,0,1,1,1,1,16,20,14,20
+seatBK,12013,2,5,88,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12013,3,6,105,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12014,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12014,2,13,343,Viashino Pyromancer,1,1,0,1,1,1,1,18,16,16,16
+seatBK,12014,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12014,3,10,259,Viashino Pyromancer,0,1,0,1,1,1,1,17,17,17,15
+seatBK,12014,3,14,367,Viashino Pyromancer,1,1,0,1,1,1,1,13,13,11,13
+seatBK,12015,2,7,142,Viashino Pyromancer,1,1,0,1,1,1,1,16,22,14,22
+seatBK,12015,2,11,271,Viashino Pyromancer,0,1,0,1,1,1,1,12,24,12,22
+seatBK,12015,3,6,126,Viashino Pyromancer,0,1,0,1,1,1,1,16,22,16,20
+seatBK,12015,3,10,250,Viashino Pyromancer,0,1,0,1,1,1,1,14,22,14,20
+seatBK,12016,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12016,3,8,189,Viashino Pyromancer,1,1,0,1,1,1,1,18,19,16,19
+seatBK,12017,2,7,173,Lightning Strike,1,1,2,1,1,1,1,20,21,17,21
+seatBK,12017,2,11,299,Viashino Pyromancer,1,1,0,1,1,1,1,15,23,13,23
+seatBK,12017,3,8,211,Viashino Pyromancer,1,1,0,1,1,1,1,20,14,18,14
+seatBK,12018,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12018,2,3,50,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12018,2,5,89,Lightning Strike,1,1,2,1,1,1,1,16,20,13,20
+seatBK,12018,2,11,252,Viashino Pyromancer,1,1,0,1,1,1,1,13,13,11,13
+seatBK,12018,3,10,198,Lightning Strike,1,1,2,1,1,1,1,20,19,17,19
+seatBK,12018,3,14,314,Viashino Pyromancer,0,1,0,1,1,1,1,16,18,16,16
+seatBK,12019,2,3,45,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12019,3,4,62,Viashino Pyromancer,1,1,0,0,1,1,0,20,20,,
+seatBK,12020,2,3,55,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatBK,12020,2,21,572,Viashino Pyromancer,1,1,0,1,1,1,1,9,9,7,9
+seatBK,12020,3,4,72,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatBK,12020,3,14,398,Viashino Pyromancer,0,1,0,1,1,1,1,18,9,18,7
+seatBK,12021,2,3,55,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatBK,12021,2,11,326,Viashino Pyromancer,1,1,0,1,1,1,1,14,5,12,5
+seatBK,12021,3,4,55,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12021,3,12,329,Viashino Pyromancer,0,1,0,1,1,1,1,14,10,14,8
+seatBK,12022,2,3,57,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12023,2,29,748,Viashino Pyromancer,1,1,0,1,1,1,1,16,7,14,7
+seatBK,12023,3,26,607,Viashino Pyromancer,1,1,0,1,1,1,1,8,13,6,13
+seatBK,12024,2,35,923,Viashino Pyromancer,0,1,0,1,1,1,1,1,6,1,4
+seatBK,12025,2,3,44,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12025,2,7,165,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatBK,12025,2,13,352,Viashino Pyromancer,1,1,0,1,1,1,1,11,19,9,19
+seatBK,12025,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12025,3,6,127,Viashino Pyromancer,0,1,0,1,1,1,1,18,21,18,19
+seatBK,12025,3,12,291,Viashino Pyromancer,1,1,0,1,1,1,1,10,23,8,23
+seatBK,12026,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12027,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12027,2,5,103,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12027,2,11,300,Viashino Pyromancer,1,1,0,1,1,1,1,11,16,9,16
+seatBK,12027,3,4,66,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12027,3,6,125,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+seatBK,12027,3,10,251,Viashino Pyromancer,0,1,0,1,1,1,1,15,19,15,17
+seatBK,12028,2,7,197,Viashino Pyromancer,1,1,0,1,1,1,1,20,16,18,16
+seatBK,12028,3,4,87,Viashino Pyromancer,1,1,0,1,1,1,1,19,20,17,20
+seatBK,12029,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12029,3,4,75,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12030,2,1,9,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12030,2,9,230,Viashino Pyromancer,1,1,0,1,1,1,1,10,10,8,10
+seatBK,12030,2,11,301,Viashino Pyromancer,0,1,0,1,1,1,1,6,8,6,6
+seatBK,12030,3,10,255,Viashino Pyromancer,0,1,0,1,1,1,1,14,20,14,18
+seatBK,12030,3,10,272,Viashino Pyromancer,1,1,0,1,1,1,1,14,18,12,18
+seatBK,12031,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12031,2,7,149,Viashino Pyromancer,1,1,0,1,1,1,1,18,20,16,20
+seatBK,12031,3,2,26,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12031,3,8,192,Viashino Pyromancer,1,1,0,1,1,1,1,16,18,14,18
+seatBK,12032,2,5,106,Viashino Pyromancer,1,1,0,1,1,1,1,20,17,18,17
+seatBK,12032,3,8,188,Viashino Pyromancer,0,1,0,1,1,1,1,18,19,18,17
+seatBK,12033,2,7,183,Viashino Pyromancer,0,1,0,1,1,1,1,20,13,20,11
+seatBK,12033,3,10,267,Shock,1,1,0,1,0,1,1,20,13,18,13
+seatBK,12034,2,3,55,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+seatBK,12034,3,6,107,Viashino Pyromancer,1,1,0,1,1,1,1,20,21,18,21
+seatBK,12035,2,7,118,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12035,3,6,96,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12035,3,16,270,Viashino Pyromancer,1,1,0,0,1,1,0,18,20,,
+seatBK,12035,3,22,436,Viashino Pyromancer,1,1,0,1,1,1,1,14,20,12,20
+seatBK,12035,3,28,606,Viashino Pyromancer,0,1,0,1,1,1,1,12,20,12,18
+seatBK,12036,2,9,219,Shock,0,1,1,1,1,1,1,14,24,14,22
+seatBK,12036,2,11,275,Shock,1,1,1,1,1,1,1,10,23,8,23
+seatBK,12036,2,11,294,Viashino Pyromancer,0,1,0,1,1,1,1,8,23,8,21
+seatBK,12036,3,14,426,Viashino Pyromancer,0,1,0,1,1,1,1,3,17,3,15
+seatBK,12038,2,1,7,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12038,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12039,2,3,38,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12039,3,2,24,Shock,1,1,1,1,1,1,1,20,20,18,20
+seatBK,12040,2,3,49,Viashino Pyromancer,1,1,0,1,1,1,1,20,20,18,20
+seatBK,12040,3,4,72,Viashino Pyromancer,1,1,0,1,1,1,1,20,19,18,19
+targetBaseK,12001,2,3,41,Lightning Strike,0,1,2,1,1,1,1,20,20,20,17
+targetBaseK,12001,3,4,58,Lightning Strike,0,1,2,1,1,1,1,20,20,20,17
+targetBaseK,12001,3,8,164,Lightning Strike,0,1,2,1,1,1,1,17,20,17,17
+targetBaseK,12001,3,24,583,Shock,0,1,1,1,1,1,1,2,16,2,14
+targetBaseK,12003,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12003,2,9,222,Viashino Pyromancer,0,1,0,1,1,1,1,17,21,17,19
+targetBaseK,12003,3,4,72,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12003,3,10,209,Shock,0,1,1,1,1,1,1,20,18,20,16
+targetBaseK,12003,3,14,321,Viashino Pyromancer,0,1,0,1,1,1,1,20,16,20,14
+targetBaseK,12004,2,5,101,Lightning Strike,0,1,2,1,1,1,1,20,19,20,16
+targetBaseK,12004,2,7,147,Viashino Pyromancer,0,1,0,0,1,1,0,20,16,,
+targetBaseK,12004,2,9,208,Viashino Pyromancer,0,1,0,1,1,1,1,20,14,20,12
+targetBaseK,12004,3,4,71,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12004,3,6,108,Lightning Strike,0,1,2,1,1,1,1,20,18,20,15
+targetBaseK,12004,3,8,150,Lightning Strike,0,1,2,1,1,1,1,20,15,20,12
+targetBaseK,12004,3,8,163,Viashino Pyromancer,0,1,0,0,1,1,0,20,12,,
+targetBaseK,12004,3,10,319,Viashino Pyromancer,0,1,0,1,1,1,1,20,10,20,8
+targetBaseK,12005,2,7,148,Viashino Pyromancer,0,1,0,1,1,1,1,16,22,16,20
+targetBaseK,12005,3,8,173,Viashino Pyromancer,0,1,0,1,1,1,1,12,22,12,20
+targetBaseK,12006,2,9,217,Viashino Pyromancer,0,1,0,1,1,1,1,20,15,20,13
+targetBaseK,12006,3,16,346,Viashino Pyromancer,0,1,0,1,1,1,1,20,14,20,12
+targetBaseK,12007,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12007,2,5,109,Shock,0,1,1,1,1,1,1,18,18,18,16
+targetBaseK,12007,2,15,406,Viashino Pyromancer,0,1,0,1,1,1,1,14,15,14,13
+targetBaseK,12007,3,4,62,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12007,3,4,78,Shock,0,1,1,1,1,1,1,20,18,20,16
+targetBaseK,12007,3,12,310,Viashino Pyromancer,0,1,0,1,1,1,1,12,17,12,15
+targetBaseK,12008,2,7,160,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12008,3,6,122,Viashino Pyromancer,0,1,0,0,1,1,0,16,20,,
+targetBaseK,12009,2,1,9,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12009,2,3,43,Shock,0,1,1,1,1,1,1,20,18,20,16
+targetBaseK,12009,2,5,102,Viashino Pyromancer,0,1,0,1,1,1,1,20,16,20,14
+targetBaseK,12009,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12009,3,4,58,Shock,0,1,1,1,1,1,1,20,18,20,16
+targetBaseK,12009,3,6,113,Viashino Pyromancer,0,1,0,1,1,1,1,20,17,20,15
+targetBaseK,12010,2,1,11,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12010,2,3,54,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+targetBaseK,12010,2,11,292,Viashino Pyromancer,0,1,0,1,1,1,1,16,15,16,13
+targetBaseK,12010,3,6,131,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+targetBaseK,12010,3,12,321,Viashino Pyromancer,0,1,0,1,1,1,1,17,20,17,18
+targetBaseK,12011,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12011,3,2,25,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12011,3,6,100,Lightning Strike,0,1,2,1,1,1,1,20,18,20,15
+targetBaseK,12012,2,7,167,Viashino Pyromancer,0,1,0,1,1,1,1,16,18,16,16
+targetBaseK,12013,2,5,88,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12013,3,6,105,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12014,2,1,9,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12014,2,13,335,Viashino Pyromancer,0,1,0,1,1,1,1,20,14,20,12
+targetBaseK,12014,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12014,3,10,229,Viashino Pyromancer,0,1,0,1,1,1,1,19,17,19,15
+targetBaseK,12014,3,12,294,Viashino Pyromancer,0,1,0,1,1,1,1,18,14,18,12
+targetBaseK,12015,2,5,96,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12015,2,13,345,Shock,0,1,0,1,0,1,1,16,20,16,18
+targetBaseK,12015,3,6,126,Viashino Pyromancer,0,1,0,1,1,1,1,16,22,16,20
+targetBaseK,12015,3,10,262,Viashino Pyromancer,0,1,0,1,1,1,1,14,22,14,20
+targetBaseK,12016,3,8,193,Viashino Pyromancer,0,1,0,1,1,1,1,14,19,14,17
+targetBaseK,12017,2,7,198,Viashino Pyromancer,0,1,0,1,1,1,1,20,21,20,19
+targetBaseK,12017,3,10,247,Viashino Pyromancer,0,1,0,1,1,1,1,20,14,20,12
+targetBaseK,12018,2,3,55,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12018,2,7,155,Lightning Strike,0,1,2,1,1,1,1,20,16,20,13
+targetBaseK,12018,2,17,467,Viashino Pyromancer,0,1,0,1,1,1,1,20,10,20,8
+targetBaseK,12018,3,10,200,Lightning Strike,0,1,2,1,1,1,1,20,19,20,16
+targetBaseK,12018,3,14,315,Viashino Pyromancer,0,1,0,1,1,1,1,20,16,20,14
+targetBaseK,12019,2,3,45,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12020,2,3,55,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12020,2,15,407,Viashino Pyromancer,0,1,0,1,1,1,1,16,2,16,0
+targetBaseK,12020,3,4,66,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12020,3,14,403,Viashino Pyromancer,0,1,0,1,1,1,1,12,4,12,2
+targetBaseK,12021,2,3,45,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12021,2,9,211,Viashino Pyromancer,0,1,0,1,1,1,1,18,14,18,12
+targetBaseK,12021,3,4,55,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12021,3,8,145,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12023,2,9,167,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12023,2,17,366,Shock,0,1,1,1,1,0,0,14,17,14,17
+targetBaseK,12025,2,3,40,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12025,2,7,135,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12025,2,13,324,Viashino Pyromancer,0,1,0,1,1,1,1,8,22,8,20
+targetBaseK,12025,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12025,3,6,119,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12025,3,12,301,Viashino Pyromancer,0,1,0,1,1,1,1,8,22,8,20
+targetBaseK,12026,2,1,9,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12027,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12027,2,5,103,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+targetBaseK,12027,2,7,158,Viashino Pyromancer,0,1,0,1,1,1,1,17,19,17,17
+targetBaseK,12027,3,4,66,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12027,3,6,126,Viashino Pyromancer,0,1,0,1,1,1,1,20,18,20,16
+targetBaseK,12027,3,8,205,Viashino Pyromancer,0,1,0,1,1,1,1,20,16,20,14
+targetBaseK,12028,2,7,195,Viashino Pyromancer,0,1,0,1,1,1,1,16,18,16,16
+targetBaseK,12028,3,4,81,Viashino Pyromancer,0,1,0,1,1,1,1,19,21,19,19
+targetBaseK,12028,3,20,585,Viashino Pyromancer,0,1,0,1,1,1,1,1,6,1,4
+targetBaseK,12029,2,3,49,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12029,3,4,75,Viashino Pyromancer,0,1,0,1,1,1,1,18,20,18,18
+targetBaseK,12029,3,8,190,Lightning Strike,0,1,2,1,1,1,1,17,19,17,16
+targetBaseK,12030,2,1,11,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12030,2,9,209,Viashino Pyromancer,0,1,0,1,1,1,1,14,18,14,16
+targetBaseK,12030,2,11,283,Viashino Pyromancer,0,1,0,1,1,1,1,12,16,12,14
+targetBaseK,12030,3,4,71,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12030,3,8,174,Viashino Pyromancer,0,1,0,1,1,1,1,18,18,18,16
+targetBaseK,12031,2,1,7,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12031,2,7,143,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12031,2,27,677,Viashino Pyromancer,0,1,0,1,1,1,1,14,5,14,3
+targetBaseK,12031,3,2,24,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12031,3,8,218,Viashino Pyromancer,0,1,0,1,1,1,1,18,15,18,13
+targetBaseK,12032,2,9,214,Viashino Pyromancer,0,1,0,1,1,1,1,20,15,20,13
+targetBaseK,12032,3,6,139,Viashino Pyromancer,0,1,0,1,1,1,1,18,17,18,15
+targetBaseK,12033,2,9,251,Viashino Pyromancer,0,1,0,1,1,1,1,20,4,20,2
+targetBaseK,12033,3,4,82,Viashino Pyromancer,0,1,0,1,1,1,1,20,21,20,19
+targetBaseK,12034,2,5,88,Viashino Pyromancer,0,1,0,1,1,1,1,20,19,20,17
+targetBaseK,12034,3,6,114,Viashino Pyromancer,0,1,0,1,1,1,1,20,20,20,18
+targetBaseK,12035,2,7,108,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12035,2,17,282,Lightning Strike,0,1,2,1,1,1,1,20,18,20,15
+targetBaseK,12035,3,6,100,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12035,3,16,274,Viashino Pyromancer,0,1,0,0,1,1,0,20,18,,
+targetBaseK,12035,3,22,421,Lightning Strike,0,1,2,1,1,1,1,20,16,20,13
+targetBaseK,12035,3,22,434,Viashino Pyromancer,0,1,0,1,1,1,1,20,13,20,11
+targetBaseK,12036,3,6,127,Viashino Pyromancer,0,1,0,1,1,1,1,14,24,14,22
+targetBaseK,12036,3,10,277,Shock,0,1,1,1,1,1,1,11,25,11,23
+targetBaseK,12036,3,14,400,Viashino Pyromancer,0,1,0,1,1,1,1,3,24,3,22
+targetBaseK,12038,2,1,11,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12038,3,2,32,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12039,2,3,38,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12039,3,2,28,Shock,0,1,1,1,1,1,1,20,20,20,18
+targetBaseK,12040,2,7,142,Lightning Strike,0,1,2,1,1,1,1,18,20,18,17

@@ -1,0 +1,184 @@
+{
+  "seeds": [
+    3001,
+    3032
+  ],
+  "styles": {
+    "P00": {
+      "attack": "trade",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P01": {
+      "attack": "trade",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "normal",
+      "curve": "large"
+    },
+    "P02": {
+      "attack": "trade",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "strict",
+      "curve": "large"
+    },
+    "P03": {
+      "attack": "all",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P04": {
+      "attack": "safe",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P05": {
+      "attack": "wide",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P06": {
+      "attack": "lead",
+      "block": "all",
+      "burn": "face",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P07": {
+      "attack": "trade",
+      "block": "all",
+      "burn": "kill",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P08": {
+      "attack": "trade",
+      "block": "all",
+      "burn": "hold",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P09": {
+      "attack": "trade",
+      "block": "trade",
+      "burn": "hold",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P10": {
+      "attack": "trade",
+      "block": "safe",
+      "burn": "hold",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P11": {
+      "attack": "trade",
+      "block": "lethal",
+      "burn": "hold",
+      "timing": "early",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P12": {
+      "attack": "trade",
+      "block": "trade",
+      "burn": "hold",
+      "timing": "combat",
+      "keep": "loose",
+      "curve": "large"
+    },
+    "P13": {
+      "attack": "trade",
+      "block": "trade",
+      "burn": "hold",
+      "timing": "combat",
+      "keep": "loose",
+      "curve": "small"
+    }
+  },
+  "timeline": [
+    {
+      "field": "start",
+      "options": {
+        "P00": 0.65625
+      },
+      "selected": "P00"
+    },
+    {
+      "field": "keep",
+      "options": {
+        "P00": 0.65625,
+        "P01": 0.65625,
+        "P02": 0.6484375
+      },
+      "selected": "P00"
+    },
+    {
+      "field": "attack",
+      "options": {
+        "P00": 0.65625,
+        "P03": 0.6484375,
+        "P04": 0.5859375,
+        "P05": 0.625,
+        "P06": 0.6484375
+      },
+      "selected": "P00"
+    },
+    {
+      "field": "burn",
+      "options": {
+        "P00": 0.65625,
+        "P07": 0.765625,
+        "P08": 0.7734375
+      },
+      "selected": "P08"
+    },
+    {
+      "field": "block",
+      "options": {
+        "P08": 0.7734375,
+        "P09": 0.8046875,
+        "P10": 0.78125,
+        "P11": 0.7421875
+      },
+      "selected": "P09"
+    },
+    {
+      "field": "timing",
+      "options": {
+        "P09": 0.8046875,
+        "P12": 0.828125
+      },
+      "selected": "P12"
+    },
+    {
+      "field": "curve",
+      "options": {
+        "P12": 0.828125,
+        "P13": 0.8125
+      },
+      "selected": "P12"
+    }
+  ]
+}

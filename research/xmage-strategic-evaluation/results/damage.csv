@@ -1,0 +1,9 @@
+phase,own,choices,both_legal,confirmed,damage,games,lethal,pyromancer
+seatBK,0,29,29,29,58,24,0,28
+seatBK,1,96,96,93,192,60,0,57
+targetBaseK,0,123,123,117,247,64,1,72
+targetBaseK,1,0,0,0,0,0,0,0
+seatB2K,0,21,21,20,40,19,0,19
+seatB2K,1,104,104,97,206,57,3,54
+seatA2K,0,124,124,117,246,65,0,74
+seatA2K,1,2,2,0,0,0,0,0

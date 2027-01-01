@@ -1,0 +1,51 @@
+{
+  "fit_games": 256,
+  "fit_stalls": 0,
+  "fit_calls": 15302,
+  "fit_caps": 0,
+  "fit_menus": 101,
+  "test_menus": 112,
+  "test_games": 2557,
+  "test_stalls": 3,
+  "copy_calls": 106457,
+  "copy_fallback": 47,
+  "engine_actions": 1430118,
+  "agreement": {
+    "calls": 30899,
+    "seen": 0.9993203663548982,
+    "mode": 0.8035858765655847,
+    "priority": 0.5952943460953429,
+    "uniform": 0.4344707319714601,
+    "hindsight": 0.808278585067478,
+    "draw": 0.7323085113086066,
+    "unsupported": 0.0009709052072882617
+  },
+  "raid": {
+    "total": 2560,
+    "policy_caps": 0,
+    "imitation_caps": 0,
+    "missing": 3,
+    "all_stop_bounds": [
+      0.47705078125,
+      0.478515625
+    ]
+  },
+  "q4": {
+    "total": 2560,
+    "policy_caps": 23,
+    "imitation_caps": 0,
+    "missing": 5,
+    "all_stop_bounds": [
+      0.017578125,
+      0.06494140625
+    ]
+  },
+  "decision": {
+    "complete_seeds": 125,
+    "missing": 3,
+    "decision": "large_drop",
+    "assignments": 8,
+    "min_low": 0.4281466993902839,
+    "max_high": 0.5271798918086527
+  }
+}
