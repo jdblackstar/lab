@@ -47,6 +47,10 @@ def _reply(sql: str) -> str:
     return f"Here is the query.\n\n```sql\n{sql}\n```\n"
 
 
+def _task(trap: str) -> SqlTrapsTask:
+    return next(t for t in TASKS if t.data.trap == trap)
+
+
 def _literal(rows: list[tuple]) -> str:
     """A query that returns *rows* as constants."""
 
@@ -109,14 +113,14 @@ def test_failed_or_trivial_answers_score_zero(
     monkeypatch, reply: str, metric: str
 ) -> None:
     monkeypatch.setattr(scoring, "QUERY_TIMEOUT_S", 0.5)
-    trace = _score(TASKS[0], reply)
+    trace = _score(_task("fanout_revenue"), reply)
     assert trace.reward == 0.0
     assert trace.metrics[metric] == 1.0
 
 
 def test_memory_hungry_answer_hits_the_cap() -> None:
     sql = "SELECT max(length(s)) FROM (SELECT list(range(i)) s FROM range(200000) t(i))"
-    info = _score(TASKS[0], _reply(sql)).info["sql_traps"]
+    info = _score(_task("fanout_revenue"), _reply(sql)).info["sql_traps"]
     assert info["sql_error"] == 1.0
     assert "Out of Memory" in info["error"]
 

@@ -12,7 +12,7 @@ import re
 import tempfile
 import threading
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -61,15 +61,19 @@ def extract_sql(reply: str) -> str | None:
 
 def _normalize(value: Any) -> Any:
     """Numbers become floats (``1`` equals ``1.0``); dates and timestamps become ISO
-    strings, a timestamp at midnight the same as its date. Only naive timestamps count
-    as dates; no trap's gold query returns a TIMESTAMPTZ."""
+    strings, a timestamp at midnight the same as its date. A tz-aware timestamp at
+    midnight is converted to UTC wall clock first, so it equals its UTC date too;
+    no trap's gold query returns a TIMESTAMPTZ."""
     if value is None or isinstance(value, str):
         return value
     if isinstance(value, (bool, int, float, Decimal)):
         return round(float(value), 6)
     if isinstance(value, datetime):
-        midnight = value.time() == time() and value.tzinfo is None
-        return value.date().isoformat() if midnight else value.isoformat()
+        midnight = value.time() == time()
+        if midnight:
+            wall = value.astimezone(timezone.utc) if value.tzinfo is not None else value
+            return wall.date().isoformat()
+        return value.isoformat()
     if isinstance(value, date):
         return value.isoformat()
     return str(value)
@@ -149,10 +153,15 @@ def run_specs(
         return results
 
 
+class NoCheckSeedError(RuntimeError):
+    """No warehouse in the check window has a gold answer different from the task's."""
+
+
 @lru_cache(maxsize=256)
 def check_seed(trap: str, seed: int) -> int:
     """The first seed from ``seed + CHECK_SEED_OFFSET`` on whose gold answer differs
-    from *seed*'s, so no single literal answer matches both warehouses."""
+    from *seed*'s, so no single literal answer matches both warehouses. Raises
+    ``NoCheckSeedError`` when none of the ``MAX_CHECK_SEEDS`` candidates differs."""
     gold_sql = TRAPS[trap].gold_sql
 
     def gold(s: int) -> list[Row]:
@@ -167,13 +176,31 @@ def check_seed(trap: str, seed: int) -> int:
     ):
         if not rows_match(gold(candidate), first):
             return candidate
-    raise RuntimeError(f"no check seed changes the gold answer of {trap}-{seed}")
+    raise NoCheckSeedError(
+        f"no check seed changes the gold answer of {trap}-{seed} within "
+        f"{MAX_CHECK_SEEDS} seeds past seed + {CHECK_SEED_OFFSET}"
+    )
 
 
 def grade(sql: str | None, trap: str, seed: int) -> dict[str, Any]:
     """Grade one answer (None when the reply had no ```sql block) on the task's
-    warehouse and its ``check_seed`` warehouse."""
-    seeds = [seed, check_seed(trap, seed)]
+    warehouse and its ``check_seed`` warehouse. When no check warehouse differs from
+    the task's gold answer the reply is scored ``sql_error`` instead of raising."""
+    try:
+        check = check_seed(trap, seed)
+    except NoCheckSeedError as exc:
+        return {
+            "sql": sql,
+            "seeds": [seed],
+            "execution_match": 0.0,
+            "sql_error": 1.0,
+            "timeout": 0.0,
+            "trap_hit": 0.0,
+            "trivial": 0.0,
+            "matches_gold": [],
+            "error": str(exc),
+        }
+    seeds = [seed, check]
     info: dict[str, Any] = {
         "sql": sql,
         "seeds": seeds,
