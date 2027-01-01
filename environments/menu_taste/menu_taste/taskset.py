@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import os
 
+from pydantic import model_validator
+
 import verifiers.v1 as vf
 
 from .cloze import LETTERS, SYSTEM_PROMPT, cloze_questions
@@ -32,6 +34,12 @@ class MenuTasteData(vf.TaskData):
 
 
 class MenuTasteTask(vf.Task[MenuTasteData]):
+    @property
+    def key(self) -> str:
+        """The durable question id; ``Task``'s default hashes the data, which carries
+        the run-local ``idx``."""
+        return self.data.id or self.hash
+
     def letter(self, trace: vf.Trace) -> str | None:
         return extract_letter(trace.last_reply, self.data.num_options)
 
@@ -102,6 +110,12 @@ class MenuTasteTaskset(vf.Taskset[MenuTasteTask, MenuTasteConfig]):
             raise ValueError(f"No questions in {path}.")
         tasks = []
         for rec in records:
+            n_options = len(rec.get("options") or [])
+            if not 2 <= n_options <= len(LETTERS):
+                raise ValueError(
+                    f"{rec.get('id')}: {n_options} options is outside the 2.."
+                    f"{len(LETTERS)} the prompt can show"
+                )
             row = to_row(rec, config.rotation)
             info = row["info"]
             r = config.rotation % len(info["options"])
@@ -128,6 +142,17 @@ class MenuTasteEnvConfig(vf.SingleAgentEnvConfig):
     """A plain chat (the tools-only ``null`` harness with no tools) on the local
     subprocess runtime, one reply per question."""
 
+    @model_validator(mode="after")
+    def _refuse_code_harnesses(self) -> "MenuTasteEnvConfig":
+        for role, harness_config in self.agent_harnesses().items():
+            if vf.load_harness(harness_config).EXECUTES_CODE:
+                raise ValueError(
+                    f"menu-taste needs a harness that can't run code; {role!r} uses "
+                    f"{harness_config.id!r}, which could read the answer key. Use "
+                    "--env.agent.harness.id null."
+                )
+        return self
+
 
 class MenuTasteEnv(vf.SingleAgentEnv, vf.Env[MenuTasteEnvConfig]):
     """The single-agent env with menu-taste's defaults pinned.
@@ -135,13 +160,3 @@ class MenuTasteEnv(vf.SingleAgentEnv, vf.Env[MenuTasteEnvConfig]):
     Harnesses that execute code are refused: a shell on the evaluator host could read
     the question set's answer key or the private corpus instead of judging the menu.
     """
-
-    def __init__(self, config: MenuTasteEnvConfig) -> None:
-        super().__init__(config)
-        for role, harness_config in config.agent_harnesses().items():
-            if vf.load_harness(harness_config).EXECUTES_CODE:
-                raise ValueError(
-                    f"menu-taste needs a harness that can't run code; {role!r} uses "
-                    f"{harness_config.id!r}, which could read the answer key. Use "
-                    "--env.agent.harness.id null."
-                )
